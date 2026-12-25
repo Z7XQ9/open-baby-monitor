@@ -4,7 +4,7 @@ Development prototype: a local health endpoint only. No pairing, camera, microph
 
 ## Install on a clean Raspberry Pi OS / Debian 13 ARM64 system
 
-Prerequisites: Python 3 (with venv), git, curl, ca-certificates, iproute2 and systemd. Install OS updates separately. These dependency versions were taken from the initial manual prototype; the automated installer has not yet been validated on a clean Raspberry Pi. Dependency hashes and cross-platform validation are future work.
+Prerequisites: Python 3 (with venv), git, curl, ca-certificates, iproute2 and systemd. Install OS updates separately. These dependency versions were taken from the initial manual prototype; the automated installer passed its first clean Raspberry Pi 5 / Debian 13 ARM64 test with Python 3.13.5 on 2026-12-25. This is a single environment test, not broad compatibility validation. Dependency hashes and cross-platform validation are future work.
 
 From the repository root, review server/install.sh, server/requirements.txt and server/chuvicka-server.service, then run:
 
@@ -15,7 +15,7 @@ The installer refuses to overwrite an existing installation or account, uses a d
 ## Verify
 
     systemctl status chuvicka-server.service --no-pager
-    curl -fsS http://127.0.0.1:3200/health
+    curl -q -fsS http://127.0.0.1:3200/health; echo
     sudo ss -ltnp 'sport = :3200'
 
 ## Diagnose
