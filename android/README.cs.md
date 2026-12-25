@@ -1,8 +1,8 @@
-# Open Baby Monitor – Android 0.0.1
+# Open Baby Monitor – Android 0.0.2
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
-Pouze prototyp uživatelského rozhraní. Živý přenos, síťová komunikace ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
+Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
 ## Sestavení aplikace
 
@@ -23,6 +23,16 @@ Pomocí důvěryhodné instalace Gradle 8.13 lze vytvořit Gradle Wrapper:
 ```bash
 gradle wrapper --gradle-version 8.13 --distribution-type bin --gradle-distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78
 ```
+
+## Test HTTPS (vývojová verze, test na telefonu zatím neproběhl)
+
+V nastavení serveru uložte jeho HTTPS adresu bez cesty. U veřejně důvěryhodného certifikátu není import nutný. U vlastní certifikační autority Caddy získejte veřejný kořenový certifikát a jeho otisk SHA-256 nezávisle přímo ze serveru. Například:
+
+```bash
+sudo openssl x509 -in /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt -noout -fingerprint -sha256
+```
+
+Do telefonu zkopírujte pouze veřejný root.crt. Zadejte otisk do aplikace (hexadecimální znaky, dvojtečky volitelné), importujte soubor a zvolte Otestovat připojení. Jde o otisk certifikátu ve formátu DER, nikoli hash souboru PEM. Důvěra platí pouze pro uloženou adresu serveru a při změně adresy se odstraní. Kontrola názvu serveru zůstává zapnutá, přesměrování jsou odmítnuta. Instalace certifikátu do systému není nutná. Úspěšný test neznamená, že běží hlídání.
 
 ## Plán vývoje
 

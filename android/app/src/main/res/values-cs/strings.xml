@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.1 · prototyp</string>
+    <string name="prototype">Verze 0.0.2 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -11,7 +11,25 @@
     <string name="server_url">HTTPS adresa serveru</string>
     <string name="save">Uložit</string>
     <string name="saved">Uloženo v telefonu. Spojení nebylo otestováno.</string>
-    <string name="invalid">Zadej platnou HTTPS adresu bez přihlašovacích údajů a parametrů.</string>
+    <string name="invalid">Zadej HTTPS adresu serveru bez cesty, přihlašovacích údajů, parametrů a fragmentu.</string>
     <string name="no_server">Server zatím není nastaven.</string>
     <string name="share_note">Samostatné odkazy pro sledující a jednorázové párování přidáme v další verzi.</string>
+    <string name="ca_title">Vlastní certifikát serveru (volitelné)</string>
+    <string name="ca_default">Používá se běžná důvěra v certifikáty Androidu.</string>
+    <string name="ca_custom">Pro tuto adresu serveru se důvěřuje pouze importované kořenové autoritě.</string>
+    <string name="ca_remove">Odebrat vlastní certifikační autoritu</string>
+    <string name="ca_help">U vlastního serveru nejprve ulož jeho HTTPS adresu. Veřejný kořenový certifikát a jeho otisk SHA-256 získej ze serveru důvěryhodnou cestou. Otisk ověř nezávisle. Nikdy neimportuj soukromý klíč. Změna uložené adresy odebere vlastní důvěru.</string>
+    <string name="ca_fingerprint">Otisk certifikátu SHA-256</string>
+    <string name="ca_import">Importovat veřejný kořenový certifikát</string>
+    <string name="ca_imported">Otisk certifikátu ověřen a uložen pro tento server. Nyní otestuj spojení.</string>
+    <string name="ca_mismatch">Otisk nesouhlasí. Certifikát nebyl importován.</string>
+    <string name="ca_invalid">Nelze načíst platný samopodepsaný kořenový certifikát. Certifikát nebyl importován.</string>
+    <string name="health_test">Otestovat připojení</string>
+    <string name="health_success">Server dostupný · verze %1$s. Živé hlídání neběží.</string>
+    <string name="health_http_error">Neočekávaný stav HTTP: %1$s. Přesměrování nejsou povolena.</string>
+    <string name="health_bad_response">Server nevrátil platnou testovací odpověď Open Baby Monitor.</string>
+    <string name="health_tls_error">Ověření HTTPS certifikátu selhalo. Zkontroluj adresu, certifikát a čas.</string>
+    <string name="health_timeout">Časový limit spojení vypršel. Zkontroluj Wi-Fi a server.</string>
+    <string name="health_network_error">Server není dostupný. Zkontroluj adresu a síť.</string>
+    <string name="working">Probíhá zpracování…</string>
 </resources>

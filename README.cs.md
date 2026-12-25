@@ -4,7 +4,7 @@
 
 Open-source chůvička s vlastním serverem. Jedna Android aplikace má sloužit jako dětská i rodičovská jednotka. Pro iPhone, iPad a počítače plánujeme také webovou rodičovskou jednotku.
 
-**Vývojový prototyp 0.0.1 – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz, párování, alarm při ztrátě spojení ani komunikace Androidu se serverem zatím nejsou implementovány.
+**Vývojový prototyp (Android 0.0.2, server 0.0.1) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz, párování ani alarm při ztrátě spojení zatím nejsou implementovány. Kód pro test HTTPS z Androidu je připraven, test na telefonu zatím neproběhl.
 
 ## Kde začít
 
@@ -53,7 +53,7 @@ flowchart TD
 - [x] Testovací endpoint FastAPI a skript pro čistou instalaci
 - [x] První test čisté instalace na Raspberry Pi 5 ARM64
 - [x] Ruční test lokálního HTTPS s Caddy a výslovně důvěryhodnou vývojovou certifikační autoritou (není součástí instalátoru)
-- [ ] Test HTTPS z Androidu a nastavení důvěry pro vlastní server
+- [ ] Test HTTPS z Androidu a nastavení důvěry pro vlastní server (kód připraven, čeká na ověření na telefonu)
 - [ ] QR párování, unikátní jednorázové přihlašovací údaje, pojmenované a odvolatelné přístupy
 - [ ] Živý zvuk a obraz přes WebRTC, stav baterie a alarmy při ztrátě spojení
 - [ ] Bezpečný přístup přes internet a webová jednotka pro iOS a počítače

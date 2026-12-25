@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.1 · prototype</string>
+    <string name="prototype">Version 0.0.2 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -11,7 +11,25 @@
     <string name="server_url">Server HTTPS address</string>
     <string name="save">Save</string>
     <string name="saved">Saved locally. Connection has not been tested.</string>
-    <string name="invalid">Enter a valid HTTPS address, without credentials or a query.</string>
+    <string name="invalid">Enter an HTTPS server address without a path, credentials, query or fragment.</string>
     <string name="no_server">No server configured.</string>
     <string name="share_note">Private links for individual viewers and one-time pairing will be added in a later version.</string>
+    <string name="ca_title">Custom server certificate (optional)</string>
+    <string name="ca_default">Using normal Android certificate trust.</string>
+    <string name="ca_custom">Using only the imported root CA for this server address.</string>
+    <string name="ca_remove">Remove custom CA</string>
+    <string name="ca_help">For a private server, save its HTTPS address first. Obtain the public root CA file and its SHA-256 certificate fingerprint from your server via a trusted channel. Compare the fingerprint independently. Never import a private key. Changing the saved address removes this custom trust.</string>
+    <string name="ca_fingerprint">SHA-256 certificate fingerprint</string>
+    <string name="ca_import">Import public root CA</string>
+    <string name="ca_imported">Certificate fingerprint verified and saved for this server. Now test the connection.</string>
+    <string name="ca_mismatch">Fingerprint does not match. Certificate was not imported.</string>
+    <string name="ca_invalid">Cannot read a valid single self-signed root CA certificate. Certificate was not imported.</string>
+    <string name="health_test">Test connection</string>
+    <string name="health_success">Server reachable · version %1$s. Live monitoring is not running.</string>
+    <string name="health_http_error">Unexpected HTTP status: %1$s. Redirects are not followed.</string>
+    <string name="health_bad_response">The server did not return a valid Open Baby Monitor health response.</string>
+    <string name="health_tls_error">HTTPS certificate verification failed. Check the address, certificate and time.</string>
+    <string name="health_timeout">Connection timed out. Check Wi-Fi and the server.</string>
+    <string name="health_network_error">Cannot reach the server. Check the address and network.</string>
+    <string name="working">Working…</string>
 </resources>

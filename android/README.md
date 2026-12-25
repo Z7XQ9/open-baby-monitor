@@ -1,8 +1,8 @@
-# Open Baby Monitor — Android 0.0.1
+# Open Baby Monitor — Android 0.0.2
 
 **English** | [Čeština](README.cs.md)
 
-UI prototype only. No live monitoring, networking, camera or microphone access is implemented. Do not rely on it as a baby monitor.
+UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
 ## Build
 
@@ -13,6 +13,16 @@ Generate the Gradle wrapper using the trusted Gradle 8.13 installation:
 ```
 gradle wrapper --gradle-version 8.13 --distribution-type bin --gradle-distribution-sha256-sum 20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78
 ```
+
+## Test HTTPS (development, device testing pending)
+
+Save the HTTPS server origin (no path) in Server settings. For a public CA, no import is needed. For a private Caddy CA, obtain the public root certificate and its SHA-256 certificate fingerprint independently from your server. For example, on the development server:
+
+```bash
+sudo openssl x509 -in /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt -noout -fingerprint -sha256
+```
+
+Copy only the public root.crt to the phone. Enter the fingerprint (hex, colons optional) in the app, import the certificate using the file picker, and select Test connection. This is the certificate DER fingerprint, not a hash of the PEM file. Trust is restricted to the saved server address and removed on address change. Hostname checks remain enabled; redirects are rejected. No system CA installation is required. A successful health test is not a monitoring session.
 
 ## Project roadmap
 
