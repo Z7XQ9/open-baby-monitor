@@ -1,0 +1,29 @@
+# Open Baby Monitor server — 0.0.1
+
+Development prototype: a local health endpoint only. No pairing, camera, microphone, recording, browser client or remote access is implemented. Do not rely on this as a baby monitor.
+
+## Install on a clean Raspberry Pi OS / Debian 13 ARM64 system
+
+Prerequisites: Python 3 (with venv), git, curl, ca-certificates, iproute2 and systemd. Install OS updates separately. These dependency versions were taken from the initial manual prototype; the automated installer has not yet been validated on a clean Raspberry Pi. Dependency hashes and cross-platform validation are future work.
+
+From the repository root, review server/install.sh, server/requirements.txt and server/chuvicka-server.service, then run:
+
+    sudo bash server/install.sh
+
+The installer refuses to overwrite an existing installation or account, uses a dedicated non-login service account, a root-owned application directory and isolated Python virtual environment. It creates a systemd unit and checks health before enabling startup at boot. It does not configure Caddy, the firewall or router, and binds only to 127.0.0.1:3200. No domain or credentials are hard-coded.
+
+## Verify
+
+    systemctl status chuvicka-server.service --no-pager
+    curl -fsS http://127.0.0.1:3200/health
+    sudo ss -ltnp 'sport = :3200'
+
+## Diagnose
+
+    sudo journalctl -u chuvicka-server.service -n 50 --no-pager
+
+If installation fails, do not rerun it blindly: partial files/account may remain. Review the error. This first installer is deliberately fresh-install only; update and uninstall tooling are not implemented yet.
+
+## Roadmap
+
+Authenticated per-device pairing (QR and single-use credentials), explicit access revocation, secure WebRTC signaling and media, HTTPS, browser viewer, reliable disconnect alarms, installation and update testing. Do not expose this prototype to the internet.
