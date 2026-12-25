@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Open Baby Monitor</string>
+    <string name="prototype">Version 0.0.1 · prototype</string>
+    <string name="welcome">Choose the role of this device.</string>
+    <string name="child">Baby unit</string>
+    <string name="parent">Parent unit</string>
+    <string name="settings">Server settings</string>
+    <string name="back">Back</string>
+    <string name="offline">Not connected</string>
+    <string name="not_ready">Live audio and video are not implemented yet. Do not use this prototype as a baby monitor.</string>
+    <string name="server_url">Server HTTPS address</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved locally. Connection has not been tested.</string>
+    <string name="invalid">Enter a valid HTTPS address, without credentials or a query.</string>
+    <string name="no_server">No server configured.</string>
+    <string name="share_note">Private links for individual viewers and one-time pairing will be added in a later version.</string>
+</resources>

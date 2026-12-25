@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Open Baby Monitor</string>
+    <string name="prototype">Verze 0.0.1 · prototyp</string>
+    <string name="welcome">Vyber režim tohoto zařízení.</string>
+    <string name="child">Dětská jednotka</string>
+    <string name="parent">Rodičovská jednotka</string>
+    <string name="settings">Nastavení serveru</string>
+    <string name="back">Zpět</string>
+    <string name="offline">Nepřipojeno</string>
+    <string name="not_ready">Živý zvuk a obraz zatím nejsou implementovány. Nepoužívej tento prototyp jako chůvičku.</string>
+    <string name="server_url">HTTPS adresa serveru</string>
+    <string name="save">Uložit</string>
+    <string name="saved">Uloženo v telefonu. Spojení nebylo otestováno.</string>
+    <string name="invalid">Zadej platnou HTTPS adresu bez přihlašovacích údajů a parametrů.</string>
+    <string name="no_server">Server zatím není nastaven.</string>
+    <string name="share_note">Samostatné odkazy pro sledující a jednorázové párování přidáme v další verzi.</string>
+</resources>
