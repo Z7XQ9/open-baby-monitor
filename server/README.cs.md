@@ -1,0 +1,56 @@
+# Open Baby Monitor – server 0.0.1
+
+[English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
+
+Vývojový prototyp: pouze lokální testovací endpoint /health. Párování, kamera, mikrofon, nahrávání, webový klient ani vzdálený přístup zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
+
+## Instalace na čistý Raspberry Pi OS / Debian 13 ARM64
+
+Předpoklady: Python 3 (s venv), git, curl, ca-certificates, iproute2 a systemd. Aktualizace operačního systému nainstalujte samostatně.
+
+```bash
+sudo apt update
+sudo apt install git python3-venv python3-pip curl ca-certificates iproute2
+git clone https://github.com/Z7XQ9/open-baby-monitor.git
+cd open-baby-monitor
+```
+
+Verze závislostí vycházejí z prvního ručně instalovaného prototypu. Automatický instalátor prošel 25. 12. 2026 prvním testem čisté instalace na Raspberry Pi 5 / Debian 13 ARM64 s Pythonem 3.13.5. Jde o test jediného prostředí, nikoli plošné ověření kompatibility. Kontrolní hashe závislostí a ověření na dalších platformách jsou plánovány.
+
+Z kořenové složky repozitáře si prohlédněte [instalátor](install.sh), [závislosti](requirements.txt) a [systémovou službu](chuvicka-server.service). Poté spusťte:
+
+```bash
+sudo bash server/install.sh
+```
+
+Instalátor odmítne přepsat existující instalaci nebo účet, používá samostatný systémový účet bez možnosti přihlášení, adresář aplikace vlastněný uživatelem root a izolované virtuální prostředí Pythonu. Vytvoří službu systemd, zkontroluje dostupnost API a teprve poté povolí automatické spuštění po startu.
+
+Nenastavuje Caddy, firewall ani router. API naslouchá pouze na 127.0.0.1:3200. Žádné domény ani přihlašovací údaje nejsou pevně zadané v kódu.
+
+## Ověření funkčnosti
+
+```bash
+systemctl status chuvicka-server.service --no-pager
+curl -q -fsS http://127.0.0.1:3200/health; echo
+sudo ss -ltnp 'sport = :3200'
+```
+
+Očekávaná odpověď testovacího API:
+
+```json
+{"status":"ok","service":"open-baby-monitor","version":"0.0.1"}
+```
+
+## Diagnostika problémů
+
+```bash
+sudo journalctl -u chuvicka-server.service -n 50 --no-pager
+```
+
+Pokud instalace selže, nespouštějte ji znovu naslepo: mohou zůstat částečně vytvořené soubory nebo účet. Nejprve zkontrolujte chybu. Tento první instalátor je záměrně určen pouze pro čistou instalaci. Aktualizační a odinstalační nástroje zatím nejsou implementovány.
+
+## Plán vývoje
+
+Autentizované párování jednotlivých zařízení (QR kódy a jednorázové přihlašovací údaje), výslovné odvolávání přístupu, zabezpečená signalizace a přenos médií přes WebRTC, HTTPS, webová rodičovská jednotka, spolehlivé alarmy při ztrátě spojení a testování instalací a aktualizací.
+
+Nezpřístupňujte tento prototyp internetu.

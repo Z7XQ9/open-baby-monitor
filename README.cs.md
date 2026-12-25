@@ -1,0 +1,69 @@
+# Open Baby Monitor – otevřená dětská chůvička
+
+[English](README.md) | **Čeština**
+
+Open-source chůvička s vlastním serverem. Jedna Android aplikace má sloužit jako dětská i rodičovská jednotka. Pro iPhone, iPad a počítače plánujeme také webovou rodičovskou jednotku.
+
+**Vývojový prototyp 0.0.1 – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz, párování, alarm při ztrátě spojení ani komunikace Androidu se serverem zatím nejsou implementovány.
+
+## Kde začít
+
+| Část | Kam patří | Návod |
+| --- | --- | --- |
+| Android aplikace | Telefon s Androidem 8 nebo novějším (API 26+) | [Zdrojové kódy a sestavení APK](android/README.cs.md) |
+| Server | Raspberry Pi / kompatibilní Linux | [Instalace serveru a diagnostika](server/README.cs.md) |
+| Webová rodičovská jednotka | iPhone, iPad, počítač | Plánováno, zatím není dostupná |
+
+Složka android obsahuje zdrojové kódy, nikoli hotový instalační soubor APK. Aplikace zatím není dostupná na F-Droidu ani jako podporované vydání pro běžné uživatele. Vývojáři mohou sestavit testovací APK podle českého návodu výše.
+
+## Vyzkoušení serverového prototypu
+
+Na čistém Raspberry Pi OS / Debianu 13 ARM64 nainstalujte potřebné nástroje:
+
+```bash
+sudo apt update
+sudo apt install git python3-venv python3-pip curl ca-certificates iproute2
+git clone https://github.com/Z7XQ9/open-baby-monitor.git
+cd open-baby-monitor
+```
+
+Před spuštěním si prohlédněte [instalační skript](server/install.sh), [závislosti](server/requirements.txt) a [systémovou službu](server/chuvicka-server.service).
+
+```bash
+sudo bash server/install.sh
+curl -q -fsS http://127.0.0.1:3200/health; echo
+```
+
+Instalátor vytvoří samostatný systémový účet a zpřístupní API pouze na localhostu. Nenastavuje HTTPS ani router. Nezpřístupňujte tento prototyp internetu. Podrobnosti, omezení a řešení problémů najdete v [českém návodu serveru](server/README.cs.md).
+
+## Plánovaná architektura
+
+```mermaid
+flowchart TD
+    A["Android – dětská jednotka"] -. "plánovaná zabezpečená signalizace" .-> S["Vlastní server"]
+    B["Android – rodičovská jednotka"] -. "plánovaná zabezpečená signalizace" .-> S
+    C["Webová jednotka – plánováno"] -. "plánovaná zabezpečená signalizace" .-> S
+    A -. "plánovaný přenos WebRTC" .-> B
+    A -. "plánovaný přenos WebRTC" .-> C
+```
+
+## Stav vývoje
+
+- [x] Prototyp uživatelského rozhraní Androidu v češtině a angličtině
+- [x] Testovací endpoint FastAPI a skript pro čistou instalaci
+- [x] První test čisté instalace na Raspberry Pi 5 ARM64
+- [x] Ruční test lokálního HTTPS s Caddy a výslovně důvěryhodnou vývojovou certifikační autoritou (není součástí instalátoru)
+- [ ] Test HTTPS z Androidu a nastavení důvěry pro vlastní server
+- [ ] QR párování, unikátní jednorázové přihlašovací údaje, pojmenované a odvolatelné přístupy
+- [ ] Živý zvuk a obraz přes WebRTC, stav baterie a alarmy při ztrátě spojení
+- [ ] Bezpečný přístup přes internet a webová jednotka pro iOS a počítače
+- [ ] Aktualizační a odinstalační skripty, reprodukovatelná vydání, F-Droid
+- [ ] Dobrovolné příspěvky přes BTC a Lightning
+
+## Soukromí a cíle projektu
+
+Bez povinného cloudu a předplatného, bez pořizování záznamů zvuku a obrazu, se šifrovanou komunikací a výslovnou kontrolou přístupu. Jde o cíle projektu, nikoli o záruky zabezpečení současného prototypu.
+
+## Licence
+
+[Apache License 2.0](LICENSE).

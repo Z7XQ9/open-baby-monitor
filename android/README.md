@@ -1,5 +1,7 @@
 # Open Baby Monitor — Android 0.0.1
 
+**English** | [Čeština](README.cs.md)
+
 UI prototype only. No live monitoring, networking, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
 ## Build

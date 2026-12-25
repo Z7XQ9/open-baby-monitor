@@ -1,5 +1,7 @@
 # Open Baby Monitor server — 0.0.1
 
+**English** | [Čeština](README.cs.md)
+
 Development prototype: a local health endpoint only. No pairing, camera, microphone, recording, browser client or remote access is implemented. Do not rely on this as a baby monitor.
 
 ## Install on a clean Raspberry Pi OS / Debian 13 ARM64 system

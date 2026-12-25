@@ -1,10 +1,10 @@
 # Open Baby Monitor
 
+**English** | [Čeština – kompletní česká dokumentace](README.cs.md)
+
 Open-source, self-hosted baby monitor project. One Android application is intended to provide both the child and parent units; a web viewer is planned for iPhone, iPad and desktop.
 
 **Development prototype 0.0.1 — not a working baby monitor.** Do not use it to supervise a child. There is no live audio/video, pairing, connection alarm or Android-to-server communication yet.
-
-[English](#start-here) · [Česky](#kde-začít)
 
 ## Start here
 
@@ -64,19 +64,7 @@ Design goals: no mandatory cloud or subscription, no media recordings, encrypted
 
 ## Kde začít
 
-**Open Baby Monitor je vyvíjená open-source chůvička s vlastním serverem. Verze 0.0.1 je pouze prototyp a nesmí se používat k hlídání dítěte.**
-
-| Část | Kam patří | Návod |
-| --- | --- | --- |
-| Android aplikace | Telefon s Androidem 8 nebo novějším | [Zdrojové kódy a sestavení APK](android/README.md) |
-| Server | Raspberry Pi / kompatibilní Linux | [Instalace serveru](server/README.md) |
-| Webová rodičovská jednotka | iPhone, iPad, počítač | Plánováno |
-
-Pro dítě i rodiče je plánována jedna Android aplikace s volbou režimu. Server poběží na vlastním zařízení uživatele. V budoucnu umožní bezpečné párování, správu přístupů a navázání spojení mezi telefony.
-
-Nyní je dostupné pouze uživatelské rozhraní Androidu a testovací API. Aplikace se serverem zatím nekomunikuje. Neexistuje hotová uživatelská verze ani vydání na F-Droidu. Serverový instalátor je určen pro vývojáře a zatím nenastavuje HTTPS, firewall ani router.
-
-Pro instalaci serverového prototypu použij výše uvedené příkazy a [samostatný návod](server/README.md). Pro sestavení Android prototypu použij [Android návod](android/README.md). Neotevírej porty prototypu do internetu.
+[Kompletní česká verze projektu, instalace a plán vývoje](README.cs.md).
 
 ## License / Licence
 
