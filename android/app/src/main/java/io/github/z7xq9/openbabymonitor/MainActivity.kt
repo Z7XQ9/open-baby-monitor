@@ -73,6 +73,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
+    var demoFault by remember { mutableStateOf(DemoFault.NONE) }
+    var faultExpanded by remember { mutableStateOf(false) }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +152,10 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         }
     }
 
-    BackHandler(enabled = page != "home" || pager.currentPage != 1) { goBack() }
+    BackHandler(enabled = page != "home" || pager.currentPage != 1 || faultExpanded) {
+        if (page == "home" && faultExpanded) faultExpanded = false
+        else goBack()
+    }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             if (page == "home") {
@@ -194,9 +199,14 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                             } else {
                                 BabyModeDemoControl(
                                     active = demoActive,
+                                    fault = demoFault,
+                                    expanded = faultExpanded,
                                     onToggle = {
-                                        if (demoActive) confirmStop = true
-                                        else demoActive = true
+                                        when {
+                                            demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
+                                            demoActive -> confirmStop = true
+                                            else -> demoActive = true
+                                        }
                                     }
                                 )
                             }
@@ -217,7 +227,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                         Text(stringResource(R.string.back))
                     }
                     when (page) {
-                        "global" -> GlobalSettingsScreen(
+                        "global" -> {
+                            GlobalSettingsScreen(
                             language = prefs.getString("app_language", "system") ?: "system",
                             includeStream = pager.currentPage != 1,
                             onLanguage = { choice ->
@@ -228,6 +239,16 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                             },
                             onServer = { openServerSettings("global") }
                         )
+                            DemoFaultSettings(selected = demoFault, onSelect = { fault ->
+                                if (fault != demoFault) {
+                                    demoFault = fault
+                                    faultExpanded = false
+                                    confirmStop = false
+                                    // Simulated failure never leaves an apparently healthy demo.
+                                    demoActive = false
+                                }
+                            })
+                        }
                 "server" -> {
                     Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(

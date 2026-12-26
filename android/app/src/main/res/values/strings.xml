@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.7 · prototype</string>
+    <string name="prototype">Version 0.0.8 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -63,10 +63,26 @@
     <string name="start_child">Start baby unit</string>
     <string name="baby_demo_active">Demo active · no camera, microphone or transmission</string>
     <string name="baby_demo_inactive">UI demo only · no camera, microphone or transmission</string>
-    <string name="baby_start_hint">Tap to start the baby monitor.</string>
-    <string name="baby_stop_hint">Tap to stop the baby monitor.</string>
+    <string name="baby_start_hint">Tap to start baby unit mode.</string>
+    <string name="baby_stop_hint">Tap to stop baby unit mode.</string>
     <string name="baby_stop_confirm">Turn off the baby monitor?</string>
     <string name="baby_stop_demo_notice">This will stop the UI demo only.</string>
     <string name="answer_yes">Yes</string>
     <string name="answer_no">No</string>
+    <string name="demo_badge">Demo · no live monitoring</string>
+    <string name="demo_fault_settings">UI test – simulate a fault</string>
+    <string name="demo_fault_notice">Simulated fault for UI testing only. No live monitoring or automatic fault detection is running. Select No simulated fault in App settings to reset.</string>
+    <string name="demo_fault_none">No simulated fault</string>
+    <string name="demo_fault_network">Network problem</string>
+    <string name="demo_detail_network">The device is offline. Check Wi-Fi or mobile data.</string>
+    <string name="demo_fault_server">Server unavailable</string>
+    <string name="demo_detail_server">Check the server HTTPS address, its availability and configuration.</string>
+    <string name="demo_fault_tls">HTTPS certificate problem</string>
+    <string name="demo_detail_tls">Verify the server address and trusted certificate in Server settings.</string>
+    <string name="demo_fault_camera">Camera permission missing</string>
+    <string name="demo_detail_camera">Allow camera access in Android app permissions when camera support is implemented.</string>
+    <string name="demo_fault_microphone">Microphone permission missing</string>
+    <string name="demo_detail_microphone">Allow microphone access in Android app permissions when audio support is implemented.</string>
+    <string name="demo_fault_signal">Connection lost</string>
+    <string name="demo_detail_signal">The monitoring connection was interrupted. Check the network and server.</string>
 </resources>

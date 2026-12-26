@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.7 · prototyp</string>
+    <string name="prototype">Verze 0.0.8 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -63,10 +63,26 @@
     <string name="start_child">Spustit režim dětské jednotky</string>
     <string name="baby_demo_active">Ukázka aktivní · bez kamery, mikrofonu a přenosu</string>
     <string name="baby_demo_inactive">Pouze ukázka · bez kamery, mikrofonu a přenosu</string>
-    <string name="baby_start_hint">Kliknutím spustíš chůvičku.</string>
-    <string name="baby_stop_hint">Kliknutím chůvičku zastavíš.</string>
+    <string name="baby_start_hint">Kliknutím spustíš režim dětské jednotky.</string>
+    <string name="baby_stop_hint">Kliknutím zastavíš režim dětské jednotky.</string>
     <string name="baby_stop_confirm">Vypnout chůvičku?</string>
     <string name="baby_stop_demo_notice">Ukončí se pouze grafická ukázka.</string>
     <string name="answer_yes">Ano</string>
     <string name="answer_no">Ne</string>
+    <string name="demo_badge">Ukázka · bez živého hlídání</string>
+    <string name="demo_fault_settings">Test grafiky – simulace chyby</string>
+    <string name="demo_fault_notice">Pouze simulovaná chyba pro test grafiky. Živé hlídání ani automatické zjišťování chyb neběží. V nastavení aplikace zvol Bez simulované chyby pro návrat do normálního stavu.</string>
+    <string name="demo_fault_none">Bez simulované chyby</string>
+    <string name="demo_fault_network">Problém se sítí</string>
+    <string name="demo_detail_network">Zařízení není připojeno. Zkontroluj Wi-Fi nebo mobilní data.</string>
+    <string name="demo_fault_server">Server není dostupný</string>
+    <string name="demo_detail_server">Zkontroluj HTTPS adresu serveru, jeho dostupnost a nastavení.</string>
+    <string name="demo_fault_tls">Problém s HTTPS certifikátem</string>
+    <string name="demo_detail_tls">Ověř adresu a důvěryhodný certifikát v nastavení serveru.</string>
+    <string name="demo_fault_camera">Chybí oprávnění ke kameře</string>
+    <string name="demo_detail_camera">Po přidání podpory kamery povol přístup ke kameře v oprávněních aplikace v Androidu.</string>
+    <string name="demo_fault_microphone">Chybí oprávnění k mikrofonu</string>
+    <string name="demo_detail_microphone">Po přidání podpory zvuku povol přístup k mikrofonu v oprávněních aplikace v Androidu.</string>
+    <string name="demo_fault_signal">Výpadek spojení</string>
+    <string name="demo_detail_signal">Spojení chůvičky bylo přerušeno. Zkontroluj síť a server.</string>
 </resources>

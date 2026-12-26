@@ -1,11 +1,20 @@
 package io.github.z7xq9.openbabymonitor
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,60 +30,118 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
-/**
- * UI demonstration only. Both pages use the same caller-owned demo state.
- * No camera, microphone, recording or media transmission is started.
- */
+// These faults are injected for UI testing, not detected by a monitoring service.
+internal enum class DemoFault(val title: Int, val detail: Int) {
+    NONE(R.string.demo_fault_none, R.string.demo_fault_none),
+    NETWORK(R.string.demo_fault_network, R.string.demo_detail_network),
+    SERVER(R.string.demo_fault_server, R.string.demo_detail_server),
+    TLS(R.string.demo_fault_tls, R.string.demo_detail_tls),
+    CAMERA(R.string.demo_fault_camera, R.string.demo_detail_camera),
+    MICROPHONE(R.string.demo_fault_microphone, R.string.demo_detail_microphone),
+    SIGNAL(R.string.demo_fault_signal, R.string.demo_detail_signal)
+}
+
+/** The state belongs to the caller, independently of the visible pager page. */
 @Composable
-internal fun BabyModeDemoControl(active: Boolean, onToggle: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+internal fun BabyModeDemoControl(
+    active: Boolean,
+    fault: DemoFault,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val hasFault = fault != DemoFault.NONE
+    val running = active && !hasFault
+    val background = if (running) Color(0xFF206B56) else Color(0xFFB3261E)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = background,
+        contentColor = Color.White
     ) {
-        Text(
-            stringResource(if (active) R.string.baby_demo_active else R.string.baby_demo_inactive),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = onToggle,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (active) Color(0xFFB3261E) else Color(0xFF206B56),
-                contentColor = Color.White
-            )
-        ) {
-            // Reserve equal space at the left and right so the text is centered
-            // in the entire button while the indicator stays inside its right edge.
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+        Column(Modifier.fillMaxWidth()) {
+            AnimatedVisibility(
+                visible = hasFault && expanded,
+                enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(260)) + fadeIn(tween(180)),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(260)) + fadeOut(tween(180))
             ) {
-                Spacer(Modifier.width(24.dp))
                 Column(
-                    Modifier.weight(1f).padding(horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                    Modifier.fillMaxWidth().heightIn(max = 160.dp)
+                        .verticalScroll(rememberScrollState()).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        stringResource(if (active) R.string.exit_child else R.string.start_child),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        stringResource(if (active) R.string.baby_stop_hint else R.string.baby_start_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.9f),
-                        textAlign = TextAlign.Center
-                    )
+                    if (hasFault) {
+                        Text(stringResource(fault.title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(fault.detail), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.demo_fault_notice),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.9f))
+                    }
                 }
-                BabyDemoIndicator(active)
             }
+            if (hasFault && expanded) {
+                HorizontalDivider(color = Color.White.copy(alpha = 0.25f))
+            }
+            Button(
+                onClick = onToggle,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = background,
+                    contentColor = Color.White
+                )
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(24.dp))
+                    Column(
+                        Modifier.weight(1f).padding(horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Permanent in-button demo label: green never implies real monitoring.
+                        Text(stringResource(R.string.demo_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.95f),
+                            textAlign = TextAlign.Center)
+                        Text(
+                            stringResource(when {
+                                hasFault -> fault.title
+                                running -> R.string.baby_stop_hint
+                                else -> R.string.baby_start_hint
+                            }),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    if (hasFault) {
+                        Text(if (expanded) "▾" else "▴",
+                            modifier = Modifier.width(24.dp),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleLarge)
+                    } else {
+                        BabyDemoIndicator(running)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Explicit, nonpersistent fault injection for testing the prototype graphics. */
+@Composable
+internal fun DemoFaultSettings(selected: DemoFault, onSelect: (DemoFault) -> Unit) {
+    HorizontalDivider()
+    Text(stringResource(R.string.demo_fault_settings), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.demo_fault_notice), style = MaterialTheme.typography.bodySmall)
+    DemoFault.entries.forEach { fault ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .selectable(selected = selected == fault, role = Role.RadioButton,
+                    onClick = { onSelect(fault) }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RadioButton(selected = selected == fault, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(fault.title))
         }
     }
 }

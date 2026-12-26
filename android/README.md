@@ -1,14 +1,14 @@
-# Open Baby Monitor — Android 0.0.7
+# Open Baby Monitor — Android 0.0.8
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.7
+## UI 0.0.8
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
-The home and baby-unit pages share a bottom start/stop button with a pulsing green indicator. This is explicitly labeled a UI-only demo, without camera, microphone or transmission. The demo state survives page swipes but resets on activity recreation. The indicator sits inside the right edge of the button, with a smaller explanatory caption below the main text. Stopping requires explicit confirmation in a centered dialog (Yes on the left, No on the right); dismissing leaves the state unchanged.
+The home and baby-unit pages share a bottom start/stop button: red when off or faulty, green with a pulsing indicator when the demo is active. The action text and explicit no-live-monitoring demo label are inside the button. Stopping requires a centered Yes/No confirmation. App settings has a nonpersistent fault simulation selector for network, server, TLS, camera and microphone permission, and connection loss. Clicking the red fault button expands its details upward. Simulated faults stop the demo; clearing a fault does not restart it. No actual automatic fault detection or camera/microphone permissions are implemented yet.
 
 ## Build
 
