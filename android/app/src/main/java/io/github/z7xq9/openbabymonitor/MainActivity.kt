@@ -215,15 +215,19 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                                 )
                                             }
                                         } else null,
+                                        cameraStatus = if (index == 2) {
+                                            if (!hasFront && !hasRear) R.string.camera_missing
+                                            else if (frontCamera) R.string.camera_front
+                                            else R.string.camera_rear
+                                        } else null,
+                                        torchPreview = index == 2 && torchDemo,
                                         cameraControls = if (index == 2) {
                                             {
                                                 CameraDemoControls(
                                                     front = frontCamera,
                                                     torch = torchDemo,
                                                     canSwitch = hasFront && hasRear,
-                                                    hasCamera = hasFront || hasRear,
-                                                    canUseTorch = hasFlash && hasRear && !frontCamera &&
-                                                        demoActive && demoFault == DemoFault.NONE,
+                                                    canUseTorch = hasFlash && hasRear && !frontCamera,
                                                     onSwitch = { confirmCamera = true },
                                                     onTorch = { torchDemo = !torchDemo }
                                                 )

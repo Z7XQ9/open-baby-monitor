@@ -1,16 +1,16 @@
-# Open Baby Monitor – Android 0.0.11
+# Open Baby Monitor – Android 0.0.12
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.11
+## Rozhraní 0.0.12
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
 Tlačítko dětské jednotky je na úvodní stránce i v dětském režimu. Červená znamená vypnutou ukázku nebo simulovanou chybu, zelená s pulzující tečkou aktivní ukázku. Akční text a označení ukázky bez živého hlídání jsou uvnitř tlačítka. Vypnutí vyžaduje potvrzení Ano/Ne. V nastavení aplikace je dočasná volba simulace chyby sítě, serveru, HTTPS, oprávnění kamery a mikrofonu nebo výpadku spojení. Klepnutí na červené chybové tlačítko rozbalí detail směrem nahoru. Simulace chyby ukončí ukázku; zrušení chyby ji automaticky nespustí. Skutečná automatická detekce chyb ani oprávnění kamery a mikrofonu zatím nejsou implementovány.
 
-Dětská jednotka má pod náhledem dvě ovládací volby pro simulaci přepnutí kamery (s potvrzením Ano/Ne) a baterky. Ovládání respektuje funkce deklarované zařízením, nikoli skutečnou funkčnost hardwaru. Baterka je v ukázce dostupná pouze v aktivním dětském režimu se zadní kamerou a deklarovaným bleskem; při přepnutí kamery, vypnutí nebo simulované chybě se vynuluje. Kamera ani blesk se skutečně nezapínají.
+Dětská jednotka má v liště nad náhledem dvě ovládací ikony pro simulaci přepnutí kamery (s potvrzením Ano/Ne) a baterky. Ovládání respektuje funkce deklarované zařízením, nikoli skutečnou funkčnost hardwaru. Baterka je v ukázce dostupná při zvolené zadní kameře a deklarovaném blesku nezávisle na stavu ukázky hlídání; při přepnutí kamery, vypnutí nebo simulované chybě se vynuluje. Kamera ani blesk se skutečně nezapínají.
 
 Stav výchozí sítě telefonu se čte z Androidu. Červená přeškrtnutá anténa značí chybějící síť; neutrální anténa dostupnou síť bez potvrzeného živého přenosu. Dialog nabízí dvě tlačítka pro systémové nastavení Wi-Fi a sítě místo plovoucího panelu Internet a upozorňuje na účtované připojení. Při volbě mobilních dat kontroluje stav všech aktivních logických slotů SIM bez žádosti o oprávnění ke stavu telefonu; při absenci všech SIM zobrazí upozornění na SIM/eSIM, u nepodporovaného hardwaru doporučí Wi-Fi a při neznámém stavu umožní otevřít nastavení. Pod kamerou dětské jednotky jsou výslovně označené ukázkové rodičovské jednotky s informací o stavu a lokálními přepínači přístupu. Nejde o skutečné párování ani autorizaci.
 

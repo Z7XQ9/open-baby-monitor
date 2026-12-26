@@ -91,11 +91,14 @@ internal fun MonitorScreen(
     network: DeviceNetwork,
     onNetwork: () -> Unit,
     viewers: (@Composable () -> Unit)? = null,
+    cameraStatus: Int? = null,
+    torchPreview: Boolean = false,
     cameraControls: (@Composable () -> Unit)? = null
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
+        cameraControls?.invoke()
+        Spacer(Modifier.width(4.dp))
         Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
     }
     Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
@@ -105,10 +108,18 @@ internal fun MonitorScreen(
             Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
+            if (cameraStatus != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(cameraStatus), style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFC4D8CF))
+                Text(stringResource(if (torchPreview) R.string.torch_preview_on else R.string.camera_demo_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp))
+            }
         }
     }
     viewers?.invoke()
-    cameraControls?.invoke()
     Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
     Canvas(Modifier.fillMaxWidth().height(38.dp)) {

@@ -1,16 +1,16 @@
-# Open Baby Monitor — Android 0.0.11
+# Open Baby Monitor — Android 0.0.12
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.11
+## UI 0.0.12
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
 The home and baby-unit pages share a bottom start/stop button: red when off or faulty, green with a pulsing indicator when the demo is active. The action text and explicit no-live-monitoring demo label are inside the button. Stopping requires a centered Yes/No confirmation. App settings has a nonpersistent fault simulation selector for network, server, TLS, camera and microphone permission, and connection loss. Clicking the red fault button expands its details upward. Simulated faults stop the demo; clearing a fault does not restart it. No actual automatic fault detection or camera/microphone permissions are implemented yet.
 
-The baby unit has UI-only camera-switch (Yes/No confirmation) and flashlight controls beneath its preview. Device-declared features gate the controls, but do not prove hardware works. The flashlight demo is available only in active baby mode with a rear camera and declared flash; switching cameras, stopping or simulated faults reset it. No actual camera or torch is activated.
+The baby unit has UI-only camera-switch (Yes/No confirmation) and flashlight controls in the toolbar above its preview. Device-declared features gate the controls, but do not prove hardware works. The flashlight demo is available with a selected rear camera and declared flash, independently of demo monitoring state; switching cameras, stopping or simulated faults reset it. No actual camera or torch is activated.
 
 The default device network is observed via Android. A red crossed dish indicates no network; a neutral dish indicates a network without confirmed live monitoring. The dialog has two buttons for full Android Wi-Fi and network settings, rather than the transient Internet panel, and warns about metered connections. Mobile data selection checks all active logical SIM slots on demand, without requesting phone-state permission; all absent slots show a SIM/eSIM notice, unsupported hardware shows a Wi-Fi-only notice, and unknown states allow opening settings. The baby-unit preview is followed by explicitly labeled example parent units with status dialogs and local demo access switches. No actual pairing or authorization is implemented.
 

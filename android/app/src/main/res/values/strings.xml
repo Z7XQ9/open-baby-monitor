@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.11 · prototype</string>
+    <string name="prototype">Version 0.0.12 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -92,7 +92,7 @@
     <string name="camera_missing">No camera declared</string>
     <string name="torch_on">Flashlight on (demo)</string>
     <string name="torch_off">Flashlight off</string>
-    <string name="torch_demo_help">Flashlight demo requires active baby mode, a rear camera and a declared flash.</string>
+    <string name="torch_demo_help">Flashlight demo requires a selected rear camera and a declared flash.</string>
     <string name="switch_to_front">Switch to the front camera?</string>
     <string name="switch_to_rear">Switch to the rear camera?</string>
     <string name="camera_switch_notice">Check the framing after switching in the finished app. This is a UI demo only; no camera is opened.</string>
@@ -124,4 +124,5 @@
     <string name="network_no_sim">To use mobile data, insert a SIM card or activate an eSIM. Wi-Fi can be used without a SIM.</string>
     <string name="network_no_mobile_hardware">This device does not support a mobile network. Use Wi-Fi instead.</string>
     <string name="network_mobile_path">In Android network settings, choose SIMs or Mobile network to manage mobile data. If a settings page does not appear, open it manually in Android Settings.</string>
+    <string name="torch_preview_on">Flashlight demo on · no actual light</string>
 </resources>

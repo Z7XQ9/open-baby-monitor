@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.11 · prototyp</string>
+    <string name="prototype">Verze 0.0.12 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -92,7 +92,7 @@
     <string name="camera_missing">Kamera není dostupná</string>
     <string name="torch_on">Baterka zapnutá (ukázka)</string>
     <string name="torch_off">Baterka vypnutá</string>
-    <string name="torch_demo_help">Ukázka baterky vyžaduje aktivní dětský režim, zadní kameru a deklarovaný blesk.</string>
+    <string name="torch_demo_help">Ukázka baterky je dostupná při zvolené zadní kameře a deklarovaném blesku.</string>
     <string name="switch_to_front">Přepnout na přední kameru?</string>
     <string name="switch_to_rear">Přepnout na zadní kameru?</string>
     <string name="camera_switch_notice">V hotové aplikaci po přepnutí zkontroluj záběr. Nyní jde pouze o grafickou ukázku, kamera se nezapíná.</string>
@@ -124,4 +124,5 @@
     <string name="network_no_sim">Pro použití mobilních dat vlož SIM kartu nebo aktivuj eSIM. Wi-Fi můžeš používat i bez SIM.</string>
     <string name="network_no_mobile_hardware">Toto zařízení nepodporuje mobilní síť. Použij Wi-Fi.</string>
     <string name="network_mobile_path">V systémovém nastavení sítě vyber SIM karty nebo Mobilní síť a nastav mobilní data. Pokud se stránka neotevře, otevři ji ručně v nastavení Androidu.</string>
+    <string name="torch_preview_on">Ukázka baterky zapnutá · skutečné světlo nesvítí</string>
 </resources>
