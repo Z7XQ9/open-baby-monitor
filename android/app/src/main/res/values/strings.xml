@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.10 · prototype</string>
+    <string name="prototype">Version 0.0.11 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -104,7 +104,6 @@
     <string name="network_monitor_inactive">Live monitoring not connected</string>
     <string name="network_settings_title">Network connection</string>
     <string name="network_metered_warning">Audio and video use data. On metered connections, including mobile data or metered Wi-Fi, your provider may charge for transfer. Turning off connectivity can interrupt monitoring.</string>
-    <string name="network_internet_settings">Internet controls</string>
     <string name="network_wifi_settings">Wi-Fi settings</string>
     <string name="network_mobile_settings">Mobile data settings</string>
     <string name="network_settings_failed">Cannot open settings. Open Android network settings manually.</string>
@@ -122,4 +121,7 @@
     <string name="viewer_blocked_detail">This sample unit is not allowed to connect.</string>
     <string name="viewer_online_detail">This sample unit represents a connected parent unit.</string>
     <string name="viewer_offline_detail">This sample parent unit represents an offline device or browser.</string>
+    <string name="network_no_sim">To use mobile data, insert a SIM card or activate an eSIM. Wi-Fi can be used without a SIM.</string>
+    <string name="network_no_mobile_hardware">This device does not support a mobile network. Use Wi-Fi instead.</string>
+    <string name="network_mobile_path">In Android network settings, choose SIMs or Mobile network to manage mobile data. If a settings page does not appear, open it manually in Android Settings.</string>
 </resources>

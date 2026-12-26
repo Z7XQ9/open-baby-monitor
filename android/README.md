@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.10
+# Open Baby Monitor — Android 0.0.11
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.10
+## UI 0.0.11
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -12,7 +12,7 @@ The home and baby-unit pages share a bottom start/stop button: red when off or f
 
 The baby unit has UI-only camera-switch (Yes/No confirmation) and flashlight controls beneath its preview. Device-declared features gate the controls, but do not prove hardware works. The flashlight demo is available only in active baby mode with a rear camera and declared flash; switching cameras, stopping or simulated faults reset it. No actual camera or torch is activated.
 
-The default device network is observed via Android. A red crossed dish indicates no network; a neutral dish indicates a network without confirmed live monitoring. The dialog opens Android Wi-Fi/mobile data settings and warns about metered connections. The baby-unit preview is followed by explicitly labeled example parent units with status dialogs and local demo access switches. No actual pairing or authorization is implemented.
+The default device network is observed via Android. A red crossed dish indicates no network; a neutral dish indicates a network without confirmed live monitoring. The dialog has two buttons for full Android Wi-Fi and network settings, rather than the transient Internet panel, and warns about metered connections. Mobile data selection checks all active logical SIM slots on demand, without requesting phone-state permission; all absent slots show a SIM/eSIM notice, unsupported hardware shows a Wi-Fi-only notice, and unknown states allow opening settings. The baby-unit preview is followed by explicitly labeled example parent units with status dialogs and local demo access switches. No actual pairing or authorization is implemented.
 
 ## Build
 

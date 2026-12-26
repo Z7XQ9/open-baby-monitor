@@ -2,6 +2,8 @@ package io.github.z7xq9.openbabymonitor
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.telephony.TelephonyManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -103,15 +105,45 @@ internal fun NetworkStatusButton(network: DeviceNetwork, onClick: () -> Unit, mo
     }
 }
 
+private enum class SimAvailability { PRESENT, ABSENT, UNSUPPORTED, UNKNOWN }
+
+// Read only logical SIM slot states; no phone identifiers or runtime phone permissions.
+@Suppress("DEPRECATION")
+private fun simAvailability(context: Context): SimAvailability {
+    if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
+        return SimAvailability.UNSUPPORTED
+    }
+    return runCatching {
+        val telephony = context.getSystemService(TelephonyManager::class.java)
+            ?: return@runCatching SimAvailability.UNKNOWN
+        val count = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            telephony.activeModemCount
+        } else telephony.phoneCount
+        if (count <= 0) return@runCatching SimAvailability.UNKNOWN
+        val states = (0 until count).map { telephony.getSimState(it) }
+        when {
+            states.any { it == TelephonyManager.SIM_STATE_READY ||
+                it == TelephonyManager.SIM_STATE_PIN_REQUIRED ||
+                it == TelephonyManager.SIM_STATE_PUK_REQUIRED ||
+                it == TelephonyManager.SIM_STATE_NETWORK_LOCKED } -> SimAvailability.PRESENT
+            states.all { it == TelephonyManager.SIM_STATE_ABSENT } -> SimAvailability.ABSENT
+            else -> SimAvailability.UNKNOWN
+        }
+    }.getOrDefault(SimAvailability.UNKNOWN)
+}
+
 @Composable
 internal fun NetworkSettingsDialog(network: DeviceNetwork, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    var launchFailed by remember { mutableStateOf(false) }
-    fun open(action: String, fallback: String) {
-        launchFailed = false
-        val success = runCatching { context.startActivity(Intent(action)); true }.getOrDefault(false)
-        if (!success) {
-            launchFailed = !runCatching { context.startActivity(Intent(fallback)); true }.getOrDefault(false)
+    var notice by remember { mutableStateOf<Int?>(null) }
+    fun open(vararg actions: String) {
+        notice = null
+        // Some OEMs accept a settings intent but show no visible UI. Use full
+        // settings activities instead of the transient Internet panel.
+        if (!actions.any { action ->
+                runCatching { context.startActivity(Intent(action)); true }.getOrDefault(false)
+            }) {
+            notice = R.string.network_settings_failed
         }
     }
     AlertDialog(
@@ -123,19 +155,24 @@ internal fun NetworkSettingsDialog(network: DeviceNetwork, onDismiss: () -> Unit
                 Text(stringResource(R.string.network_monitor_inactive))
                 Text(stringResource(R.string.network_metered_warning),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    OutlinedButton(onClick = {
-                        open(Settings.Panel.ACTION_INTERNET_CONNECTIVITY, Settings.ACTION_WIRELESS_SETTINGS)
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.network_internet_settings)) }
-                }
                 OutlinedButton(onClick = {
-                    open(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)
+                    open(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.network_wifi_settings)) }
                 OutlinedButton(onClick = {
-                    open(Settings.ACTION_DATA_ROAMING_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)
+                    when (simAvailability(context)) {
+                        SimAvailability.ABSENT -> notice = R.string.network_no_sim
+                        SimAvailability.UNSUPPORTED -> notice = R.string.network_no_mobile_hardware
+                        // Unknown/locked SIM states must not be mistaken for an absent SIM.
+                        SimAvailability.PRESENT, SimAvailability.UNKNOWN ->
+                            open(Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
+                    }
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.network_mobile_settings)) }
-                if (launchFailed) Text(stringResource(R.string.network_settings_failed),
-                    color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.network_mobile_path),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                notice?.let { message ->
+                    Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }

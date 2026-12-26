@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.10 · prototyp</string>
+    <string name="prototype">Verze 0.0.11 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -104,7 +104,6 @@
     <string name="network_monitor_inactive">Živé hlídání nepřipojeno</string>
     <string name="network_settings_title">Síťové připojení</string>
     <string name="network_metered_warning">Zvuk a obraz spotřebovávají data. U účtovaného připojení, včetně mobilních dat nebo účtované Wi-Fi, může operátor přenos zpoplatnit. Vypnutí připojení může přerušit hlídání.</string>
-    <string name="network_internet_settings">Ovládání internetu</string>
     <string name="network_wifi_settings">Nastavení Wi-Fi</string>
     <string name="network_mobile_settings">Nastavení mobilních dat</string>
     <string name="network_settings_failed">Nastavení se nepodařilo otevřít. Otevři nastavení sítě v Androidu ručně.</string>
@@ -122,4 +121,7 @@
     <string name="viewer_blocked_detail">Tato ukázková jednotka nemá povolené připojení.</string>
     <string name="viewer_online_detail">Tato ukázková jednotka představuje připojenou rodičovskou jednotku.</string>
     <string name="viewer_offline_detail">Tato ukázková rodičovská jednotka představuje odpojený telefon nebo prohlížeč.</string>
+    <string name="network_no_sim">Pro použití mobilních dat vlož SIM kartu nebo aktivuj eSIM. Wi-Fi můžeš používat i bez SIM.</string>
+    <string name="network_no_mobile_hardware">Toto zařízení nepodporuje mobilní síť. Použij Wi-Fi.</string>
+    <string name="network_mobile_path">V systémovém nastavení sítě vyber SIM karty nebo Mobilní síť a nastav mobilní data. Pokud se stránka neotevře, otevři ji ručně v nastavení Androidu.</string>
 </resources>
