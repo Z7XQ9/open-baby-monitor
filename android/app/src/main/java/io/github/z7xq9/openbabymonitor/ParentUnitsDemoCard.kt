@@ -103,7 +103,7 @@ internal fun ParentUnitsDemoCard(
                         Column(Modifier.fillMaxWidth().height(rowHeight)) {
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                 ViewerDemoRow(viewer, onAllowed = { onAllowed(viewer.id, it) },
-                                    onRename = { renameId = viewer.id })
+                                    onRename = { renameId = viewer.id }, compact = landscape)
                             }
                             if (viewer.id != viewers.last().id) HorizontalDivider()
                         }
@@ -238,7 +238,8 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
 }
 
 @Composable
-private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit, onRename: () -> Unit) {
+private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit, onRename: () -> Unit,
+    compact: Boolean = false) {
     var showInfo by remember { mutableStateOf(false) }
     val displayName = viewerName(viewer)
     val online = viewer.id % 2 == 1
@@ -254,11 +255,12 @@ private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit, onRe
     val accessLabel = stringResource(R.string.viewer_access, displayName)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { showInfo = true },
-            modifier = Modifier.semantics { contentDescription = description }) {
+            modifier = Modifier.size(if (compact) 40.dp else 48.dp)
+                .semantics { contentDescription = description }) {
             SignalIcon(online = online && allowed, offline = !online || !allowed)
         }
-        Icon(painterResource(icon), stringResource(type), Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(icon), stringResource(type), Modifier.size(if (compact) 16.dp else 20.dp))
+        Spacer(Modifier.width(if (compact) 3.dp else 8.dp))
         Column(Modifier.weight(1f)) {
             Text(displayName, modifier = Modifier.clickable(onClick = onRename),
                 style = MaterialTheme.typography.bodyMedium,

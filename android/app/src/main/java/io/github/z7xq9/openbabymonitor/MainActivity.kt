@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -211,12 +212,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
             }
         )
     }
-    val modeControl: @Composable () -> Unit = {
+    val modeControl: @Composable (Boolean) -> Unit = { compact ->
         BabyModeDemoControl(
             active = demoActive,
             fault = demoFault,
             expanded = if (demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
             missingServer = !validServer(server),
+            compact = compact,
             onServerSettings = { openServerSettings("home") },
             onToggle = {
                 when {
@@ -251,80 +253,88 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                 // with a page. Their animations share the pager's fractional position.
                 val position = (pager.currentPage + pager.currentPageOffsetFraction)
                     .coerceIn(0f, 2f)
-                val childLandscape = landscape && pager.currentPage == 2
-                Column(Modifier.fillMaxSize()) {
-                    if (!childLandscape) RoleHeader(position = position, onSelect = { navigateTo(it) })
-                    HorizontalPager(
-                        state = pager,
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    ) { index ->
-                        if (landscape && index == 2) {
-                            ChildLandscapeScreen(
-                                network = network,
-                                onNetwork = { networkDialog = true },
-                                cameraControls = cameraTools,
-                                camera = {
-                                    CameraPreview(
-                                        modifier = Modifier.fillMaxSize(),
-                                        audioOverlay = true,
-                                        audioSpectrum = spectrum,
-                                        cameraStatus = cameraStatus,
-                                        torchPreview = torchDemo
+                // The landscape pager moves vertically; index 1 is reached
+                // from the child page (index 2) by dragging down.
+                val pageContent: @Composable (Int) -> Unit = { index ->
+                    if (landscape && index == 2) {
+                        ChildLandscapeScreen(
+                            network = network,
+                            onNetwork = { networkDialog = true },
+                            cameraControls = cameraTools,
+                            camera = {
+                                CameraPreview(
+                                    modifier = Modifier.fillMaxSize(),
+                                    audioOverlay = true,
+                                    audioSpectrum = spectrum,
+                                    cameraStatus = cameraStatus,
+                                    torchPreview = torchDemo
+                                )
+                            },
+                            viewers = { viewerList(true) },
+                            modeControl = { modeControl(true) },
+                            onHome = { navigateTo(1) },
+                            onSettings = { page = "global" }
+                        )
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            if (landscape) RoleHeader(position = index.toFloat(), onSelect = { navigateTo(it) })
+                            Column(
+                                Modifier.weight(1f).fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                if (index == 1) {
+                                    HomeScreen(
+                                        onChild = { navigateTo(2) },
+                                        onParent = { navigateTo(0) },
+                                        onServer = { openServerSettings("home") }
                                     )
-                                },
-                                viewers = { viewerList(true) },
-                                modeControl = modeControl,
-                                onHome = { navigateTo(1) },
-                                onSettings = { page = "global" }
-                            )
-                        } else {
-                            Column(Modifier.fillMaxSize()) {
-                                Column(
-                                    Modifier.weight(1f).fillMaxWidth()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    if (index == 1) {
-                                        HomeScreen(
-                                            onChild = { navigateTo(2) },
-                                            onParent = { navigateTo(0) },
-                                            onServer = { openServerSettings("home") }
-                                        )
-                                    } else {
-                                        MonitorScreen(
-                                            server = server,
-                                            network = network,
-                                            audioOverlay = true,
-                                            audioSpectrum = if (index == 2) spectrum else null,
-                                            onNetwork = { networkDialog = true },
-                                            viewers = if (index == 2) { { viewerList(false) } } else null,
-                                            cameraStatus = if (index == 2) cameraStatus else null,
-                                            torchPreview = index == 2 && torchDemo,
-                                            cameraControls = if (index == 2) cameraTools else null
-                                        )
-                                    }
-                                }
-                                if (index == 0) {
-                                    OutlinedButton(
-                                        onClick = { navigateTo(1) },
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error
-                                        )
-                                    ) {
-                                        Text(stringResource(R.string.exit_parent))
-                                    }
                                 } else {
-                                    modeControl()
+                                    MonitorScreen(
+                                        server = server,
+                                        network = network,
+                                        audioOverlay = true,
+                                        audioSpectrum = if (index == 2) spectrum else null,
+                                        onNetwork = { networkDialog = true },
+                                        viewers = if (index == 2) { { viewerList(false) } } else null,
+                                        cameraStatus = if (index == 2) cameraStatus else null,
+                                        torchPreview = index == 2 && torchDemo,
+                                        cameraControls = if (index == 2) cameraTools else null
+                                    )
                                 }
                             }
+                            if (index == 0) {
+                                OutlinedButton(
+                                    onClick = { navigateTo(1) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Text(stringResource(R.string.exit_parent))
+                                }
+                            } else {
+                                modeControl(false)
+                            }
+                            if (landscape) MonitorDock(position = index.toFloat(), compact = true,
+                                onSettings = { page = "global" })
                         }
                     }
-                    if (!childLandscape) MonitorDock(
-                        position = position,
-                        onSettings = { page = "global" }
-                    )
+                }
+                if (landscape) {
+                    VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
+                        pageContent(index)
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        RoleHeader(position = position, onSelect = { navigateTo(it) })
+                        HorizontalPager(state = pager,
+                            modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
+                            pageContent(index)
+                        }
+                        MonitorDock(position = position, onSettings = { page = "global" })
+                    }
                 }
             } else {
                 Column(

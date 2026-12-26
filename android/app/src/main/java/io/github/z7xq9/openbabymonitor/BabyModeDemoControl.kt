@@ -49,6 +49,7 @@ internal fun BabyModeDemoControl(
     expanded: Boolean,
     missingServer: Boolean = false,
     onServerSettings: () -> Unit = {},
+    compact: Boolean = false,
     onToggle: () -> Unit
 ) {
     val hasFault = fault != DemoFault.NONE
@@ -57,7 +58,7 @@ internal fun BabyModeDemoControl(
     val running = active && !hasIssue
     val background = if (running) Color(0xFF206B56) else Color(0xFFB3261E)
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 16.dp),
         shape = RoundedCornerShape(12.dp),
         color = background,
         contentColor = Color.White
@@ -69,7 +70,7 @@ internal fun BabyModeDemoControl(
                 exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(260)) + fadeOut(tween(180))
             ) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = 160.dp)
+                    Modifier.fillMaxWidth().heightIn(max = if (compact) 110.dp else 160.dp)
                         .verticalScroll(rememberScrollState()).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -97,14 +98,14 @@ internal fun BabyModeDemoControl(
                 onClick = onToggle,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = if (compact) 4.dp else 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = background,
                     contentColor = Color.White
                 )
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(24.dp))
+                    if (!compact) Spacer(Modifier.width(24.dp))
                     Column(
                         Modifier.weight(1f).padding(horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -121,7 +122,7 @@ internal fun BabyModeDemoControl(
                                 running -> R.string.baby_stop_hint
                                 else -> R.string.baby_start_hint
                             }),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center
                         )
                     }
