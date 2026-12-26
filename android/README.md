@@ -1,8 +1,12 @@
-# Open Baby Monitor — Android 0.0.2
+# Open Baby Monitor — Android 0.0.3
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
+
+## UI 0.0.3
+
+Select system language, Czech or English in App settings. The home and both role screens have a global settings button; role screens also have a monitoring settings sheet. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
 ## Build
 

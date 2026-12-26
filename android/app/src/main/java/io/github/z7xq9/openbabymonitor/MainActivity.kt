@@ -1,6 +1,11 @@
 package io.github.z7xq9.openbabymonitor
 
 import android.os.Bundle
+import android.content.Context
+import android.content.res.Configuration
+import java.util.Locale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -24,28 +29,48 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val choice = newBase.getSharedPreferences("monitor_settings", Context.MODE_PRIVATE)
+            .getString("app_language", "system")
+        val localized = if (choice == "cs" || choice == "en") {
+            val locale = Locale.forLanguageTag(choice)
+            val config = Configuration(newBase.resources.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            newBase.createConfigurationContext(config)
+        } else newBase
+        super.attachBaseContext(localized)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("monitor_settings", MODE_PRIVATE)
         setContent {
             val colors = if (isSystemInDarkTheme()) {
-                darkColorScheme(primary = Color(0xFF85D8B9))
+                darkColorScheme(primary = Color(0xFF85D8B9), onPrimary = Color(0xFF103C31),
+                    background = Color(0xFF151719), surface = Color(0xFF151719),
+                    surfaceVariant = Color(0xFF252E2B), onSurfaceVariant = Color(0xFFC0CFC8))
             } else {
-                lightColorScheme(primary = Color(0xFF206B56))
+                lightColorScheme(primary = Color(0xFF206B56), onPrimary = Color.White,
+                    background = Color(0xFFFAFBFA), surface = Color(0xFFFAFBFA),
+                    surfaceVariant = Color(0xFFE7EFEA), onSurfaceVariant = Color(0xFF44564E))
             }
             MaterialTheme(colorScheme = colors) {
-                MonitorApp(prefs)
+                MonitorApp(prefs) { recreate() }
             }
         }
     }
 }
 
 @Composable
-private fun MonitorApp(prefs: SharedPreferences) {
+private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) {
     val initialServer = prefs.getString("server_url", "").orEmpty()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var page by rememberSaveable { mutableStateOf("home") }
+    var returnPage by rememberSaveable { mutableStateOf("home") }
+    var serverReturn by rememberSaveable { mutableStateOf("home") }
+    var showStreamSettings by rememberSaveable { mutableStateOf(false) }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -100,40 +125,59 @@ private fun MonitorApp(prefs: SharedPreferences) {
         }
     }
 
-    fun openSettings() {
+    fun openServerSettings(from: String) {
+        serverReturn = from
         draft = server
         saved = false
         invalid = false
         result = null
         expected = ""
-        page = "settings"
+        page = "server"
     }
 
-    BackHandler(enabled = page != "home") { if (!busy) page = "home" }
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.prototype), style = MaterialTheme.typography.labelLarge)
-            if (page != "home") {
-                TextButton(onClick = { page = "home" }, enabled = !busy) { Text(stringResource(R.string.back)) }
-            }
-            when (page) {
-                "home" -> {
-                    Text(stringResource(R.string.welcome))
-                    Button(onClick = { page = "child" }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.child))
-                    }
-                    Button(onClick = { page = "parent" }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.parent))
-                    }
-                    OutlinedButton(onClick = { openSettings() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.settings))
+    fun goBack() {
+        if (busy) return
+        if (showStreamSettings) showStreamSettings = false
+        else page = when (page) {
+            "server" -> serverReturn
+            "global" -> returnPage
+            else -> "home"
+        }
+    }
+
+    val roleScreen = page == "child" || page == "parent"
+    val showGear = page == "home" || roleScreen
+    BackHandler(enabled = page != "home" || showStreamSettings) { goBack() }
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .padding(bottom = if (showGear) 80.dp else 0.dp)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (!showGear) {
+                    TextButton(onClick = { goBack() }, enabled = !busy) {
+                        Text(stringResource(R.string.back))
                     }
                 }
-                "settings" -> {
+                when (page) {
+                    "home" -> HomeScreen(
+                        onChild = { page = "child" },
+                        onParent = { page = "parent" },
+                        onServer = { openServerSettings("home") }
+                    )
+                    "global" -> GlobalSettingsScreen(
+                        language = prefs.getString("app_language", "system") ?: "system",
+                        onLanguage = { choice ->
+                            if (choice != prefs.getString("app_language", "system")) {
+                                prefs.edit().putString("app_language", choice).apply()
+                                onLanguageChanged()
+                            }
+                        },
+                        onServer = { openServerSettings("global") }
+                    )
+                "server" -> {
                     Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(
                         value = draft,
@@ -220,17 +264,32 @@ private fun MonitorApp(prefs: SharedPreferences) {
                         )
                     }
                 }
-                else -> {
-                    Text(stringResource(if (page == "child") R.string.child else R.string.parent),
-                        style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.error)
-                    Text(server.ifBlank { stringResource(R.string.no_server) })
-                    if (page == "child") Text(stringResource(R.string.share_note))
-                    OutlinedButton(onClick = { openSettings() }) { Text(stringResource(R.string.settings)) }
+                    "child", "parent" -> MonitorScreen(
+                        isChild = page == "child",
+                        server = server,
+                        onSettings = { showStreamSettings = true },
+                        onExit = { page = "home" }
+                    )
+                    else -> Text(stringResource(R.string.not_ready))
                 }
             }
-            HorizontalDivider()
-            Text(stringResource(R.string.not_ready), style = MaterialTheme.typography.bodyMedium)
+            if (showGear) {
+                FloatingActionButton(
+                    onClick = {
+                        returnPage = page
+                        page = "global"
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ) {
+                    Icon(painterResource(R.drawable.ui_settings),
+                        contentDescription = stringResource(R.string.global_settings))
+                }
+            }
+        }
+        if (showStreamSettings && roleScreen) {
+            StreamSettingsSheet(onDismiss = { showStreamSettings = false })
         }
     }
 }

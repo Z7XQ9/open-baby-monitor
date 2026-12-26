@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.2 · prototyp</string>
+    <string name="prototype">Verze 0.0.3 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -32,4 +32,29 @@
     <string name="health_timeout">Časový limit spojení vypršel. Zkontroluj Wi-Fi a server.</string>
     <string name="health_network_error">Server není dostupný. Zkontroluj adresu a síť.</string>
     <string name="working">Probíhá zpracování…</string>
+    <string name="home_title">Chůvička</string>
+    <string name="child_subtitle">Vysílat zvuk a obraz</string>
+    <string name="parent_subtitle">Poslouchat a sledovat</string>
+    <string name="global_settings">Nastavení aplikace</string>
+    <string name="language">Jazyk</string>
+    <string name="language_system">Podle jazyka telefonu</string>
+    <string name="remote_battery_unknown">Baterie: —</string>
+    <string name="camera_inactive">Kamera neaktivní</string>
+    <string name="audio_level">Úroveň zvuku</string>
+    <string name="audio_inactive">Žádný zvukový signál</string>
+    <string name="sound">Zvuk (zatím nedostupný)</string>
+    <string name="camera">Kamera (zatím nedostupná)</string>
+    <string name="microphone">Mikrofon (zatím nedostupný)</string>
+    <string name="alerts">Upozornění (zatím nedostupná)</string>
+    <string name="stream_settings">Nastavení přenosu</string>
+    <string name="exit_child">Ukončit režim dětské jednotky</string>
+    <string name="exit_parent">Ukončit režim sledování</string>
+    <string name="stream_future">Tato nastavení připravujeme. Živé hlídání zatím není implementováno.</string>
+    <string name="alert_threshold">Hranice hlasitosti upozornění</string>
+    <string name="video_quality">Kvalita obrazu</string>
+    <string name="mic_sensitivity">Citlivost mikrofonu</string>
+    <string name="night_mode">Noční režim</string>
+    <string name="screen_timeout">Automatické zhasnutí displeje</string>
+    <string name="planned">Plánováno</string>
+    <string name="close">Zavřít</string>
 </resources>

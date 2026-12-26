@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.2 · prototype</string>
+    <string name="prototype">Version 0.0.3 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -32,4 +32,29 @@
     <string name="health_timeout">Connection timed out. Check Wi-Fi and the server.</string>
     <string name="health_network_error">Cannot reach the server. Check the address and network.</string>
     <string name="working">Working…</string>
+    <string name="home_title">Baby monitor</string>
+    <string name="child_subtitle">Transmit sound and video</string>
+    <string name="parent_subtitle">Listen and watch</string>
+    <string name="global_settings">App settings</string>
+    <string name="language">Language</string>
+    <string name="language_system">Follow device language</string>
+    <string name="remote_battery_unknown">Battery: —</string>
+    <string name="camera_inactive">Camera inactive</string>
+    <string name="audio_level">Sound level</string>
+    <string name="audio_inactive">No audio signal</string>
+    <string name="sound">Sound (not available yet)</string>
+    <string name="camera">Camera (not available yet)</string>
+    <string name="microphone">Microphone (not available yet)</string>
+    <string name="alerts">Alerts (not available yet)</string>
+    <string name="stream_settings">Monitoring settings</string>
+    <string name="exit_child">Exit baby unit</string>
+    <string name="exit_parent">Exit parent unit</string>
+    <string name="stream_future">These settings are planned. Monitoring is not implemented yet.</string>
+    <string name="alert_threshold">Sound alert threshold</string>
+    <string name="video_quality">Video quality</string>
+    <string name="mic_sensitivity">Microphone sensitivity</string>
+    <string name="night_mode">Night mode</string>
+    <string name="screen_timeout">Automatic screen dimming</string>
+    <string name="planned">Planned</string>
+    <string name="close">Close</string>
 </resources>

@@ -1,8 +1,12 @@
-# Open Baby Monitor – Android 0.0.2
+# Open Baby Monitor – Android 0.0.3
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
+
+## Rozhraní 0.0.3
+
+V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka i oba režimy mají tlačítko globálního nastavení, režimy navíc vlastní panel nastavení přenosu. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
 ## Sestavení aplikace
 
