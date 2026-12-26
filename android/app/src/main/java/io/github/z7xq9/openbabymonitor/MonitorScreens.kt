@@ -1,6 +1,8 @@
 package io.github.z7xq9.openbabymonitor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,6 +42,8 @@ internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () 
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.settings))
         }
+        Text(stringResource(R.string.swipe_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         PrototypeNotice()
     }
 }
@@ -64,8 +68,12 @@ private fun PrototypeNotice() {
 }
 
 @Composable
-internal fun GlobalSettingsScreen(language: String, onLanguage: (String) -> Unit, onServer: () -> Unit) {
+internal fun GlobalSettingsScreen(language: String, includeStream: Boolean, onLanguage: (String) -> Unit, onServer: () -> Unit) {
     Text(stringResource(R.string.global_settings), style = MaterialTheme.typography.headlineSmall)
+    if (includeStream) {
+        StreamSettingsSection()
+        HorizontalDivider()
+    }
     Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
     listOf("system" to stringResource(R.string.language_system), "cs" to "Čeština", "en" to "English")
         .forEach { (value, label) ->
@@ -86,6 +94,12 @@ internal fun GlobalSettingsScreen(language: String, onLanguage: (String) -> Unit
 
 @Composable
 internal fun MonitorScreen(isChild: Boolean, server: String, onSettings: () -> Unit, onExit: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
     Text(stringResource(if (isChild) R.string.child else R.string.parent),
         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -112,6 +126,19 @@ internal fun MonitorScreen(isChild: Boolean, server: String, onSettings: () -> U
     }
     Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(server.ifBlank { stringResource(R.string.no_server) },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    PrototypeNotice()
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                shape = RoundedCornerShape(12.dp)) {
+                Text(stringResource(if (isChild) R.string.exit_child else R.string.exit_parent))
+            }
+            HorizontalDivider()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
         MonitorAction(R.drawable.ui_volume, R.string.sound)
@@ -122,15 +149,8 @@ internal fun MonitorScreen(isChild: Boolean, server: String, onSettings: () -> U
             Icon(painterResource(R.drawable.ui_settings), stringResource(R.string.stream_settings))
         }
     }
-    Text(server.ifBlank { stringResource(R.string.no_server) },
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        shape = RoundedCornerShape(12.dp)) {
-        Text(stringResource(if (isChild) R.string.exit_child else R.string.exit_parent))
+        }
     }
-    PrototypeNotice()
 }
 
 @Composable
@@ -140,27 +160,18 @@ private fun MonitorAction(icon: Int, label: Int) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StreamSettingsSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.stream_settings), style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.stream_future), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider()
-            listOf(R.string.alert_threshold, R.string.video_quality, R.string.mic_sensitivity,
-                R.string.night_mode, R.string.screen_timeout).forEach { item ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(item), Modifier.weight(1f))
-                    Text(stringResource(R.string.planned), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.close))
+private fun StreamSettingsSection() {
+    Text(stringResource(R.string.stream_settings), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.stream_future), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    listOf(R.string.alert_threshold, R.string.video_quality, R.string.mic_sensitivity,
+        R.string.night_mode, R.string.screen_timeout).forEach { item ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(item), Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.planned), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-    }
 }

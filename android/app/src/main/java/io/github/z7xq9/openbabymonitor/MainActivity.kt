@@ -10,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -68,9 +70,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var page by rememberSaveable { mutableStateOf("home") }
-    var returnPage by rememberSaveable { mutableStateOf("home") }
     var serverReturn by rememberSaveable { mutableStateOf("home") }
-    var showStreamSettings by rememberSaveable { mutableStateOf(false) }
+    val pager = rememberPagerState(initialPage = 1) { 3 }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -135,48 +136,80 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         page = "server"
     }
 
+    fun navigateTo(index: Int) {
+        scope.launch { pager.animateScrollToPage(index) }
+    }
+
     fun goBack() {
         if (busy) return
-        if (showStreamSettings) showStreamSettings = false
-        else page = when (page) {
-            "server" -> serverReturn
-            "global" -> returnPage
-            else -> "home"
+        when (page) {
+            "server" -> page = serverReturn
+            "global" -> page = "home"
+            else -> navigateTo(1)
         }
     }
 
-    val roleScreen = page == "child" || page == "parent"
-    val showGear = page == "home" || roleScreen
-    BackHandler(enabled = page != "home" || showStreamSettings) { goBack() }
+    BackHandler(enabled = page != "home" || pager.currentPage != 1) { goBack() }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .padding(bottom = if (showGear) 80.dp else 0.dp)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (!showGear) {
+            if (page == "home") {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize()
+                ) { index ->
+                    if (index == 1) {
+                        Box(Modifier.fillMaxSize()) {
+                            Column(
+                                Modifier.fillMaxSize().padding(bottom = 80.dp)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                            ) {
+                                HomeScreen(
+                                    onChild = { navigateTo(2) },
+                                    onParent = { navigateTo(0) },
+                                    onServer = { openServerSettings("home") }
+                                )
+                            }
+                            FloatingActionButton(
+                                onClick = { page = "global" },
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ) {
+                                Icon(painterResource(R.drawable.ui_settings),
+                                    contentDescription = stringResource(R.string.global_settings))
+                            }
+                        }
+                    } else {
+                        MonitorScreen(
+                            isChild = index == 2,
+                            server = server,
+                            onSettings = { page = "global" },
+                            onExit = { navigateTo(1) }
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     TextButton(onClick = { goBack() }, enabled = !busy) {
                         Text(stringResource(R.string.back))
                     }
-                }
-                when (page) {
-                    "home" -> HomeScreen(
-                        onChild = { page = "child" },
-                        onParent = { page = "parent" },
-                        onServer = { openServerSettings("home") }
-                    )
-                    "global" -> GlobalSettingsScreen(
-                        language = prefs.getString("app_language", "system") ?: "system",
-                        onLanguage = { choice ->
-                            if (choice != prefs.getString("app_language", "system")) {
-                                prefs.edit().putString("app_language", choice).apply()
-                                onLanguageChanged()
-                            }
-                        },
-                        onServer = { openServerSettings("global") }
-                    )
+                    when (page) {
+                        "global" -> GlobalSettingsScreen(
+                            language = prefs.getString("app_language", "system") ?: "system",
+                            includeStream = pager.currentPage != 1,
+                            onLanguage = { choice ->
+                                if (choice != prefs.getString("app_language", "system")) {
+                                    prefs.edit().putString("app_language", choice).apply()
+                                    onLanguageChanged()
+                                }
+                            },
+                            onServer = { openServerSettings("global") }
+                        )
                 "server" -> {
                     Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(
@@ -264,32 +297,10 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                         )
                     }
                 }
-                    "child", "parent" -> MonitorScreen(
-                        isChild = page == "child",
-                        server = server,
-                        onSettings = { showStreamSettings = true },
-                        onExit = { page = "home" }
-                    )
-                    else -> Text(stringResource(R.string.not_ready))
+                        else -> Text(stringResource(R.string.not_ready))
+                    }
                 }
             }
-            if (showGear) {
-                FloatingActionButton(
-                    onClick = {
-                        returnPage = page
-                        page = "global"
-                    },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ) {
-                    Icon(painterResource(R.drawable.ui_settings),
-                        contentDescription = stringResource(R.string.global_settings))
-                }
-            }
-        }
-        if (showStreamSettings && roleScreen) {
-            StreamSettingsSheet(onDismiss = { showStreamSettings = false })
         }
     }
 }

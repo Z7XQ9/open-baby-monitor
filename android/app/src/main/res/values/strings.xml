@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.3 · prototype</string>
+    <string name="prototype">Version 0.0.4 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -57,4 +57,5 @@
     <string name="screen_timeout">Automatic screen dimming</string>
     <string name="planned">Planned</string>
     <string name="close">Close</string>
+    <string name="swipe_hint">Swipe right for the parent unit, left for the baby unit.</string>
 </resources>

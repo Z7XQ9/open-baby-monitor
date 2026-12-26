@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.3 · prototyp</string>
+    <string name="prototype">Verze 0.0.4 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -57,4 +57,5 @@
     <string name="screen_timeout">Automatické zhasnutí displeje</string>
     <string name="planned">Plánováno</string>
     <string name="close">Zavřít</string>
+    <string name="swipe_hint">Tahem doprava otevřeš rodičovskou jednotku, doleva dětskou.</string>
 </resources>
