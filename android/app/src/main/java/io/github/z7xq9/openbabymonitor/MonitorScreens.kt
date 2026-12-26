@@ -22,9 +22,6 @@ internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
         Icon(painterResource(R.drawable.ui_baby), null, Modifier.size(56.dp),
             tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.welcome), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -38,8 +35,6 @@ internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () 
             RoleContent(R.drawable.ui_headphones, R.string.parent, R.string.parent_subtitle)
         }
         TextButton(onClick = onServer) {
-            Icon(painterResource(R.drawable.ui_settings), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.settings))
         }
         Text(stringResource(R.string.swipe_hint), style = MaterialTheme.typography.bodySmall,
@@ -93,43 +88,41 @@ internal fun GlobalSettingsScreen(language: String, includeStream: Boolean, onLa
 }
 
 @Composable
-internal fun MonitorScreen(isChild: Boolean, server: String, onSettings: () -> Unit, onExit: () -> Unit) {
+internal fun MonitorScreen(isChild: Boolean, server: String, onExit: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-    Text(stringResource(if (isChild) R.string.child else R.string.parent),
-        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
-        Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
-    }
-    Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
-        color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center) {
-            Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
-        }
-    }
-    Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    Canvas(Modifier.fillMaxWidth().height(38.dp)) {
-        for (i in 0 until 19) {
-            val x = size.width * (i + 0.5f) / 19f
-            drawCircle(waveColor, radius = 2.5.dp.toPx(), center = Offset(x, size.height / 2))
-        }
-    }
-    Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(server.ifBlank { stringResource(R.string.no_server) },
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    PrototypeNotice()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
+            }
+            Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center) {
+                    Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
+                }
+            }
+            Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            Canvas(Modifier.fillMaxWidth().height(38.dp)) {
+                for (i in 0 until 19) {
+                    val x = size.width * (i + 0.5f) / 19f
+                    drawCircle(waveColor, radius = 2.5.dp.toPx(), center = Offset(x, size.height / 2))
+                }
+            }
+            Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(server.ifBlank { stringResource(R.string.no_server) },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            PrototypeNotice()
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -138,25 +131,8 @@ internal fun MonitorScreen(isChild: Boolean, server: String, onSettings: () -> U
                 shape = RoundedCornerShape(12.dp)) {
                 Text(stringResource(if (isChild) R.string.exit_child else R.string.exit_parent))
             }
-            HorizontalDivider()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically) {
-        MonitorAction(R.drawable.ui_volume, R.string.sound)
-        MonitorAction(R.drawable.ui_camera, R.string.camera)
-        MonitorAction(R.drawable.ui_mic, R.string.microphone)
-        MonitorAction(R.drawable.ui_bell, R.string.alerts)
-        IconButton(onClick = onSettings) {
-            Icon(painterResource(R.drawable.ui_settings), stringResource(R.string.stream_settings))
-        }
-    }
-        }
-    }
-}
 
-@Composable
-private fun MonitorAction(icon: Int, label: Int) {
-    IconButton(onClick = {}, enabled = false) {
-        Icon(painterResource(icon), stringResource(label))
+        }
     }
 }
 

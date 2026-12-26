@@ -4,8 +4,6 @@ import android.os.Bundle
 import android.content.Context
 import android.content.res.Configuration
 import java.util.Locale
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -153,14 +151,19 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             if (page == "home") {
-                HorizontalPager(
-                    state = pager,
-                    modifier = Modifier.fillMaxSize()
-                ) { index ->
-                    if (index == 1) {
-                        Box(Modifier.fillMaxSize()) {
+                // The header and dock are siblings of the pager, so neither moves
+                // with a page. Their animations share the pager's fractional position.
+                val position = (pager.currentPage + pager.currentPageOffsetFraction)
+                    .coerceIn(0f, 2f)
+                Column(Modifier.fillMaxSize()) {
+                    RoleHeader(position = position, onSelect = { navigateTo(it) })
+                    HorizontalPager(
+                        state = pager,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                    ) { index ->
+                        if (index == 1) {
                             Column(
-                                Modifier.fillMaxSize().padding(bottom = 80.dp)
+                                Modifier.fillMaxSize()
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp, vertical = 16.dp)
                             ) {
@@ -170,24 +173,18 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     onServer = { openServerSettings("home") }
                                 )
                             }
-                            FloatingActionButton(
-                                onClick = { page = "global" },
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            ) {
-                                Icon(painterResource(R.drawable.ui_settings),
-                                    contentDescription = stringResource(R.string.global_settings))
-                            }
+                        } else {
+                            MonitorScreen(
+                                isChild = index == 2,
+                                server = server,
+                                onExit = { navigateTo(1) }
+                            )
                         }
-                    } else {
-                        MonitorScreen(
-                            isChild = index == 2,
-                            server = server,
-                            onSettings = { page = "global" },
-                            onExit = { navigateTo(1) }
-                        )
                     }
+                    MonitorDock(
+                        position = position,
+                        onSettings = { page = "global" }
+                    )
                 }
             } else {
                 Column(
