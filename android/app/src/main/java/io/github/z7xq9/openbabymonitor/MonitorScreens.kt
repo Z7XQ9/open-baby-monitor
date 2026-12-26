@@ -92,7 +92,7 @@ internal fun MonitorScreen(
     network: DeviceNetwork,
     onNetwork: () -> Unit,
     audioOverlay: Boolean = false,
-    audioLevel: Float? = null,
+    audioSpectrum: List<Float>? = null,
     viewers: (@Composable () -> Unit)? = null,
     cameraStatus: Int? = null,
     torchPreview: Boolean = false,
@@ -135,11 +135,11 @@ internal fun MonitorScreen(
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(if (audioLevel == null) R.string.audio_inactive else R.string.audio_test_label),
+                        Text(stringResource(if (audioSpectrum == null) R.string.audio_inactive else R.string.audio_test_label),
                             style = MaterialTheme.typography.labelSmall,
                             textAlign = TextAlign.Center)
-                        AudioMeterDots(level = audioLevel, color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
-                            modifier = Modifier.fillMaxWidth().height(16.dp))
+                        AudioMeterDots(spectrum = audioSpectrum, color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth().height(24.dp))
                     }
                 }
             }
@@ -149,11 +149,11 @@ internal fun MonitorScreen(
     if (!audioOverlay) {
         Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
         AudioMeterDots(
-            level = audioLevel,
+            spectrum = audioSpectrum,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
             modifier = Modifier.fillMaxWidth().height(38.dp)
         )
-        Text(stringResource(if (audioLevel == null) R.string.audio_inactive else R.string.audio_test_label), style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(if (audioSpectrum == null) R.string.audio_inactive else R.string.audio_test_label), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Text(server.ifBlank { stringResource(R.string.no_server) },
@@ -178,23 +178,42 @@ private fun StreamSettingsSection() {
         }
 }
 
-/** Null means no signal, not silence. A measured zero is visibly green. */
+// Nineteen display bands, ordered from low to high frequencies.
+// Synthetic shape for UI tests only; actual bands will come from PCM analysis.
+internal fun demoSpectrum(bass: Float, mid: Float, treble: Float): List<Float> =
+    List(19) { band ->
+        val x = band / 18f
+        val value = if (x <= 0.5f) bass + (mid - bass) * x * 2f
+            else mid + (treble - mid) * (x - 0.5f) * 2f
+        value.coerceIn(0f, 1f)
+    }
+
+/** Each dot grows independently and changes color with its band energy.
+ * Null means no samples, not silence. No microphone access in this prototype.
+ */
 @Composable
-private fun AudioMeterDots(level: Float?, color: Color, modifier: Modifier) {
+private fun AudioMeterDots(spectrum: List<Float>?, color: Color, modifier: Modifier) {
     Canvas(modifier) {
-        val normalized = level?.coerceIn(0f, 1f)
-        val activeCount = normalized?.let { (1 + it * 18).toInt() } ?: 0
         val green = Color(0xFF29A36A)
         val amber = Color(0xFFE0AE36)
         val red = Color(0xFFDC4848)
-        val signalColor = if (normalized == null) color else if (normalized <= 0.5f)
-            lerp(green, amber, normalized * 2f)
-        else lerp(amber, red, (normalized - 0.5f) * 2f)
+        val radius = minOf(2.5.dp.toPx(), size.width / 60f, size.height / 2f)
         for (i in 0 until 19) {
+            val value = spectrum?.getOrNull(i)?.coerceIn(0f, 1f)
+            val bandColor = when {
+                value == null -> color
+                value <= 0.5f -> lerp(green, amber, value * 2f)
+                else -> lerp(amber, red, (value - 0.5f) * 2f)
+            }
+            val halfLength = (size.height / 2f - radius).coerceAtLeast(0f) * (value ?: 0f)
             val x = size.width * (i + 0.5f) / 19f
-            val radius = minOf(2.5.dp.toPx(), size.width / 60f)
-            drawCircle(if (i < activeCount) signalColor else color, radius = radius,
-                center = Offset(x, size.height / 2))
+            if (halfLength > 0.1f) {
+                drawLine(bandColor, start = Offset(x, size.height / 2f - halfLength),
+                    end = Offset(x, size.height / 2f + halfLength),
+                    strokeWidth = radius * 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            } else {
+                drawCircle(bandColor, radius = radius, center = Offset(x, size.height / 2f))
+            }
         }
     }
 }

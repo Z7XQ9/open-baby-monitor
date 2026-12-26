@@ -1,6 +1,10 @@
 package io.github.z7xq9.openbabymonitor
 
 import android.content.SharedPreferences
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.foundation.layout.*
@@ -20,7 +24,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // Local sample records only. These are never used as credentials or permissions.
-internal data class DemoViewer(val id: Int, val allowed: Boolean = true)
+internal data class DemoViewer(
+    val id: Int,
+    val allowed: Boolean = true,
+    // Legacy samples have no recorded creation time. Never invent one.
+    val addedAt: Long? = null,
+    val browser: Boolean = id % 2 == 0
+)
 
 internal fun loadDemoViewers(prefs: SharedPreferences): List<DemoViewer> = runCatching {
     val raw = prefs.getString("demo_viewers", null)
@@ -29,20 +39,26 @@ internal fun loadDemoViewers(prefs: SharedPreferences): List<DemoViewer> = runCa
         val array = JSONArray(raw)
         (0 until array.length()).map {
             val item = array.getJSONObject(it)
-            DemoViewer(item.getInt("id"), item.getBoolean("allowed"))
+            val id = item.getInt("id")
+            DemoViewer(id, item.getBoolean("allowed"),
+                item.optLong("addedAt", 0L).takeIf { time -> time > 0L },
+                item.optBoolean("browser", id % 2 == 0))
         }.distinctBy { it.id }
     }
 }.getOrDefault(emptyList())
 
 internal fun saveDemoViewers(prefs: SharedPreferences, viewers: List<DemoViewer>) {
     val array = JSONArray()
-    viewers.forEach { array.put(JSONObject().put("id", it.id).put("allowed", it.allowed)) }
+    viewers.forEach {
+        array.put(JSONObject().put("id", it.id).put("allowed", it.allowed)
+            .put("addedAt", it.addedAt ?: JSONObject.NULL).put("browser", it.browser))
+    }
     prefs.edit().putString("demo_viewers", array.toString()).apply()
 }
 
 @Composable
 private fun viewerName(viewer: DemoViewer): String {
-    val name = stringResource(if (viewer.id % 2 == 1) R.string.viewer_phone_name else R.string.viewer_browser_name)
+    val name = stringResource(if (!viewer.browser) R.string.viewer_phone_name else R.string.viewer_browser_name)
     return if (viewer.id <= 2) name else "$name ${viewer.id}"
 }
 
@@ -83,17 +99,51 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
     Text(stringResource(R.string.parent_units_demo), style = MaterialTheme.typography.bodySmall)
     viewers.forEachIndexed { index, viewer ->
         key(viewer.id) {
-            Column {
-                Text(viewerName(viewer), style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(enabled = index > 0, onClick = {
-                        onChange(viewers.toMutableList().apply { add(index - 1, removeAt(index)) })
-                    }) { Text(stringResource(R.string.viewer_up)) }
-                    TextButton(enabled = index < viewers.lastIndex, onClick = {
-                        onChange(viewers.toMutableList().apply { add(index + 1, removeAt(index)) })
-                    }) { Text(stringResource(R.string.viewer_down)) }
-                    TextButton(onClick = { deleteId = viewer.id }) {
-                        Text(stringResource(R.string.viewer_delete), color = MaterialTheme.colorScheme.error)
+            OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(if (viewer.browser) R.drawable.ui_viewer_browser else R.drawable.ui_viewer_phone),
+                            null, Modifier.size(24.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("${index + 1}. ${viewerName(viewer)}",
+                                style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(if (viewer.browser) R.string.viewer_link_browser else R.string.viewer_link_phone),
+                                style = MaterialTheme.typography.bodySmall)
+                            val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+                            val date = viewer.addedAt?.let {
+                                DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(it))
+                            } ?: stringResource(R.string.viewer_date_unknown)
+                            Text(stringResource(R.string.viewer_added_date, date),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(modifier = Modifier.weight(1f), enabled = index > 0,
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                            onClick = {
+                                onChange(viewers.toMutableList().apply { add(index - 1, removeAt(index)) })
+                            }) {
+                            Text("↑", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.viewer_up), style = MaterialTheme.typography.labelSmall)
+                        }
+                        OutlinedButton(modifier = Modifier.weight(1f), enabled = index < viewers.lastIndex,
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                            onClick = {
+                                onChange(viewers.toMutableList().apply { add(index + 1, removeAt(index)) })
+                            }) {
+                            Text("↓", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.viewer_down), style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = { deleteId = viewer.id },
+                            modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text(stringResource(R.string.viewer_delete), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
@@ -101,7 +151,7 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
     }
     OutlinedButton(onClick = {
         val nextId = (viewers.maxOfOrNull { it.id } ?: 0) + 1
-        onChange(viewers + DemoViewer(nextId))
+        onChange(viewers + DemoViewer(nextId, addedAt = System.currentTimeMillis()))
     }, enabled = viewers.size < 20, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.viewer_add_demo))
     }
@@ -125,8 +175,8 @@ private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit) {
     val displayName = viewerName(viewer)
     val online = viewer.id % 2 == 1
     val allowed = viewer.allowed
-    val type = if (viewer.id % 2 == 1) R.string.viewer_phone_type else R.string.viewer_browser_type
-    val icon = if (viewer.id % 2 == 1) R.drawable.ui_viewer_phone else R.drawable.ui_viewer_browser
+    val type = if (!viewer.browser) R.string.viewer_phone_type else R.string.viewer_browser_type
+    val icon = if (!viewer.browser) R.drawable.ui_viewer_phone else R.drawable.ui_viewer_browser
     val status = when {
         !allowed -> R.string.viewer_blocked
         online -> R.string.viewer_online

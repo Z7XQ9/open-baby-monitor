@@ -4,7 +4,7 @@
 
 Open-source, self-hosted baby monitor project. One Android application is intended to provide both the child and parent units; a web viewer is planned for iPhone, iPad and desktop.
 
-**Development prototype (Android 0.0.15, server 0.0.1) — not a working baby monitor.** Do not use it to supervise a child. There is no live audio/video, pairing or connection alarm yet. Android HTTPS health-test code is implemented; device testing is pending.
+**Development prototype (Android 0.0.16, server 0.0.1) — not a working baby monitor.** Do not use it to supervise a child. There is no live audio/video, pairing or connection alarm yet. Android HTTPS health-test code is implemented; device testing is pending.
 
 ## Start here
 
@@ -53,7 +53,7 @@ flowchart TD
 - [x] FastAPI health endpoint and fresh-install script
 - [x] First clean Raspberry Pi 5 ARM64 installation test
 - [x] Manual local HTTPS test with Caddy and explicitly trusted development CA (not part of installer)
-- [ ] Android UI 0.0.15: manual language selection, swipe navigation with animated titles, stationary settings and sliding bottom controls (device testing pending)
+- [ ] Android UI 0.0.16: manual language selection, swipe navigation with animated titles, stationary settings and sliding bottom controls (device testing pending)
 - [ ] Shared red-off/green-active demo button, expandable simulated faults and stop confirmation (UI demo only, device testing pending)
 - [ ] Camera switching confirmation and flashlight (UI demo only, device testing pending)
 - [ ] Device network status, system connectivity settings and demo parent-unit list

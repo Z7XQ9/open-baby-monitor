@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.15
+# Open Baby Monitor — Android 0.0.16
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.15
+## UI 0.0.16
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -19,6 +19,8 @@ The local battery placeholder is hidden in the baby unit; the remote battery pla
 Camera switch confirmation can be disabled only after confirming a switch with Do not show again, and re-enabled in Display and controls. The sound level meter can be placed outside the video (default) or in a translucent rounded overlay at its bottom. Both preferences are stored locally; the meter remains a no-signal placeholder.
 
 The baby unit displays up to four visible sample viewers with internal scrolling. Settings can add, reorder and delete samples; their order and switches persist locally. The sound test simulates a green-to-amber-to-red signal. Without a configured HTTPS server, the start control expands a warning and link to settings. Direct serverless local mode, QR invitations, one-time verification codes and real authorization remain planned.
+
+Viewer management uses separate outlined cards with order controls, invitation type and recorded addition date (older samples have unknown dates). The baby-unit audio demo now displays 19 independent frequency-band shapes with bass, midrange and treble test sliders; real FFT analysis is not implemented.
 
 ## Build
 

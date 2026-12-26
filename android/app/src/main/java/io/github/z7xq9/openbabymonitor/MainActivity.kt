@@ -78,7 +78,9 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var networkDialog by remember { mutableStateOf(false) }
     var demoViewers by remember { mutableStateOf(loadDemoViewers(prefs)) }
     var audioTest by remember { mutableStateOf(false) }
-    var audioTestLevel by remember { mutableStateOf(0f) }
+    var bassTest by remember { mutableStateOf(0f) }
+    var midTest by remember { mutableStateOf(0f) }
+    var trebleTest by remember { mutableStateOf(0f) }
     var missingServerExpanded by remember { mutableStateOf(false) }
     fun updateViewers(items: List<DemoViewer>) {
         demoViewers = items
@@ -223,7 +225,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         server = server,
                                         network = network,
                                         audioOverlay = audioOverlay,
-                                        audioLevel = if (index == 2 && audioTest) audioTestLevel else null,
+                                        audioSpectrum = if (index == 2 && audioTest)
+                                            demoSpectrum(bassTest, midTest, trebleTest) else null,
                                         onNetwork = { networkDialog = true },
                                         viewers = if (index == 2) {
                                             {
@@ -344,8 +347,12 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                 Switch(checked = audioTest, onCheckedChange = { audioTest = it })
                             }
                             if (audioTest) {
-                                Text(stringResource(R.string.audio_test_percent, (audioTestLevel * 100).toInt()))
-                                Slider(value = audioTestLevel, onValueChange = { audioTestLevel = it })
+                                Text(stringResource(R.string.spectrum_bass, (bassTest * 100).toInt()))
+                                Slider(value = bassTest, onValueChange = { bassTest = it })
+                                Text(stringResource(R.string.spectrum_mid, (midTest * 100).toInt()))
+                                Slider(value = midTest, onValueChange = { midTest = it })
+                                Text(stringResource(R.string.spectrum_treble, (trebleTest * 100).toInt()))
+                                Slider(value = trebleTest, onValueChange = { trebleTest = it })
                             }
                             DemoFaultSettings(selected = demoFault, onSelect = { fault ->
                                 if (fault != demoFault) {
