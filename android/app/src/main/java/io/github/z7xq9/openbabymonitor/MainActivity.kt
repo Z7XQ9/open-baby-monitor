@@ -76,8 +76,14 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var confirmStop by remember { mutableStateOf(false) }
     val network = rememberDeviceNetwork()
     var networkDialog by remember { mutableStateOf(false) }
-    var phoneAllowed by remember { mutableStateOf(true) }
-    var browserAllowed by remember { mutableStateOf(true) }
+    var demoViewers by remember { mutableStateOf(loadDemoViewers(prefs)) }
+    var audioTest by remember { mutableStateOf(false) }
+    var audioTestLevel by remember { mutableStateOf(0f) }
+    var missingServerExpanded by remember { mutableStateOf(false) }
+    fun updateViewers(items: List<DemoViewer>) {
+        demoViewers = items
+        saveDemoViewers(prefs, items)
+    }
     val hasRear = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA) }
     val hasFront = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) }
     val hasFlash = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) }
@@ -157,6 +163,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         invalid = false
         result = null
         expected = ""
+        missingServerExpanded = false
         page = "server"
     }
 
@@ -180,8 +187,9 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         }
     }
 
-    BackHandler(enabled = page != "home" || pager.currentPage != 1 || faultExpanded) {
+    BackHandler(enabled = page != "home" || pager.currentPage != 1 || faultExpanded || missingServerExpanded) {
         if (page == "home" && faultExpanded) faultExpanded = false
+        else if (page == "home" && missingServerExpanded) missingServerExpanded = false
         else goBack()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -215,14 +223,17 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         server = server,
                                         network = network,
                                         audioOverlay = audioOverlay,
+                                        audioLevel = if (index == 2 && audioTest) audioTestLevel else null,
                                         onNetwork = { networkDialog = true },
                                         viewers = if (index == 2) {
                                             {
                                                 ParentUnitsDemoCard(
-                                                    phoneAllowed = phoneAllowed,
-                                                    browserAllowed = browserAllowed,
-                                                    onPhoneAllowed = { phoneAllowed = it },
-                                                    onBrowserAllowed = { browserAllowed = it }
+                                                    viewers = demoViewers,
+                                                    onAllowed = { id, allowed ->
+                                                        updateViewers(demoViewers.map {
+                                                            if (it.id == id) it.copy(allowed = allowed) else it
+                                                        })
+                                                    }
                                                 )
                                             }
                                         } else null,
@@ -267,11 +278,14 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                 BabyModeDemoControl(
                                     active = demoActive,
                                     fault = demoFault,
-                                    expanded = faultExpanded,
+                                    expanded = if (demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
+                                    missingServer = !validServer(server),
+                                    onServerSettings = { openServerSettings("home") },
                                     onToggle = {
                                         when {
                                             demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
                                             demoActive -> confirmStop = true
+                                            !validServer(server) -> missingServerExpanded = !missingServerExpanded
                                             network == DeviceNetwork.OFFLINE -> networkDialog = true
                                             else -> demoActive = true
                                         }
@@ -319,6 +333,20 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     prefs.edit().putBoolean("audio_meter_overlay", enabled).apply()
                                 }
                             )
+                            ParentUnitsManagement(
+                                viewers = demoViewers,
+                                onChange = { updateViewers(it) }
+                            )
+                            HorizontalDivider()
+                            Text(stringResource(R.string.audio_test_title), style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(stringResource(R.string.audio_test_enable), Modifier.weight(1f))
+                                Switch(checked = audioTest, onCheckedChange = { audioTest = it })
+                            }
+                            if (audioTest) {
+                                Text(stringResource(R.string.audio_test_percent, (audioTestLevel * 100).toInt()))
+                                Slider(value = audioTestLevel, onValueChange = { audioTestLevel = it })
+                            }
                             DemoFaultSettings(selected = demoFault, onSelect = { fault ->
                                 if (fault != demoFault) {
                                     demoFault = fault
@@ -352,6 +380,12 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     .putString("server_url", value).apply()
                             } else {
                                 prefs.edit().putString("server_url", value).apply()
+                            }
+                            if (value != server) {
+                                demoActive = false
+                                torchDemo = false
+                                confirmStop = false
+                                missingServerExpanded = false
                             }
                             server = value
                             draft = value

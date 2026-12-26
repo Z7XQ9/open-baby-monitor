@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -91,6 +92,7 @@ internal fun MonitorScreen(
     network: DeviceNetwork,
     onNetwork: () -> Unit,
     audioOverlay: Boolean = false,
+    audioLevel: Float? = null,
     viewers: (@Composable () -> Unit)? = null,
     cameraStatus: Int? = null,
     torchPreview: Boolean = false,
@@ -133,10 +135,10 @@ internal fun MonitorScreen(
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.audio_inactive),
+                        Text(stringResource(if (audioLevel == null) R.string.audio_inactive else R.string.audio_test_label),
                             style = MaterialTheme.typography.labelSmall,
                             textAlign = TextAlign.Center)
-                        AudioMeterDots(color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
+                        AudioMeterDots(level = audioLevel, color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
                             modifier = Modifier.fillMaxWidth().height(16.dp))
                     }
                 }
@@ -147,10 +149,11 @@ internal fun MonitorScreen(
     if (!audioOverlay) {
         Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
         AudioMeterDots(
+            level = audioLevel,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
             modifier = Modifier.fillMaxWidth().height(38.dp)
         )
-        Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(if (audioLevel == null) R.string.audio_inactive else R.string.audio_test_label), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Text(server.ifBlank { stringResource(R.string.no_server) },
@@ -175,13 +178,22 @@ private fun StreamSettingsSection() {
         }
 }
 
-/** Shared empty meter drawing until real audio samples are available. */
+/** Null means no signal, not silence. A measured zero is visibly green. */
 @Composable
-private fun AudioMeterDots(color: Color, modifier: Modifier) {
+private fun AudioMeterDots(level: Float?, color: Color, modifier: Modifier) {
     Canvas(modifier) {
+        val normalized = level?.coerceIn(0f, 1f)
+        val activeCount = normalized?.let { (1 + it * 18).toInt() } ?: 0
+        val green = Color(0xFF29A36A)
+        val amber = Color(0xFFE0AE36)
+        val red = Color(0xFFDC4848)
+        val signalColor = if (normalized == null) color else if (normalized <= 0.5f)
+            lerp(green, amber, normalized * 2f)
+        else lerp(amber, red, (normalized - 0.5f) * 2f)
         for (i in 0 until 19) {
             val x = size.width * (i + 0.5f) / 19f
-            drawCircle(color, radius = minOf(2.5.dp.toPx(), size.width / 60f),
+            val radius = minOf(2.5.dp.toPx(), size.width / 60f)
+            drawCircle(if (i < activeCount) signalColor else color, radius = radius,
                 center = Offset(x, size.height / 2))
         }
     }

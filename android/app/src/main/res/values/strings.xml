@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.14 · prototype</string>
+    <string name="prototype">Version 0.0.15 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -132,4 +132,19 @@
     <string name="audio_meter_position">Sound level meter placement</string>
     <string name="audio_meter_below">Outside the video</string>
     <string name="audio_meter_in_video">Inside the video</string>
+    <string name="start_server_missing">No server configured</string>
+    <string name="start_server_detail">This prototype requires your own HTTPS server, even on home Wi-Fi. Open server settings to enter its address. Direct local mode is planned, not available yet.</string>
+    <string name="viewer_scroll_hint">%1$d sample units · scroll for more</string>
+    <string name="viewer_manage">Manage parent units (demo)</string>
+    <string name="viewer_up">Up</string>
+    <string name="viewer_down">Down</string>
+    <string name="viewer_delete">Delete</string>
+    <string name="viewer_add_demo">Add sample unit</string>
+    <string name="viewer_delete_confirm">Delete %1$s?</string>
+    <string name="viewer_delete_detail">Remove this sample from the local list. Real access revocation is not implemented yet.</string>
+    <string name="viewer_pairing_planned">QR pairing, private invitations and one-time codes are planned; no real invitations can be issued yet.</string>
+    <string name="audio_test_title">Sound meter UI test</string>
+    <string name="audio_test_enable">Simulate sound level (baby unit only)</string>
+    <string name="audio_test_percent">Sample level: %1$d%%</string>
+    <string name="audio_test_label">Simulated sound level</string>
 </resources>

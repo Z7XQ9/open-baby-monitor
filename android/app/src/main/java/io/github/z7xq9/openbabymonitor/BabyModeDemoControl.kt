@@ -47,10 +47,14 @@ internal fun BabyModeDemoControl(
     active: Boolean,
     fault: DemoFault,
     expanded: Boolean,
+    missingServer: Boolean = false,
+    onServerSettings: () -> Unit = {},
     onToggle: () -> Unit
 ) {
     val hasFault = fault != DemoFault.NONE
-    val running = active && !hasFault
+    val needsServer = missingServer && !hasFault
+    val hasIssue = hasFault || needsServer
+    val running = active && !hasIssue
     val background = if (running) Color(0xFF206B56) else Color(0xFFB3261E)
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -60,7 +64,7 @@ internal fun BabyModeDemoControl(
     ) {
         Column(Modifier.fillMaxWidth()) {
             AnimatedVisibility(
-                visible = hasFault && expanded,
+                visible = hasIssue && expanded,
                 enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(260)) + fadeIn(tween(180)),
                 exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(260)) + fadeOut(tween(180))
             ) {
@@ -75,10 +79,18 @@ internal fun BabyModeDemoControl(
                         Text(stringResource(R.string.demo_fault_notice),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.9f))
+                    } else if (needsServer) {
+                        Text(stringResource(R.string.start_server_missing), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.start_server_detail), style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = onServerSettings,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.settings))
+                        }
                     }
                 }
             }
-            if (hasFault && expanded) {
+            if (hasIssue && expanded) {
                 HorizontalDivider(color = Color.White.copy(alpha = 0.25f))
             }
             Button(
@@ -105,6 +117,7 @@ internal fun BabyModeDemoControl(
                         Text(
                             stringResource(when {
                                 hasFault -> fault.title
+                                needsServer && expanded -> R.string.start_server_missing
                                 running -> R.string.baby_stop_hint
                                 else -> R.string.baby_start_hint
                             }),
@@ -112,7 +125,7 @@ internal fun BabyModeDemoControl(
                             textAlign = TextAlign.Center
                         )
                     }
-                    if (hasFault) {
+                    if (hasIssue) {
                         Text(if (expanded) "▾" else "▴",
                             modifier = Modifier.width(24.dp),
                             textAlign = TextAlign.Center,
