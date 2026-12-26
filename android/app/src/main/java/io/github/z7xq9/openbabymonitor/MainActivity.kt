@@ -84,6 +84,9 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var frontCamera by rememberSaveable { mutableStateOf(!hasRear && hasFront) }
     var torchDemo by remember { mutableStateOf(false) }
     var confirmCamera by remember { mutableStateOf(false) }
+    var skipCameraConfirmation by remember { mutableStateOf(prefs.getBoolean("skip_camera_confirmation", false)) }
+    var dontAskAgain by remember { mutableStateOf(false) }
+    var audioOverlay by remember { mutableStateOf(prefs.getBoolean("audio_meter_overlay", false)) }
     var demoFault by remember { mutableStateOf(DemoFault.NONE) }
     var faultExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(network) {
@@ -157,6 +160,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         page = "server"
     }
 
+    fun switchCamera() {
+        if (hasFront && hasRear) {
+            frontCamera = !frontCamera
+            torchDemo = false
+        }
+    }
+
     fun navigateTo(index: Int) {
         scope.launch { pager.animateScrollToPage(index) }
     }
@@ -204,6 +214,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     MonitorScreen(
                                         server = server,
                                         network = network,
+                                        audioOverlay = audioOverlay,
                                         onNetwork = { networkDialog = true },
                                         viewers = if (index == 2) {
                                             {
@@ -228,7 +239,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                                     torch = torchDemo,
                                                     canSwitch = hasFront && hasRear,
                                                     canUseTorch = hasFlash && hasRear && !frontCamera,
-                                                    onSwitch = { confirmCamera = true },
+                                                    onSwitch = {
+                                                        if (skipCameraConfirmation) switchCamera()
+                                                        else {
+                                                            dontAskAgain = false
+                                                            confirmCamera = true
+                                                        }
+                                                    },
                                                     onTorch = { torchDemo = !torchDemo }
                                                 )
                                             }
@@ -290,6 +307,18 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                             },
                             onServer = { openServerSettings("global") }
                         )
+                            DisplayPreferences(
+                                cameraConfirmation = !skipCameraConfirmation,
+                                onCameraConfirmation = { enabled ->
+                                    skipCameraConfirmation = !enabled
+                                    prefs.edit().putBoolean("skip_camera_confirmation", !enabled).apply()
+                                },
+                                audioOverlay = audioOverlay,
+                                onAudioOverlay = { enabled ->
+                                    audioOverlay = enabled
+                                    prefs.edit().putBoolean("audio_meter_overlay", enabled).apply()
+                                }
+                            )
                             DemoFaultSettings(selected = demoFault, onSelect = { fault ->
                                 if (fault != demoFault) {
                                     demoFault = fault
@@ -408,14 +437,27 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         BabyStopConfirmation(
             title = if (frontCamera) R.string.switch_to_rear else R.string.switch_to_front,
             detail = R.string.camera_switch_notice,
-            onConfirm = {
-                confirmCamera = false
-                if (hasFront && hasRear) {
-                    frontCamera = !frontCamera
-                    torchDemo = false
+            extraContent = {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = dontAskAgain, onCheckedChange = { dontAskAgain = it })
+                    TextButton(onClick = { dontAskAgain = !dontAskAgain }) {
+                        Text(stringResource(R.string.camera_dont_ask))
+                    }
                 }
             },
-            onDismiss = { confirmCamera = false }
+            onConfirm = {
+                confirmCamera = false
+                if (dontAskAgain && hasFront && hasRear) {
+                    skipCameraConfirmation = true
+                    prefs.edit().putBoolean("skip_camera_confirmation", true).apply()
+                }
+                switchCamera()
+                dontAskAgain = false
+            },
+            onDismiss = {
+                confirmCamera = false
+                dontAskAgain = false
+            }
         )
     }
     if (networkDialog) {

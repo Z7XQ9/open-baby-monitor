@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.13 · prototyp</string>
+    <string name="prototype">Verze 0.0.14 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -125,4 +125,11 @@
     <string name="network_no_mobile_hardware">Toto zařízení nepodporuje mobilní síť. Použij Wi-Fi.</string>
     <string name="network_mobile_path">V systémovém nastavení sítě vyber SIM karty nebo Mobilní síť a nastav mobilní data. Pokud se stránka neotevře, otevři ji ručně v nastavení Androidu.</string>
     <string name="torch_preview_on">Ukázka baterky zapnutá · skutečné světlo nesvítí</string>
+    <string name="camera_dont_ask">Příště nezobrazovat</string>
+    <string name="display_preferences">Zobrazení a ovládání</string>
+    <string name="camera_confirmation_setting">Potvrzovat přepnutí kamery</string>
+    <string name="camera_confirmation_help">Před přepnutím přední nebo zadní kamery se zeptat.</string>
+    <string name="audio_meter_position">Umístění ukazatele hlasitosti</string>
+    <string name="audio_meter_below">Mimo obraz kamery</string>
+    <string name="audio_meter_in_video">Přímo v obraze kamery</string>
 </resources>

@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.13
+# Open Baby Monitor – Android 0.0.14
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.13
+## Rozhraní 0.0.14
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -15,6 +15,8 @@ Dětská jednotka má v liště nad náhledem dvě ovládací ikony pro simulaci
 Stav výchozí sítě telefonu se čte z Androidu. Červená přeškrtnutá anténa značí chybějící síť; neutrální anténa dostupnou síť bez potvrzeného živého přenosu. Dialog nabízí dvě tlačítka pro systémové nastavení Wi-Fi a sítě místo plovoucího panelu Internet a upozorňuje na účtované připojení. Při volbě mobilních dat kontroluje stav všech aktivních logických slotů SIM bez žádosti o oprávnění ke stavu telefonu; při absenci všech SIM zobrazí upozornění na SIM/eSIM, u nepodporovaného hardwaru doporučí Wi-Fi a při neznámém stavu umožní otevřít nastavení. Pod kamerou dětské jednotky jsou výslovně označené ukázkové rodičovské jednotky s informací o stavu a lokálními přepínači přístupu. Nejde o skutečné párování ani autorizaci.
 
 Údaj o baterii je skrytý v dětské jednotce; v rodičovské zůstává zástupný údaj o vzdálené baterii. Tlačítko ukázky spuštění a vypnutí nejprve uvádí aktuální stav a poté akci.
+
+Potvrzení přepnutí kamery lze vypnout zaškrtnutím Příště nezobrazovat a potvrzením přepnutí; znovu zapnout v sekci Zobrazení a ovládání. Ukazatel hlasitosti lze umístit mimo obraz (výchozí) nebo do průhledného zaobleného pouzdra ve spodní části obrazu. Obě volby se ukládají lokálně; ukazatel zatím neobsahuje skutečný zvukový signál.
 
 ## Sestavení aplikace
 

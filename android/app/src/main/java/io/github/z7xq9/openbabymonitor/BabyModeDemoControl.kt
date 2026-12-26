@@ -174,7 +174,8 @@ internal fun BabyStopConfirmation(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     title: Int = R.string.baby_stop_confirm,
-    detail: Int = R.string.baby_stop_demo_notice
+    detail: Int = R.string.baby_stop_demo_notice,
+    extraContent: (@Composable () -> Unit)? = null
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -198,6 +199,7 @@ internal fun BabyStopConfirmation(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
+                extraContent?.invoke()
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

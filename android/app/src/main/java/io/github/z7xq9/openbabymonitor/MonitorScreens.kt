@@ -90,6 +90,7 @@ internal fun MonitorScreen(
     server: String,
     network: DeviceNetwork,
     onNetwork: () -> Unit,
+    audioOverlay: Boolean = false,
     viewers: (@Composable () -> Unit)? = null,
     cameraStatus: Int? = null,
     torchPreview: Boolean = false,
@@ -105,33 +106,53 @@ internal fun MonitorScreen(
     }
     Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center) {
-            Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
-            if (cameraStatus != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(cameraStatus), style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFC4D8CF))
-                Text(stringResource(if (torchPreview) R.string.torch_preview_on else R.string.camera_demo_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp))
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(bottom = if (audioOverlay) 58.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
+                if (cameraStatus != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(cameraStatus), style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFC4D8CF))
+                    Text(stringResource(if (torchPreview) R.string.torch_preview_on else R.string.camera_demo_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp))
+                }
+            }
+            if (audioOverlay) {
+                Surface(
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .fillMaxWidth(0.82f),
+                    shape = RoundedCornerShape(percent = 50),
+                    color = Color.Black.copy(alpha = 0.48f),
+                    contentColor = Color(0xFFE0EEE7)
+                ) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.audio_inactive),
+                            style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center)
+                        AudioMeterDots(color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth().height(16.dp))
+                    }
+                }
             }
         }
     }
     viewers?.invoke()
-    Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    Canvas(Modifier.fillMaxWidth().height(38.dp)) {
-        for (i in 0 until 19) {
-            val x = size.width * (i + 0.5f) / 19f
-            drawCircle(waveColor, radius = 2.5.dp.toPx(), center = Offset(x, size.height / 2))
-        }
+    if (!audioOverlay) {
+        Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AudioMeterDots(
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            modifier = Modifier.fillMaxWidth().height(38.dp)
+        )
+        Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(server.ifBlank { stringResource(R.string.no_server) },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -152,4 +173,43 @@ private fun StreamSettingsSection() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+}
+
+/** Shared empty meter drawing until real audio samples are available. */
+@Composable
+private fun AudioMeterDots(color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        for (i in 0 until 19) {
+            val x = size.width * (i + 0.5f) / 19f
+            drawCircle(color, radius = minOf(2.5.dp.toPx(), size.width / 60f),
+                center = Offset(x, size.height / 2))
+        }
+    }
+}
+
+@Composable
+internal fun DisplayPreferences(
+    cameraConfirmation: Boolean,
+    onCameraConfirmation: (Boolean) -> Unit,
+    audioOverlay: Boolean,
+    onAudioOverlay: (Boolean) -> Unit
+) {
+    HorizontalDivider()
+    Text(stringResource(R.string.display_preferences), style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.camera_confirmation_setting))
+            Text(stringResource(R.string.camera_confirmation_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = cameraConfirmation, onCheckedChange = onCameraConfirmation)
+    }
+    Text(stringResource(R.string.audio_meter_position), style = MaterialTheme.typography.titleSmall)
+    listOf(false to R.string.audio_meter_below, true to R.string.audio_meter_in_video).forEach { (overlay, label) ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = audioOverlay == overlay, onClick = { onAudioOverlay(overlay) })
+            TextButton(onClick = { onAudioOverlay(overlay) }) { Text(stringResource(label)) }
+        }
+    }
 }

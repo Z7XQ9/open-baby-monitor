@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.13 · prototype</string>
+    <string name="prototype">Version 0.0.14 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -125,4 +125,11 @@
     <string name="network_no_mobile_hardware">This device does not support a mobile network. Use Wi-Fi instead.</string>
     <string name="network_mobile_path">In Android network settings, choose SIMs or Mobile network to manage mobile data. If a settings page does not appear, open it manually in Android Settings.</string>
     <string name="torch_preview_on">Flashlight demo on · no actual light</string>
+    <string name="camera_dont_ask">Do not show again</string>
+    <string name="display_preferences">Display and controls</string>
+    <string name="camera_confirmation_setting">Confirm camera switching</string>
+    <string name="camera_confirmation_help">Ask before changing the front or rear camera.</string>
+    <string name="audio_meter_position">Sound level meter placement</string>
+    <string name="audio_meter_below">Outside the video</string>
+    <string name="audio_meter_in_video">Inside the video</string>
 </resources>
