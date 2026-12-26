@@ -74,6 +74,10 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
+    val network = rememberDeviceNetwork()
+    var networkDialog by remember { mutableStateOf(false) }
+    var phoneAllowed by remember { mutableStateOf(true) }
+    var browserAllowed by remember { mutableStateOf(true) }
     val hasRear = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA) }
     val hasFront = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) }
     val hasFlash = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) }
@@ -82,6 +86,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var confirmCamera by remember { mutableStateOf(false) }
     var demoFault by remember { mutableStateOf(DemoFault.NONE) }
     var faultExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(network) {
+        if (network == DeviceNetwork.OFFLINE) {
+            demoActive = false
+            torchDemo = false
+            confirmStop = false
+        }
+    }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -192,6 +203,18 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                 } else {
                                     MonitorScreen(
                                         server = server,
+                                        network = network,
+                                        onNetwork = { networkDialog = true },
+                                        viewers = if (index == 2) {
+                                            {
+                                                ParentUnitsDemoCard(
+                                                    phoneAllowed = phoneAllowed,
+                                                    browserAllowed = browserAllowed,
+                                                    onPhoneAllowed = { phoneAllowed = it },
+                                                    onBrowserAllowed = { browserAllowed = it }
+                                                )
+                                            }
+                                        } else null,
                                         cameraControls = if (index == 2) {
                                             {
                                                 CameraDemoControls(
@@ -228,6 +251,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         when {
                                             demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
                                             demoActive -> confirmStop = true
+                                            network == DeviceNetwork.OFFLINE -> networkDialog = true
                                             else -> demoActive = true
                                         }
                                     }
@@ -389,5 +413,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
             },
             onDismiss = { confirmCamera = false }
         )
+    }
+    if (networkDialog) {
+        NetworkSettingsDialog(network = network, onDismiss = { networkDialog = false })
     }
 }

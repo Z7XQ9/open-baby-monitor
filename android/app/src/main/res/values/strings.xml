@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.9 · prototype</string>
+    <string name="prototype">Version 0.0.10 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -96,4 +96,30 @@
     <string name="switch_to_front">Switch to the front camera?</string>
     <string name="switch_to_rear">Switch to the rear camera?</string>
     <string name="camera_switch_notice">Check the framing after switching in the finished app. This is a UI demo only; no camera is opened.</string>
+    <string name="network_unknown">Network unknown</string>
+    <string name="network_offline">No network</string>
+    <string name="network_wifi">Wi-Fi available</string>
+    <string name="network_cellular">Mobile network available</string>
+    <string name="network_other">Network available</string>
+    <string name="network_monitor_inactive">Live monitoring not connected</string>
+    <string name="network_settings_title">Network connection</string>
+    <string name="network_metered_warning">Audio and video use data. On metered connections, including mobile data or metered Wi-Fi, your provider may charge for transfer. Turning off connectivity can interrupt monitoring.</string>
+    <string name="network_internet_settings">Internet controls</string>
+    <string name="network_wifi_settings">Wi-Fi settings</string>
+    <string name="network_mobile_settings">Mobile data settings</string>
+    <string name="network_settings_failed">Cannot open settings. Open Android network settings manually.</string>
+    <string name="parent_units_title">Connected parent units:</string>
+    <string name="parent_units_empty">No real units paired yet.</string>
+    <string name="parent_units_demo">Sample units – UI demo only. Switches do not grant real access.</string>
+    <string name="viewer_phone_name">Sample phone</string>
+    <string name="viewer_browser_name">Sample browser</string>
+    <string name="viewer_phone_type">Phone</string>
+    <string name="viewer_browser_type">Browser</string>
+    <string name="viewer_online">Online (demo)</string>
+    <string name="viewer_offline">Offline (demo)</string>
+    <string name="viewer_blocked">Access disabled (demo)</string>
+    <string name="viewer_access">Allow access for %1$s (demo)</string>
+    <string name="viewer_blocked_detail">This sample unit is not allowed to connect.</string>
+    <string name="viewer_online_detail">This sample unit represents a connected parent unit.</string>
+    <string name="viewer_offline_detail">This sample parent unit represents an offline device or browser.</string>
 </resources>

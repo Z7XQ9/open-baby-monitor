@@ -86,10 +86,16 @@ internal fun GlobalSettingsScreen(language: String, includeStream: Boolean, onLa
 }
 
 @Composable
-internal fun MonitorScreen(server: String, cameraControls: (@Composable () -> Unit)? = null) {
+internal fun MonitorScreen(
+    server: String,
+    network: DeviceNetwork,
+    onNetwork: () -> Unit,
+    viewers: (@Composable () -> Unit)? = null,
+    cameraControls: (@Composable () -> Unit)? = null
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
+        NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
     }
     Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
@@ -101,6 +107,7 @@ internal fun MonitorScreen(server: String, cameraControls: (@Composable () -> Un
             Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
         }
     }
+    viewers?.invoke()
     cameraControls?.invoke()
     Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)

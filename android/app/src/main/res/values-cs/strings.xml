@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.9 · prototyp</string>
+    <string name="prototype">Verze 0.0.10 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -96,4 +96,30 @@
     <string name="switch_to_front">Přepnout na přední kameru?</string>
     <string name="switch_to_rear">Přepnout na zadní kameru?</string>
     <string name="camera_switch_notice">V hotové aplikaci po přepnutí zkontroluj záběr. Nyní jde pouze o grafickou ukázku, kamera se nezapíná.</string>
+    <string name="network_unknown">Stav sítě neznámý</string>
+    <string name="network_offline">Bez připojení k síti</string>
+    <string name="network_wifi">Wi-Fi dostupná</string>
+    <string name="network_cellular">Mobilní síť dostupná</string>
+    <string name="network_other">Síť dostupná</string>
+    <string name="network_monitor_inactive">Živé hlídání nepřipojeno</string>
+    <string name="network_settings_title">Síťové připojení</string>
+    <string name="network_metered_warning">Zvuk a obraz spotřebovávají data. U účtovaného připojení, včetně mobilních dat nebo účtované Wi-Fi, může operátor přenos zpoplatnit. Vypnutí připojení může přerušit hlídání.</string>
+    <string name="network_internet_settings">Ovládání internetu</string>
+    <string name="network_wifi_settings">Nastavení Wi-Fi</string>
+    <string name="network_mobile_settings">Nastavení mobilních dat</string>
+    <string name="network_settings_failed">Nastavení se nepodařilo otevřít. Otevři nastavení sítě v Androidu ručně.</string>
+    <string name="parent_units_title">Připojené rodičovské jednotky:</string>
+    <string name="parent_units_empty">Zatím nejsou spárovány žádné skutečné jednotky.</string>
+    <string name="parent_units_demo">Ukázkové jednotky – pouze test grafiky. Přepínače neudělují skutečný přístup.</string>
+    <string name="viewer_phone_name">Ukázkový telefon</string>
+    <string name="viewer_browser_name">Ukázkový prohlížeč</string>
+    <string name="viewer_phone_type">Telefon</string>
+    <string name="viewer_browser_type">Prohlížeč</string>
+    <string name="viewer_online">Online (ukázka)</string>
+    <string name="viewer_offline">Offline (ukázka)</string>
+    <string name="viewer_blocked">Přístup vypnutý (ukázka)</string>
+    <string name="viewer_access">Povolit přístup pro %1$s (ukázka)</string>
+    <string name="viewer_blocked_detail">Tato ukázková jednotka nemá povolené připojení.</string>
+    <string name="viewer_online_detail">Tato ukázková jednotka představuje připojenou rodičovskou jednotku.</string>
+    <string name="viewer_offline_detail">Tato ukázková rodičovská jednotka představuje odpojený telefon nebo prohlížeč.</string>
 </resources>
