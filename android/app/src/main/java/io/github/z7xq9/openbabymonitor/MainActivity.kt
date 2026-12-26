@@ -3,6 +3,7 @@ package io.github.z7xq9.openbabymonitor
 import android.os.Bundle
 import android.content.Context
 import android.content.res.Configuration
+import android.content.pm.PackageManager
 import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -73,6 +74,12 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
+    val hasRear = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA) }
+    val hasFront = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) }
+    val hasFlash = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) }
+    var frontCamera by rememberSaveable { mutableStateOf(!hasRear && hasFront) }
+    var torchDemo by remember { mutableStateOf(false) }
+    var confirmCamera by remember { mutableStateOf(false) }
     var demoFault by remember { mutableStateOf(DemoFault.NONE) }
     var faultExpanded by remember { mutableStateOf(false) }
     var server by rememberSaveable { mutableStateOf(initialServer) }
@@ -183,7 +190,23 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         onServer = { openServerSettings("home") }
                                     )
                                 } else {
-                                    MonitorScreen(server = server)
+                                    MonitorScreen(
+                                        server = server,
+                                        cameraControls = if (index == 2) {
+                                            {
+                                                CameraDemoControls(
+                                                    front = frontCamera,
+                                                    torch = torchDemo,
+                                                    canSwitch = hasFront && hasRear,
+                                                    hasCamera = hasFront || hasRear,
+                                                    canUseTorch = hasFlash && hasRear && !frontCamera &&
+                                                        demoActive && demoFault == DemoFault.NONE,
+                                                    onSwitch = { confirmCamera = true },
+                                                    onTorch = { torchDemo = !torchDemo }
+                                                )
+                                            }
+                                        } else null
+                                    )
                                 }
                             }
                             if (index == 0) {
@@ -246,6 +269,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     confirmStop = false
                                     // Simulated failure never leaves an apparently healthy demo.
                                     demoActive = false
+                                    torchDemo = false
                                 }
                             })
                         }
@@ -347,8 +371,23 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
             onConfirm = {
                 confirmStop = false
                 demoActive = false
+                torchDemo = false
             },
             onDismiss = { confirmStop = false }
+        )
+    }
+    if (confirmCamera) {
+        BabyStopConfirmation(
+            title = if (frontCamera) R.string.switch_to_rear else R.string.switch_to_front,
+            detail = R.string.camera_switch_notice,
+            onConfirm = {
+                confirmCamera = false
+                if (hasFront && hasRear) {
+                    frontCamera = !frontCamera
+                    torchDemo = false
+                }
+            },
+            onDismiss = { confirmCamera = false }
         )
     }
 }

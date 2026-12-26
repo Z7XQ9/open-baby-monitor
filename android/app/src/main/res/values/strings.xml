@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.8 · prototype</string>
+    <string name="prototype">Version 0.0.9 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -85,4 +85,15 @@
     <string name="demo_detail_microphone">Allow microphone access in Android app permissions when audio support is implemented.</string>
     <string name="demo_fault_signal">Connection lost</string>
     <string name="demo_detail_signal">The monitoring connection was interrupted. Check the network and server.</string>
+    <string name="camera_demo_label">Camera controls · UI demo only</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="camera_front">Front camera</string>
+    <string name="camera_rear">Rear camera</string>
+    <string name="camera_missing">No camera declared</string>
+    <string name="torch_on">Flashlight on (demo)</string>
+    <string name="torch_off">Flashlight off</string>
+    <string name="torch_demo_help">Flashlight demo requires active baby mode, a rear camera and a declared flash.</string>
+    <string name="switch_to_front">Switch to the front camera?</string>
+    <string name="switch_to_rear">Switch to the rear camera?</string>
+    <string name="camera_switch_notice">Check the framing after switching in the finished app. This is a UI demo only; no camera is opened.</string>
 </resources>

@@ -170,7 +170,12 @@ private fun BabyDemoIndicator(active: Boolean) {
 
 /** Explicit physical button order in our supported Czech/English LTR locales. */
 @Composable
-internal fun BabyStopConfirmation(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun BabyStopConfirmation(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    title: Int = R.string.baby_stop_confirm,
+    detail: Int = R.string.baby_stop_demo_notice
+) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(20.dp),
@@ -183,12 +188,12 @@ internal fun BabyStopConfirmation(onConfirm: () -> Unit, onDismiss: () -> Unit) 
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    stringResource(R.string.baby_stop_confirm),
+                    stringResource(title),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    stringResource(R.string.baby_stop_demo_notice),
+                    stringResource(detail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

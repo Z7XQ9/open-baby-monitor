@@ -86,7 +86,7 @@ internal fun GlobalSettingsScreen(language: String, includeStream: Boolean, onLa
 }
 
 @Composable
-internal fun MonitorScreen(server: String) {
+internal fun MonitorScreen(server: String, cameraControls: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
@@ -101,6 +101,7 @@ internal fun MonitorScreen(server: String) {
             Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
         }
     }
+    cameraControls?.invoke()
     Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
     val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
     Canvas(Modifier.fillMaxWidth().height(38.dp)) {
