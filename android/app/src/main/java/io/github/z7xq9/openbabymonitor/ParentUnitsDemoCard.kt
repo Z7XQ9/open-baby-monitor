@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +30,8 @@ internal data class DemoViewer(
     val allowed: Boolean = true,
     // Legacy samples have no recorded creation time. Never invent one.
     val addedAt: Long? = null,
-    val browser: Boolean = id % 2 == 0
+    val browser: Boolean = id % 2 == 0,
+    val customName: String? = null
 )
 
 internal fun loadDemoViewers(prefs: SharedPreferences): List<DemoViewer> = runCatching {
@@ -42,7 +44,8 @@ internal fun loadDemoViewers(prefs: SharedPreferences): List<DemoViewer> = runCa
             val id = item.getInt("id")
             DemoViewer(id, item.getBoolean("allowed"),
                 item.optLong("addedAt", 0L).takeIf { time -> time > 0L },
-                item.optBoolean("browser", id % 2 == 0))
+                item.optBoolean("browser", id % 2 == 0),
+                if (item.isNull("customName")) null else item.optString("customName").trim().take(60).ifBlank { null })
         }.distinctBy { it.id }
     }
 }.getOrDefault(emptyList())
@@ -51,7 +54,8 @@ internal fun saveDemoViewers(prefs: SharedPreferences, viewers: List<DemoViewer>
     val array = JSONArray()
     viewers.forEach {
         array.put(JSONObject().put("id", it.id).put("allowed", it.allowed)
-            .put("addedAt", it.addedAt ?: JSONObject.NULL).put("browser", it.browser))
+            .put("addedAt", it.addedAt ?: JSONObject.NULL).put("browser", it.browser)
+            .put("customName", it.customName ?: JSONObject.NULL))
     }
     prefs.edit().putString("demo_viewers", array.toString()).apply()
 }
@@ -59,41 +63,92 @@ internal fun saveDemoViewers(prefs: SharedPreferences, viewers: List<DemoViewer>
 @Composable
 private fun viewerName(viewer: DemoViewer): String {
     val name = stringResource(if (!viewer.browser) R.string.viewer_phone_name else R.string.viewer_browser_name)
-    return if (viewer.id <= 2) name else "$name ${viewer.id}"
+    return viewer.customName ?: if (viewer.id <= 2) name else "$name ${viewer.id}"
 }
 
 @Composable
-internal fun ParentUnitsDemoCard(viewers: List<DemoViewer>, onAllowed: (Int, Boolean) -> Unit) {
+internal fun ParentUnitsDemoCard(
+    viewers: List<DemoViewer>,
+    onAllowed: (Int, Boolean) -> Unit,
+    onRename: (Int, String) -> Unit,
+    landscape: Boolean = false
+) {
     val rowHeight = (64f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
-    OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.parent_units_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.parent_units_empty), style = MaterialTheme.typography.bodySmall)
+    var renameId by remember { mutableStateOf<Int?>(null) }
+    OutlinedCard(
+        modifier = if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            modifier = (if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                .padding(if (landscape) 8.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 4.dp else 8.dp)
+        ) {
+            Text(stringResource(R.string.parent_units_title),
+                style = if (landscape) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                maxLines = if (landscape) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+            if (!landscape || viewers.isEmpty()) {
+                Text(stringResource(R.string.parent_units_empty), style = MaterialTheme.typography.bodySmall)
+            }
             if (viewers.isNotEmpty()) {
-                HorizontalDivider()
-                Text(stringResource(R.string.parent_units_demo), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(Modifier.fillMaxWidth().height(rowHeight * minOf(viewers.size, 4))) {
+                if (!landscape) {
+                    HorizontalDivider()
+                    Text(stringResource(R.string.parent_units_demo), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val listModifier = if (landscape) Modifier.weight(1f).fillMaxWidth()
+                    else Modifier.fillMaxWidth().height(rowHeight * minOf(viewers.size, 4))
+                LazyColumn(listModifier) {
                     items(viewers, key = { it.id }) { viewer ->
                         Column(Modifier.fillMaxWidth().height(rowHeight)) {
                             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                                ViewerDemoRow(viewer, onAllowed = { onAllowed(viewer.id, it) })
+                                ViewerDemoRow(viewer, onAllowed = { onAllowed(viewer.id, it) },
+                                    onRename = { renameId = viewer.id })
                             }
                             if (viewer.id != viewers.last().id) HorizontalDivider()
                         }
                     }
                 }
-                if (viewers.size > 4) Text(stringResource(R.string.viewer_scroll_hint, viewers.size),
-                    style = MaterialTheme.typography.labelSmall)
-            }
+            } else if (landscape) Spacer(Modifier.weight(1f))
+            HorizontalDivider()
+            Text(stringResource(R.string.viewer_total, viewers.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    viewers.firstOrNull { it.id == renameId }?.let { viewer ->
+        RenameViewerDialog(viewer, onDismiss = { renameId = null },
+            onSave = { name -> onRename(viewer.id, name); renameId = null })
+    }
+}
+
+@Composable
+private fun RenameViewerDialog(viewer: DemoViewer, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val initial = viewerName(viewer)
+    var draft by remember(viewer.id) { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.viewer_rename)) },
+        text = {
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it.take(60) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.viewer_name_label)) }
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = draft.isNotBlank(), onClick = { onSave(draft.trim()) }) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
 }
 
 @Composable
 internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<DemoViewer>) -> Unit) {
     var deleteId by remember { mutableStateOf<Int?>(null) }
+    var renameId by remember { mutableStateOf<Int?>(null) }
     HorizontalDivider()
     Text(stringResource(R.string.viewer_manage), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.parent_units_demo), style = MaterialTheme.typography.bodySmall)
@@ -107,8 +162,15 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
                             null, Modifier.size(24.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("${index + 1}. ${viewerName(viewer)}",
-                                style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                Modifier.fillMaxWidth().clickable { renameId = viewer.id },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("${index + 1}. ${viewerName(viewer)}",
+                                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                Text("✎", color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.titleMedium)
+                            }
                             Text(stringResource(if (viewer.browser) R.string.viewer_link_browser else R.string.viewer_link_phone),
                                 style = MaterialTheme.typography.bodySmall)
                             val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
@@ -156,6 +218,12 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
         Text(stringResource(R.string.viewer_add_demo))
     }
     Text(stringResource(R.string.viewer_pairing_planned), style = MaterialTheme.typography.bodySmall)
+    viewers.firstOrNull { it.id == renameId }?.let { viewer ->
+        RenameViewerDialog(viewer, onDismiss = { renameId = null }, onSave = { name ->
+            onChange(viewers.map { if (it.id == viewer.id) it.copy(customName = name) else it })
+            renameId = null
+        })
+    }
     val pending = viewers.firstOrNull { it.id == deleteId }
     if (pending != null) {
         AlertDialog(onDismissRequest = { deleteId = null },
@@ -170,7 +238,7 @@ internal fun ParentUnitsManagement(viewers: List<DemoViewer>, onChange: (List<De
 }
 
 @Composable
-private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit) {
+private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit, onRename: () -> Unit) {
     var showInfo by remember { mutableStateOf(false) }
     val displayName = viewerName(viewer)
     val online = viewer.id % 2 == 1
@@ -192,7 +260,8 @@ private fun ViewerDemoRow(viewer: DemoViewer, onAllowed: (Boolean) -> Unit) {
         Icon(painterResource(icon), stringResource(type), Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(displayName, style = MaterialTheme.typography.bodyMedium,
+            Text(displayName, modifier = Modifier.clickable(onClick = onRename),
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(description, style = MaterialTheme.typography.labelSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,

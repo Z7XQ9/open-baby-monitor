@@ -106,7 +106,39 @@ internal fun MonitorScreen(
             Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
         }
     }
-    Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+    CameraPreview(
+        modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+        audioOverlay = audioOverlay,
+        audioSpectrum = audioSpectrum,
+        cameraStatus = cameraStatus,
+        torchPreview = torchPreview
+    )
+    viewers?.invoke()
+    if (!audioOverlay) {
+        Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AudioMeterDots(
+            spectrum = audioSpectrum,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            modifier = Modifier.fillMaxWidth().height(38.dp)
+        )
+        Text(stringResource(if (audioSpectrum == null) R.string.audio_inactive else R.string.audio_test_label), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Text(server.ifBlank { stringResource(R.string.no_server) },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    PrototypeNotice()
+}
+
+@Composable
+internal fun CameraPreview(
+    modifier: Modifier,
+    audioOverlay: Boolean,
+    audioSpectrum: List<Float>?,
+    cameraStatus: Int?,
+    torchPreview: Boolean
+) {
+    Surface(modifier,
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(bottom = if (audioOverlay) 58.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,21 +177,6 @@ internal fun MonitorScreen(
             }
         }
     }
-    viewers?.invoke()
-    if (!audioOverlay) {
-        Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AudioMeterDots(
-            spectrum = audioSpectrum,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-            modifier = Modifier.fillMaxWidth().height(38.dp)
-        )
-        Text(stringResource(if (audioSpectrum == null) R.string.audio_inactive else R.string.audio_test_label), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    Text(server.ifBlank { stringResource(R.string.no_server) },
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    PrototypeNotice()
 }
 
 @Composable
@@ -221,9 +238,7 @@ private fun AudioMeterDots(spectrum: List<Float>?, color: Color, modifier: Modif
 @Composable
 internal fun DisplayPreferences(
     cameraConfirmation: Boolean,
-    onCameraConfirmation: (Boolean) -> Unit,
-    audioOverlay: Boolean,
-    onAudioOverlay: (Boolean) -> Unit
+    onCameraConfirmation: (Boolean) -> Unit
 ) {
     HorizontalDivider()
     Text(stringResource(R.string.display_preferences), style = MaterialTheme.typography.titleMedium)
@@ -235,12 +250,5 @@ internal fun DisplayPreferences(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = cameraConfirmation, onCheckedChange = onCameraConfirmation)
-    }
-    Text(stringResource(R.string.audio_meter_position), style = MaterialTheme.typography.titleSmall)
-    listOf(false to R.string.audio_meter_below, true to R.string.audio_meter_in_video).forEach { (overlay, label) ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = audioOverlay == overlay, onClick = { onAudioOverlay(overlay) })
-            TextButton(onClick = { onAudioOverlay(overlay) }) { Text(stringResource(label)) }
-        }
     }
 }

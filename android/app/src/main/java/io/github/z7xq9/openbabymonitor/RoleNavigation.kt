@@ -76,7 +76,8 @@ internal fun RoleHeader(position: Float, onSelect: (Int) -> Unit) {
  * as the pager moves away from home. They remain disabled until media exists.
  */
 @Composable
-internal fun MonitorDock(position: Float, onSettings: () -> Unit) {
+internal fun MonitorDock(position: Float, onSettings: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(), compact: Boolean = false) {
     val progress = abs(position - 1f).coerceIn(0f, 1f)
     val controls = listOf(
         R.drawable.ui_volume to R.string.sound,
@@ -85,14 +86,14 @@ internal fun MonitorDock(position: Float, onSettings: () -> Unit) {
         R.drawable.ui_bell to R.string.alerts
     )
     Box(
-        Modifier.fillMaxWidth().height(88.dp)
-            .padding(horizontal = 16.dp)
+        modifier.height(if (compact) 60.dp else 88.dp)
+            .padding(horizontal = if (compact) 0.dp else 16.dp)
             .clipToBounds()
     ) {
         if (progress > 0f) {
             Row(
                 Modifier.align(Alignment.BottomStart)
-                    .fillMaxWidth().padding(end = 64.dp, bottom = 20.dp)
+                    .fillMaxWidth().padding(end = 64.dp, bottom = if (compact) 6.dp else 20.dp)
                     .graphicsLayer {
                         translationX = size.width * (1f - progress)
                         alpha = progress
@@ -110,7 +111,7 @@ internal fun MonitorDock(position: Float, onSettings: () -> Unit) {
         }
         FloatingActionButton(
             onClick = onSettings,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = if (compact) 2.dp else 16.dp),
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ) {

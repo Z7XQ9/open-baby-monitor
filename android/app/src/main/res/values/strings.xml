@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.16 · prototype</string>
+    <string name="prototype">Version 0.0.17 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -154,4 +154,7 @@
     <string name="viewer_link_phone">Invitation type: phone app</string>
     <string name="viewer_added_date">Added: %1$s</string>
     <string name="viewer_date_unknown">Unknown (older sample)</string>
+    <string name="viewer_rename">Rename parent unit</string>
+    <string name="viewer_name_label">Name or description</string>
+    <string name="viewer_total">Sample units: %1$d</string>
 </resources>

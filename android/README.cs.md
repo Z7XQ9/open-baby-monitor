@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.16
+# Open Baby Monitor – Android 0.0.17
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.16
+## Rozhraní 0.0.17
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -21,6 +21,8 @@ Potvrzení přepnutí kamery lze vypnout zaškrtnutím Příště nezobrazovat a
 Dětská jednotka má seznam až čtyř viditelných ukázkových jednotek s vnitřním posouváním. V nastavení lze ukázky přidat, přesouvat a mazat; pořadí a přepínače se ukládají lokálně. Test hlasitosti pouze simuluje signál a barevný přechod zelená–žlutá–červená. Bez nastaveného HTTPS serveru se zobrazí rozbalovací upozornění a odkaz na nastavení. Přímý místní režim bez serveru, QR pozvánky, jednorázové ověřovací kódy a skutečná autorizace jsou plánované.
 
 Správa jednotek používá samostatné rámečky s ovládáním pořadí, typem pozvánky a zaznamenaným datem přidání (starší ukázky mají datum neznámé). Ukázka zvuku dětské jednotky nyní zobrazuje 19 frekvenčních pásem s testovacími posuvníky basů, středů a výšek; skutečná FFT analýza zatím není implementována.
+
+Ukázkové jednotky lze přejmenovat klepnutím na jméno; názvy se ukládají a celkový počet je vždy viditelný. Spektrum je vždy v náhledu. Dětská jednotka na šířku má kameru vlevo, posuvný seznam vpravo podle dostupné výšky, síťovou ikonu bez popisku a dole návrat na hlavní stránku i nastavení. Při otočení aktivita zůstává zachována; přechod rotace zajišťuje Android. Ostatní obrazovky mají původní rozložení.
 
 ## Sestavení aplikace
 

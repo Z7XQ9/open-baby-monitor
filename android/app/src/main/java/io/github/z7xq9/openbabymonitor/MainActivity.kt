@@ -25,6 +25,7 @@ import android.content.SharedPreferences
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,7 +95,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var confirmCamera by remember { mutableStateOf(false) }
     var skipCameraConfirmation by remember { mutableStateOf(prefs.getBoolean("skip_camera_confirmation", false)) }
     var dontAskAgain by remember { mutableStateOf(false) }
-    var audioOverlay by remember { mutableStateOf(prefs.getBoolean("audio_meter_overlay", false)) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var demoFault by remember { mutableStateOf(DemoFault.NONE) }
     var faultExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(network) {
@@ -180,6 +181,55 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         scope.launch { pager.animateScrollToPage(index) }
     }
 
+    val cameraStatus = if (!hasFront && !hasRear) R.string.camera_missing
+        else if (frontCamera) R.string.camera_front else R.string.camera_rear
+    val spectrum = if (audioTest) demoSpectrum(bassTest, midTest, trebleTest) else null
+    val cameraTools: @Composable () -> Unit = {
+        CameraDemoControls(
+            front = frontCamera, torch = torchDemo,
+            canSwitch = hasFront && hasRear,
+            canUseTorch = hasFlash && hasRear && !frontCamera,
+            onSwitch = {
+                if (skipCameraConfirmation) switchCamera()
+                else {
+                    dontAskAgain = false
+                    confirmCamera = true
+                }
+            },
+            onTorch = { torchDemo = !torchDemo }
+        )
+    }
+    val viewerList: @Composable (Boolean) -> Unit = { compact ->
+        ParentUnitsDemoCard(
+            viewers = demoViewers,
+            landscape = compact,
+            onAllowed = { id, allowed ->
+                updateViewers(demoViewers.map { if (it.id == id) it.copy(allowed = allowed) else it })
+            },
+            onRename = { id, name ->
+                updateViewers(demoViewers.map { if (it.id == id) it.copy(customName = name) else it })
+            }
+        )
+    }
+    val modeControl: @Composable () -> Unit = {
+        BabyModeDemoControl(
+            active = demoActive,
+            fault = demoFault,
+            expanded = if (demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
+            missingServer = !validServer(server),
+            onServerSettings = { openServerSettings("home") },
+            onToggle = {
+                when {
+                    demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
+                    demoActive -> confirmStop = true
+                    !validServer(server) -> missingServerExpanded = !missingServerExpanded
+                    network == DeviceNetwork.OFFLINE -> networkDialog = true
+                    else -> demoActive = true
+                }
+            }
+        )
+    }
+
     fun goBack() {
         if (busy) return
         when (page) {
@@ -201,103 +251,77 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                 // with a page. Their animations share the pager's fractional position.
                 val position = (pager.currentPage + pager.currentPageOffsetFraction)
                     .coerceIn(0f, 2f)
+                val childLandscape = landscape && pager.currentPage == 2
                 Column(Modifier.fillMaxSize()) {
-                    RoleHeader(position = position, onSelect = { navigateTo(it) })
+                    if (!childLandscape) RoleHeader(position = position, onSelect = { navigateTo(it) })
                     HorizontalPager(
                         state = pager,
                         modifier = Modifier.weight(1f).fillMaxWidth()
                     ) { index ->
-                        Column(Modifier.fillMaxSize()) {
-                            Column(
-                                Modifier.weight(1f).fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                if (index == 1) {
-                                    HomeScreen(
-                                        onChild = { navigateTo(2) },
-                                        onParent = { navigateTo(0) },
-                                        onServer = { openServerSettings("home") }
+                        if (landscape && index == 2) {
+                            ChildLandscapeScreen(
+                                network = network,
+                                onNetwork = { networkDialog = true },
+                                cameraControls = cameraTools,
+                                camera = {
+                                    CameraPreview(
+                                        modifier = Modifier.fillMaxSize(),
+                                        audioOverlay = true,
+                                        audioSpectrum = spectrum,
+                                        cameraStatus = cameraStatus,
+                                        torchPreview = torchDemo
                                     )
-                                } else {
-                                    MonitorScreen(
-                                        server = server,
-                                        network = network,
-                                        audioOverlay = audioOverlay,
-                                        audioSpectrum = if (index == 2 && audioTest)
-                                            demoSpectrum(bassTest, midTest, trebleTest) else null,
-                                        onNetwork = { networkDialog = true },
-                                        viewers = if (index == 2) {
-                                            {
-                                                ParentUnitsDemoCard(
-                                                    viewers = demoViewers,
-                                                    onAllowed = { id, allowed ->
-                                                        updateViewers(demoViewers.map {
-                                                            if (it.id == id) it.copy(allowed = allowed) else it
-                                                        })
-                                                    }
-                                                )
-                                            }
-                                        } else null,
-                                        cameraStatus = if (index == 2) {
-                                            if (!hasFront && !hasRear) R.string.camera_missing
-                                            else if (frontCamera) R.string.camera_front
-                                            else R.string.camera_rear
-                                        } else null,
-                                        torchPreview = index == 2 && torchDemo,
-                                        cameraControls = if (index == 2) {
-                                            {
-                                                CameraDemoControls(
-                                                    front = frontCamera,
-                                                    torch = torchDemo,
-                                                    canSwitch = hasFront && hasRear,
-                                                    canUseTorch = hasFlash && hasRear && !frontCamera,
-                                                    onSwitch = {
-                                                        if (skipCameraConfirmation) switchCamera()
-                                                        else {
-                                                            dontAskAgain = false
-                                                            confirmCamera = true
-                                                        }
-                                                    },
-                                                    onTorch = { torchDemo = !torchDemo }
-                                                )
-                                            }
-                                        } else null
-                                    )
-                                }
-                            }
-                            if (index == 0) {
-                                OutlinedButton(
-                                    onClick = { navigateTo(1) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    )
+                                },
+                                viewers = { viewerList(true) },
+                                modeControl = modeControl,
+                                onHome = { navigateTo(1) },
+                                onSettings = { page = "global" }
+                            )
+                        } else {
+                            Column(Modifier.fillMaxSize()) {
+                                Column(
+                                    Modifier.weight(1f).fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    Text(stringResource(R.string.exit_parent))
-                                }
-                            } else {
-                                BabyModeDemoControl(
-                                    active = demoActive,
-                                    fault = demoFault,
-                                    expanded = if (demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
-                                    missingServer = !validServer(server),
-                                    onServerSettings = { openServerSettings("home") },
-                                    onToggle = {
-                                        when {
-                                            demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
-                                            demoActive -> confirmStop = true
-                                            !validServer(server) -> missingServerExpanded = !missingServerExpanded
-                                            network == DeviceNetwork.OFFLINE -> networkDialog = true
-                                            else -> demoActive = true
-                                        }
+                                    if (index == 1) {
+                                        HomeScreen(
+                                            onChild = { navigateTo(2) },
+                                            onParent = { navigateTo(0) },
+                                            onServer = { openServerSettings("home") }
+                                        )
+                                    } else {
+                                        MonitorScreen(
+                                            server = server,
+                                            network = network,
+                                            audioOverlay = true,
+                                            audioSpectrum = if (index == 2) spectrum else null,
+                                            onNetwork = { networkDialog = true },
+                                            viewers = if (index == 2) { { viewerList(false) } } else null,
+                                            cameraStatus = if (index == 2) cameraStatus else null,
+                                            torchPreview = index == 2 && torchDemo,
+                                            cameraControls = if (index == 2) cameraTools else null
+                                        )
                                     }
-                                )
+                                }
+                                if (index == 0) {
+                                    OutlinedButton(
+                                        onClick = { navigateTo(1) },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error
+                                        )
+                                    ) {
+                                        Text(stringResource(R.string.exit_parent))
+                                    }
+                                } else {
+                                    modeControl()
+                                }
                             }
                         }
                     }
-                    MonitorDock(
+                    if (!childLandscape) MonitorDock(
                         position = position,
                         onSettings = { page = "global" }
                     )
@@ -329,11 +353,6 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                 onCameraConfirmation = { enabled ->
                                     skipCameraConfirmation = !enabled
                                     prefs.edit().putBoolean("skip_camera_confirmation", !enabled).apply()
-                                },
-                                audioOverlay = audioOverlay,
-                                onAudioOverlay = { enabled ->
-                                    audioOverlay = enabled
-                                    prefs.edit().putBoolean("audio_meter_overlay", enabled).apply()
                                 }
                             )
                             ParentUnitsManagement(
