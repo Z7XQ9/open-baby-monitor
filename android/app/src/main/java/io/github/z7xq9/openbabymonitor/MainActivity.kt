@@ -72,6 +72,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     val pager = rememberPagerState(initialPage = 1) { 3 }
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -193,7 +194,10 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                             } else {
                                 BabyModeDemoControl(
                                     active = demoActive,
-                                    onToggle = { demoActive = !demoActive }
+                                    onToggle = {
+                                        if (demoActive) confirmStop = true
+                                        else demoActive = true
+                                    }
                                 )
                             }
                         }
@@ -316,5 +320,14 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                 }
             }
         }
+    }
+    if (confirmStop && demoActive) {
+        BabyStopConfirmation(
+            onConfirm = {
+                confirmStop = false
+                demoActive = false
+            },
+            onDismiss = { confirmStop = false }
+        )
     }
 }

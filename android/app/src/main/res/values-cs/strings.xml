@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.6 · prototyp</string>
+    <string name="prototype">Verze 0.0.7 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -63,4 +63,10 @@
     <string name="start_child">Spustit režim dětské jednotky</string>
     <string name="baby_demo_active">Ukázka aktivní · bez kamery, mikrofonu a přenosu</string>
     <string name="baby_demo_inactive">Pouze ukázka · bez kamery, mikrofonu a přenosu</string>
+    <string name="baby_start_hint">Kliknutím spustíš chůvičku.</string>
+    <string name="baby_stop_hint">Kliknutím chůvičku zastavíš.</string>
+    <string name="baby_stop_confirm">Vypnout chůvičku?</string>
+    <string name="baby_stop_demo_notice">Ukončí se pouze grafická ukázka.</string>
+    <string name="answer_yes">Ano</string>
+    <string name="answer_no">Ne</string>
 </resources>
