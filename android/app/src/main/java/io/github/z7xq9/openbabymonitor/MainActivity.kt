@@ -70,6 +70,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var page by rememberSaveable { mutableStateOf("home") }
     var serverReturn by rememberSaveable { mutableStateOf("home") }
     val pager = rememberPagerState(initialPage = 1) { 3 }
+    // UI demonstration only. Never persist or interpret this as a live media session.
+    var demoActive by remember { mutableStateOf(false) }
     var server by rememberSaveable { mutableStateOf(initialServer) }
     var draft by rememberSaveable { mutableStateOf(initialServer) }
     var invalid by rememberSaveable { mutableStateOf(false) }
@@ -161,24 +163,39 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                         state = pager,
                         modifier = Modifier.weight(1f).fillMaxWidth()
                     ) { index ->
-                        if (index == 1) {
+                        Column(Modifier.fillMaxSize()) {
                             Column(
-                                Modifier.fillMaxSize()
+                                Modifier.weight(1f).fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                HomeScreen(
-                                    onChild = { navigateTo(2) },
-                                    onParent = { navigateTo(0) },
-                                    onServer = { openServerSettings("home") }
+                                if (index == 1) {
+                                    HomeScreen(
+                                        onChild = { navigateTo(2) },
+                                        onParent = { navigateTo(0) },
+                                        onServer = { openServerSettings("home") }
+                                    )
+                                } else {
+                                    MonitorScreen(server = server)
+                                }
+                            }
+                            if (index == 0) {
+                                OutlinedButton(
+                                    onClick = { navigateTo(1) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Text(stringResource(R.string.exit_parent))
+                                }
+                            } else {
+                                BabyModeDemoControl(
+                                    active = demoActive,
+                                    onToggle = { demoActive = !demoActive }
                                 )
                             }
-                        } else {
-                            MonitorScreen(
-                                isChild = index == 2,
-                                server = server,
-                                onExit = { navigateTo(1) }
-                            )
                         }
                     }
                     MonitorDock(

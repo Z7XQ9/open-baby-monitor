@@ -26,7 +26,7 @@ import kotlin.math.abs
  */
 @Composable
 internal fun RoleHeader(position: Float, onSelect: (Int) -> Unit) {
-    val labels = listOf(R.string.parent, R.string.home_title, R.string.child)
+    val labels = listOf(R.string.header_parent, R.string.home_title, R.string.header_child)
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(
         Modifier.fillMaxWidth().height((80f * fontScale).dp)

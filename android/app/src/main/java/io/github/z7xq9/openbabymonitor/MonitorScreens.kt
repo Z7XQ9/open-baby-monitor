@@ -1,8 +1,6 @@
 package io.github.z7xq9.openbabymonitor
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -88,52 +86,35 @@ internal fun GlobalSettingsScreen(language: String, includeStream: Boolean, onLa
 }
 
 @Composable
-internal fun MonitorScreen(isChild: Boolean, server: String, onExit: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
-            }
-            Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
-                color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center) {
-                    Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
-                }
-            }
-            Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            Canvas(Modifier.fillMaxWidth().height(38.dp)) {
-                for (i in 0 until 19) {
-                    val x = size.width * (i + 0.5f) / 19f
-                    drawCircle(waveColor, radius = 2.5.dp.toPx(), center = Offset(x, size.height / 2))
-                }
-            }
-            Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(server.ifBlank { stringResource(R.string.no_server) },
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            PrototypeNotice()
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                shape = RoundedCornerShape(12.dp)) {
-                Text(stringResource(if (isChild) R.string.exit_child else R.string.exit_parent))
-            }
-
+internal fun MonitorScreen(server: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
+    }
+    Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+        color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
         }
     }
+    Text(stringResource(R.string.audio_level), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val waveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+    Canvas(Modifier.fillMaxWidth().height(38.dp)) {
+        for (i in 0 until 19) {
+            val x = size.width * (i + 0.5f) / 19f
+            drawCircle(waveColor, radius = 2.5.dp.toPx(), center = Offset(x, size.height / 2))
+        }
+    }
+    Text(stringResource(R.string.audio_inactive), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(server.ifBlank { stringResource(R.string.no_server) },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    PrototypeNotice()
 }
 
 @Composable
