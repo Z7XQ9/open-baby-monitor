@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.12 · prototype</string>
+    <string name="prototype">Version 0.0.13 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -63,8 +63,8 @@
     <string name="start_child">Start baby unit</string>
     <string name="baby_demo_active">Demo active · no camera, microphone or transmission</string>
     <string name="baby_demo_inactive">UI demo only · no camera, microphone or transmission</string>
-    <string name="baby_start_hint">Tap to start baby unit mode.</string>
-    <string name="baby_stop_hint">Tap to stop baby unit mode.</string>
+    <string name="baby_start_hint">Baby monitor is off. Tap to turn it on.</string>
+    <string name="baby_stop_hint">Baby monitor is on. Tap to turn it off.</string>
     <string name="baby_stop_confirm">Turn off the baby monitor?</string>
     <string name="baby_stop_demo_notice">This will stop the UI demo only.</string>
     <string name="answer_yes">Yes</string>

@@ -98,8 +98,10 @@ internal fun MonitorScreen(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
         cameraControls?.invoke()
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
+        if (cameraControls == null) {
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
+        }
     }
     Surface(Modifier.fillMaxWidth().aspectRatio(4f / 3f),
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
