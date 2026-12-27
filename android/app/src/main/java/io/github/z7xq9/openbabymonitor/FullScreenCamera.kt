@@ -82,14 +82,12 @@ internal fun FullScreenCamera(
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val panelWidth = minOf(maxWidth, 360.dp)
                     val panelHeight = minOf(maxHeight, (110 + minOf(viewerCount, 4) * 64).dp)
-                    AnimatedVisibility(
+                    FullScreenViewerPanel(
                         visible = viewersExpanded,
                         modifier = Modifier.align(Alignment.TopEnd),
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        Box(Modifier.width(panelWidth).height(panelHeight)) { viewers() }
-                    }
+                        panelSize = Modifier.width(panelWidth).height(panelHeight),
+                        content = viewers
+                    )
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val wide = maxWidth >= 520.dp
@@ -126,5 +124,24 @@ private fun FullScreenSpectrum(spectrum: List<Float>?) {
             AudioMeterDots(spectrum = spectrum, color = Color(0xFFC4D8CF).copy(alpha = 0.65f),
                 modifier = Modifier.fillMaxWidth().height(24.dp))
         }
+    }
+}
+
+// Keep the animation outside ColumnScope/BoxWithConstraintsScope so Kotlin
+// resolves the standalone AnimatedVisibility overload, not the Column extension.
+@Composable
+private fun FullScreenViewerPanel(
+    visible: Boolean,
+    modifier: Modifier,
+    panelSize: Modifier,
+    content: @Composable () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        Box(panelSize) { content() }
     }
 }
