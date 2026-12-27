@@ -1,6 +1,8 @@
 package io.github.z7xq9.openbabymonitor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -26,7 +28,7 @@ internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () 
         Text(stringResource(R.string.welcome), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = onChild, modifier = Modifier.fillMaxWidth().heightIn(min = 116.dp),
             shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(18.dp)) {
-            RoleContent(R.drawable.ui_baby, R.string.child, R.string.child_subtitle)
+            RoleContent(R.drawable.ui_baby, R.string.home_child, R.string.child_subtitle)
         }
         OutlinedButton(onClick = onParent, modifier = Modifier.fillMaxWidth().heightIn(min = 116.dp),
             shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(18.dp),
@@ -42,13 +44,76 @@ internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () 
     }
 }
 
+/** Only the middle page uses this layout; the child and parent pages are unchanged. */
+@Composable
+internal fun HomeLandscapeScreen(
+    onChild: () -> Unit,
+    onParent: () -> Unit,
+    onServer: () -> Unit,
+    onSettings: () -> Unit,
+    modeControl: @Composable () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // The finger moves up toward the child role and down toward the parent.
+        TextButton(onClick = onChild, modifier = Modifier.heightIn(min = 40.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)) {
+            Text(stringResource(R.string.child), style = MaterialTheme.typography.titleSmall)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.fillMaxWidth().widthIn(max = 760.dp)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(stringResource(R.string.home_title), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.welcome),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = onChild, modifier = Modifier.weight(1f).heightIn(min = 100.dp),
+                        shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(10.dp)) {
+                        RoleContent(R.drawable.ui_baby, R.string.home_child, R.string.child_subtitle)
+                    }
+                    OutlinedButton(onClick = onParent, modifier = Modifier.weight(1f).heightIn(min = 100.dp),
+                        shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+                        RoleContent(R.drawable.ui_headphones, R.string.parent, R.string.parent_subtitle)
+                    }
+                }
+                TextButton(onClick = onServer, contentPadding = PaddingValues(4.dp)) {
+                    Text(stringResource(R.string.settings))
+                }
+                Text(stringResource(R.string.swipe_hint_landscape), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                PrototypeNotice()
+            }
+        }
+        modeControl()
+        Box(Modifier.fillMaxWidth().height(60.dp)) {
+            TextButton(onClick = onParent,
+                modifier = Modifier.align(Alignment.Center),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)) {
+                Text(stringResource(R.string.parent), style = MaterialTheme.typography.titleSmall)
+            }
+            MonitorDock(position = 1f, onSettings = onSettings,
+                modifier = Modifier.align(Alignment.CenterEnd).width(60.dp), compact = true)
+        }
+    }
+}
+
 @Composable
 private fun RoleContent(icon: Int, title: Int, subtitle: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Icon(painterResource(icon), null, Modifier.size(30.dp))
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold)
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Text(stringResource(subtitle), style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center)
     }

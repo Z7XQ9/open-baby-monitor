@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.28
+# Open Baby Monitor — Android 0.0.29
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.28
+## UI 0.0.29
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -33,6 +33,8 @@ In portrait child mode, the camera switch and flashlight controls now overlay th
 The child unit offers a full-screen preview from the upper-left corner in either orientation. The app hides system bars temporarily, keeps the camera controls and spectrum in translucent overlays, collapses the viewer list by default (centered when expanded), and uses the same translucent mode control with existing checks and dialogs. Exit via the upper-left icon or Back; the ordinary view and demo state are preserved. This is a UI prototype, not a live camera preview.
 
 In fullscreen, warning details and the centered viewer panel grow with their content up to the available display height; scrolling is needed only if the content cannot fit. Opening either panel closes the other. The viewer count and mode action remain outside the scrollable content. Normal preview layouts retain their previous limits.
+
+The middle page has revised role descriptions. In landscape the baby monitor and parent unit appear side by side, with a child navigation title above and parent navigation title below. The monitoring mode button and settings remain available. The child and parent screens are unchanged.
 
 ## Build
 

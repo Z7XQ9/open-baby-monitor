@@ -352,7 +352,15 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                 // The landscape pager moves vertically; index 1 is reached
                 // from the child page (index 2) by dragging down.
                 val pageContent: @Composable (Int) -> Unit = { index ->
-                    if (landscape && index == 2) {
+                    if (landscape && index == 1) {
+                        HomeLandscapeScreen(
+                            onChild = { navigateTo(2) },
+                            onParent = { navigateTo(0) },
+                            onServer = { openServerSettings("home") },
+                            onSettings = { page = "global" },
+                            modeControl = { modeControl(true) }
+                        )
+                    } else if (landscape && index == 2) {
                         ChildLandscapeScreen(
                             cameraControls = cameraTools,
                             camera = {
