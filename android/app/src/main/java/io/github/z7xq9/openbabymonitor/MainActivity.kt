@@ -79,12 +79,18 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
     val pager = rememberPagerState(initialPage = 1) { 3 }
     var fullScreen by rememberSaveable { mutableStateOf(false) }
     var fullScreenViewers by rememberSaveable { mutableStateOf(false) }
-    fun openFullScreen() {
+    var parentFullScreen by rememberSaveable { mutableStateOf(false) }
+    var parentDetails by remember { mutableStateOf(false) }
+    // Explicit, nonpersistent preview values only, never local phone telemetry.
+    var remoteSample by remember { mutableStateOf(RemoteMonitorSample.NONE) }
+    fun openFullScreen(parent: Boolean = false) {
         fullScreenViewers = false
+        parentFullScreen = parent
         fullScreen = true
     }
     fun closeFullScreen() {
         fullScreenViewers = false
+        parentFullScreen = false
         fullScreen = false
     }
     val immersive = fullScreen && page == "home"
@@ -316,8 +322,17 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
         }
     }
 
+    if (parentDetails) {
+        RemoteMonitorDetails(
+            sample = remoteSample,
+            onSample = { remoteSample = it },
+            onDismiss = { parentDetails = false }
+        )
+    }
+
     BackHandler(enabled = page != "home" || fullScreen || pager.currentPage != 1 || faultExpanded || missingServerExpanded) {
-        if (page == "home" && faultExpanded) faultExpanded = false
+        if (page == "home" && fullScreen && parentFullScreen) closeFullScreen()
+        else if (page == "home" && faultExpanded) faultExpanded = false
         else if (page == "home" && missingServerExpanded) missingServerExpanded = false
         else if (page == "home" && fullScreen && fullScreenViewers) fullScreenViewers = false
         else if (page == "home" && fullScreen) closeFullScreen()
@@ -325,7 +340,14 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            if (page == "home" && fullScreen) {
+            if (page == "home" && fullScreen && parentFullScreen) {
+                ParentFullScreenCamera(
+                    sample = remoteSample,
+                    onDetails = { parentDetails = true },
+                    onExit = { closeFullScreen() },
+                    onSettings = { page = "global" }
+                )
+            } else if (page == "home" && fullScreen) {
                 FullScreenCamera(
                     spectrum = spectrum,
                     cameraStatus = cameraStatus,
@@ -392,7 +414,14 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                                     ),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                if (index == 1) {
+                                if (index == 0) {
+                                    ParentMonitorScreen(
+                                        server = server,
+                                        sample = remoteSample,
+                                        onDetails = { parentDetails = true },
+                                        onFullScreen = { openFullScreen(parent = true) }
+                                    )
+                                } else if (index == 1) {
                                     HomeScreen(
                                         onChild = { navigateTo(2) },
                                         onParent = { navigateTo(0) },

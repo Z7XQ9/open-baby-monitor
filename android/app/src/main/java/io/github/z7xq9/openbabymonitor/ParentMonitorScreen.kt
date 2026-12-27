@@ -1,0 +1,187 @@
+package io.github.z7xq9.openbabymonitor
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+// UI-only examples. No remote session or telemetry has been implemented yet.
+internal enum class RemoteMonitorSample(val type: Int, val level: Int?, val battery: Int?) {
+    NONE(R.string.remote_no_data, null, null),
+    WIFI(R.string.remote_wifi, 4, 82),
+    MOBILE(R.string.remote_mobile, 2, 27)
+}
+
+@Composable
+private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, modifier: Modifier = Modifier) {
+    val neutral = MaterialTheme.colorScheme.onSurfaceVariant
+    val level = sample.level
+    val signalColor = when (level) {
+        null -> neutral
+        0, 1 -> MaterialTheme.colorScheme.error
+        2 -> Color(0xFFCE8D22)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                onClick = onDetails,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+            ) {
+                Icon(painterResource(if (level == null || level == 0) R.drawable.ui_signal_off else R.drawable.ui_signal_on),
+                    stringResource(R.string.remote_connection_title), Modifier.size(26.dp),
+                    tint = signalColor)
+                Spacer(Modifier.width(6.dp))
+                Column(Modifier.weight(1f, fill = false)) {
+                    SignalBars(level, signalColor, neutral)
+                    Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.remote_battery_title),
+                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
+                val battery = sample.battery
+                Text(
+                    if (battery == null) stringResource(R.string.remote_percent_unknown)
+                    else stringResource(R.string.remote_percent, battery),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = when {
+                        battery == null -> neutral
+                        battery <= 15 -> MaterialTheme.colorScheme.error
+                        battery <= 30 -> Color(0xFFCE8D22)
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                )
+            }
+        }
+        if (sample != RemoteMonitorSample.NONE) {
+            Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
+                color = neutral, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun SignalBars(level: Int?, active: Color, inactive: Color) {
+    Canvas(Modifier.size(width = 34.dp, height = 20.dp)) {
+        val width = size.width / 7f
+        for (i in 0 until 4) {
+            val h = size.height * (i + 1) / 4f
+            drawRect(
+                color = if (level != null && i < level) active else inactive.copy(alpha = 0.30f),
+                topLeft = Offset(i * width * 2f, size.height - h),
+                size = Size(width, h)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ParentMonitorScreen(server: String, sample: RemoteMonitorSample,
+    onDetails: () -> Unit, onFullScreen: () -> Unit) {
+    RemoteStatus(sample, onDetails)
+    CameraPreview(
+        modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+        audioOverlay = true, audioSpectrum = null, cameraStatus = null,
+        torchPreview = false, onFullScreen = onFullScreen
+    )
+    Text(server.ifBlank { stringResource(R.string.no_server) },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(stringResource(R.string.not_ready), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+}
+
+@Composable
+internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, onDetails: () -> Unit,
+    onExit: () -> Unit, onSettings: () -> Unit) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Color(0xFF85D8B9), onPrimary = Color(0xFF103C31),
+        surface = Color(0xFF151719), onSurface = Color(0xFFE0EEE7),
+        surfaceVariant = Color(0xFF252E2B), onSurfaceVariant = Color(0xFFC4D8CF)
+    )) {
+        Box(Modifier.fillMaxSize()) {
+            CameraPreview(modifier = Modifier.fillMaxSize(), audioOverlay = false,
+                audioSpectrum = null, cameraStatus = null, torchPreview = false, edgeToEdge = true)
+            Column(Modifier.fillMaxSize().padding(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FullScreenToggle(expanded = true, onClick = onExit)
+                    Surface(modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp), color = Color.Black.copy(alpha = 0.48f),
+                        contentColor = Color(0xFFE0EEE7)) {
+                        RemoteStatus(sample, onDetails, Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                FullScreenSpectrum(null)
+                Spacer(Modifier.height(6.dp))
+                Surface(shape = RoundedCornerShape(16.dp),
+                    color = Color.Black.copy(alpha = 0.48f)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFE0EEE7), textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth())
+                        MonitorDock(position = 0f, onSettings = onSettings, compact = true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RemoteMonitorDetails(sample: RemoteMonitorSample,
+    onSample: (RemoteMonitorSample) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.remote_connection_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.remote_telemetry_unavailable))
+                HorizontalDivider()
+                Text(stringResource(R.string.remote_type_detail, stringResource(sample.type)))
+                Text(stringResource(R.string.remote_strength_detail,
+                    if (sample.level == null) stringResource(R.string.remote_no_data)
+                    else stringResource(R.string.remote_strength_value, sample.level)))
+                Text(stringResource(R.string.remote_battery_detail,
+                    if (sample.battery == null) stringResource(R.string.remote_percent_unknown)
+                    else stringResource(R.string.remote_percent, sample.battery)))
+                Text(stringResource(R.string.remote_connection_state))
+                Text(stringResource(R.string.remote_last_update))
+                HorizontalDivider()
+                Text(stringResource(R.string.remote_sample_title), style = MaterialTheme.typography.titleSmall)
+                for (choice in RemoteMonitorSample.entries) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = sample == choice, onClick = { onSample(choice) })
+                        TextButton(onClick = { onSample(choice) }) {
+                            Text(stringResource(when (choice) {
+                                RemoteMonitorSample.NONE -> R.string.remote_sample_off
+                                RemoteMonitorSample.WIFI -> R.string.remote_sample_wifi
+                                RemoteMonitorSample.MOBILE -> R.string.remote_sample_mobile
+                            }))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
+}

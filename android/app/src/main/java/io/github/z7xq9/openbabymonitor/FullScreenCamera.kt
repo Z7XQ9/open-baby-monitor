@@ -113,7 +113,7 @@ internal fun FullScreenCamera(
 }
 
 @Composable
-private fun FullScreenSpectrum(spectrum: List<Float>?) {
+internal fun FullScreenSpectrum(spectrum: List<Float>?) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(percent = 50),

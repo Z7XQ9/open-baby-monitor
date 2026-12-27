@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.33 · prototype</string>
+    <string name="prototype">Version 0.0.34 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -169,4 +169,22 @@
     <string name="fullscreen_viewers">Connected units: %1$d</string>
     <string name="home_child">Baby monitor</string>
     <string name="swipe_hint_landscape">Swipe up for the baby monitor, down for the parent unit.</string>
+    <string name="remote_no_data">No data</string>
+    <string name="remote_wifi">Wi-Fi</string>
+    <string name="remote_mobile">Mobile data</string>
+    <string name="remote_battery_title">Baby monitor battery</string>
+    <string name="remote_percent_unknown" formatted="false">— %</string>
+    <string name="remote_percent">%1$d %%</string>
+    <string name="remote_connection_title">Baby monitor connection</string>
+    <string name="remote_telemetry_unavailable">No live remote telemetry is available yet. These indicators refer only to the baby monitor, not this phone.</string>
+    <string name="remote_type_detail">Connection type: %1$s</string>
+    <string name="remote_strength_detail">Signal strength: %1$s</string>
+    <string name="remote_strength_value">%1$d/4 bars</string>
+    <string name="remote_battery_detail">Baby monitor battery: %1$s</string>
+    <string name="remote_connection_state">Live connection: not available</string>
+    <string name="remote_last_update">Last live update: —</string>
+    <string name="remote_sample_title">UI examples only</string>
+    <string name="remote_sample_off">No data (default)</string>
+    <string name="remote_sample_wifi">Demo: Wi-Fi · strong signal</string>
+    <string name="remote_sample_mobile">Demo: mobile data · weaker signal</string>
 </resources>

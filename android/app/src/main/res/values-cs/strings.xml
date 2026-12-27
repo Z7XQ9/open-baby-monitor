@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.33 · prototyp</string>
+    <string name="prototype">Verze 0.0.34 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -169,4 +169,22 @@
     <string name="fullscreen_viewers">Připojené jednotky: %1$d</string>
     <string name="home_child">Dětská chůvička</string>
     <string name="swipe_hint_landscape">Tahem nahoru otevřeš dětskou chůvičku, dolů rodičovskou jednotku.</string>
+    <string name="remote_no_data">Bez údajů</string>
+    <string name="remote_wifi">Wi-Fi</string>
+    <string name="remote_mobile">Mobilní data</string>
+    <string name="remote_battery_title">Baterie chůvičky</string>
+    <string name="remote_percent_unknown" formatted="false">— %</string>
+    <string name="remote_percent">%1$d %%</string>
+    <string name="remote_connection_title">Připojení chůvičky</string>
+    <string name="remote_telemetry_unavailable">Živé údaje z chůvičky zatím nejsou dostupné. Ukazatele se týkají dětské chůvičky, nikoliv tohoto telefonu.</string>
+    <string name="remote_type_detail">Typ připojení: %1$s</string>
+    <string name="remote_strength_detail">Síla signálu: %1$s</string>
+    <string name="remote_strength_value">%1$d/4 čárky</string>
+    <string name="remote_battery_detail">Baterie chůvičky: %1$s</string>
+    <string name="remote_connection_state">Živé spojení: nedostupné</string>
+    <string name="remote_last_update">Poslední živá aktualizace: —</string>
+    <string name="remote_sample_title">Pouze ukázka grafiky</string>
+    <string name="remote_sample_off">Bez údajů (výchozí)</string>
+    <string name="remote_sample_wifi">Ukázka: Wi-Fi · silný signál</string>
+    <string name="remote_sample_mobile">Ukázka: mobilní data · slabší signál</string>
 </resources>
