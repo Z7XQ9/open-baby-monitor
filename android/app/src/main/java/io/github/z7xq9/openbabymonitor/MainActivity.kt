@@ -437,11 +437,19 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                         state = pager,
                         modifier = Modifier.fillMaxSize(),
                         reverseLayout = false,
-                        // Home and child use explicit directional gestures.
-                        // Do not let the default pager compete with those gestures.
-                        userScrollEnabled = pager.settledPage == 0
+                        // Landscape direction is controlled exclusively by the
+                        // page gesture handlers, not by the pager's scrolling.
+                        userScrollEnabled = false
                     ) { index ->
-                        pageContent(index)
+                        if (index == 0) {
+                            Box(Modifier.fillMaxSize().landscapeParentReturnGesture(
+                                onReturn = { navigateTo(1) }
+                            )) {
+                                pageContent(index)
+                            }
+                        } else {
+                            pageContent(index)
+                        }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
