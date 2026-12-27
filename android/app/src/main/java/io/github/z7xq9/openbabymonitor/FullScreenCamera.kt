@@ -70,7 +70,8 @@ internal fun FullScreenCamera(
                             contentColor = Color.White
                         )
                     ) {
-                        Text(stringResource(R.string.fullscreen_viewers, viewerCount))
+                        Text(stringResource(R.string.fullscreen_viewers, viewerCount),
+                            textAlign = TextAlign.Center)
                         Spacer(Modifier.width(6.dp))
                         Text(if (viewersExpanded) "▴" else "▾")
                     }
@@ -84,7 +85,7 @@ internal fun FullScreenCamera(
                     val panelHeight = minOf(maxHeight, (110 + minOf(viewerCount, 4) * 64).dp)
                     FullScreenViewerPanel(
                         visible = viewersExpanded,
-                        modifier = Modifier.align(Alignment.TopEnd),
+                        modifier = Modifier.align(Alignment.Center),
                         panelSize = Modifier.width(panelWidth).height(panelHeight),
                         content = viewers
                     )

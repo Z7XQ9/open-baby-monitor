@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.26 · prototype</string>
+    <string name="prototype">Version 0.0.27 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -166,5 +166,5 @@
     <string name="metered_warning_setting">Warn before starting on mobile data or a metered connection</string>
     <string name="fullscreen_enter">Full-screen preview</string>
     <string name="fullscreen_exit">Exit full-screen preview</string>
-    <string name="fullscreen_viewers">Units: %1$d</string>
+    <string name="fullscreen_viewers">Connected units: %1$d</string>
 </resources>

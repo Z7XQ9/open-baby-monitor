@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.26
+# Open Baby Monitor — Android 0.0.27
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.26
+## UI 0.0.27
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -30,7 +30,7 @@ The child unit no longer displays the local-network satellite above or inside th
 
 In portrait child mode, the camera switch and flashlight controls now overlay the upper-right corner of the preview on a translucent background. The separate toolbar row is removed and the preview starts closer to the title. Landscape and parent layouts are unchanged.
 
-The child unit offers a full-screen preview from the upper-left corner in either orientation. The app hides system bars temporarily, keeps the camera controls and spectrum in translucent overlays, collapses the viewer list by default, and uses the same translucent mode control with existing checks and dialogs. Exit via the upper-left icon or Back; the ordinary view and demo state are preserved. This is a UI prototype, not a live camera preview.
+The child unit offers a full-screen preview from the upper-left corner in either orientation. The app hides system bars temporarily, keeps the camera controls and spectrum in translucent overlays, collapses the viewer list by default (centered when expanded), and uses the same translucent mode control with existing checks and dialogs. Exit via the upper-left icon or Back; the ordinary view and demo state are preserved. This is a UI prototype, not a live camera preview.
 
 ## Build
 

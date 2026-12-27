@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.26 · prototyp</string>
+    <string name="prototype">Verze 0.0.27 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská jednotka</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -166,5 +166,5 @@
     <string name="metered_warning_setting">Upozorňovat před spuštěním na mobilních datech nebo účtovaném připojení</string>
     <string name="fullscreen_enter">Náhled na celou obrazovku</string>
     <string name="fullscreen_exit">Ukončit náhled na celou obrazovku</string>
-    <string name="fullscreen_viewers">Jednotky: %1$d</string>
+    <string name="fullscreen_viewers">Připojené jednotky: %1$d</string>
 </resources>
