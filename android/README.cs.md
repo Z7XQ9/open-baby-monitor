@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.27
+# Open Baby Monitor – Android 0.0.28
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.27
+## Rozhraní 0.0.28
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -31,6 +31,8 @@ Dětská jednotka již nezobrazuje satelit místní sítě nad náhledem ani v n
 Dětská jednotka na výšku má ikony přepnutí kamery a baterky v pravém horním rohu náhledu na průhledném pozadí. Samostatný řádek ikon je odstraněn a náhled začíná blíže nadpisu. Rozložení na šířku a rodičovská jednotka zůstávají beze změny.
 
 Dětská jednotka nabízí náhled na celou obrazovku z levého horního rohu v obou orientacích. Systémové lišty se dočasně skryjí; ovládání kamery, spektrum a tlačítko režimu mají průhledné pozadí, seznam jednotek je výchozím stavem sbalený a po rozbalení vycentrovaný. Ukončení ikonou vlevo nahoře nebo tlačítkem Zpět zachová stav ukázky. Jde o grafický prototyp, nikoliv živý obraz kamery.
+
+V celoobrazovkovém režimu se varování a vycentrovaný seznam jednotek zvětšují podle obsahu až po dostupnou výšku displeje; posouvání je nutné pouze tehdy, když se obsah nevejde. Otevření jednoho panelu zavře druhý. Počet jednotek a tlačítko režimu zůstávají mimo posuvný obsah. Běžné rozložení si ponechává původní omezení.
 
 ## Sestavení aplikace
 

@@ -77,7 +77,7 @@ internal fun ParentUnitsDemoCard(
     val rowHeight = (64f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
     var renameId by remember { mutableStateOf<Int?>(null) }
     OutlinedCard(
-        modifier = if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+        modifier = if (landscape && !translucent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         colors = if (translucent) CardDefaults.outlinedCardColors(
             containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
@@ -85,7 +85,7 @@ internal fun ParentUnitsDemoCard(
         ) else CardDefaults.outlinedCardColors()
     ) {
         Column(
-            modifier = (if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+            modifier = (if (landscape && !translucent) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                 .padding(if (landscape) 8.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(if (landscape) 4.dp else 8.dp)
         ) {
@@ -101,8 +101,13 @@ internal fun ParentUnitsDemoCard(
                     Text(stringResource(R.string.parent_units_demo), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                val listModifier = if (landscape) Modifier.weight(1f).fillMaxWidth()
-                    else Modifier.fillMaxWidth().height(rowHeight * minOf(viewers.size, 4))
+                val listModifier = when {
+                    // In fullscreen use the remaining bounded height, but wrap
+                    // short lists. The count and heading stay outside scrolling.
+                    translucent -> Modifier.weight(1f, fill = false).fillMaxWidth()
+                    landscape -> Modifier.weight(1f).fillMaxWidth()
+                    else -> Modifier.fillMaxWidth().height(rowHeight * minOf(viewers.size, 4))
+                }
                 LazyColumn(listModifier) {
                     items(viewers, key = { it.id }) { viewer ->
                         Column(Modifier.fillMaxWidth().height(rowHeight)) {
@@ -114,7 +119,7 @@ internal fun ParentUnitsDemoCard(
                         }
                     }
                 }
-            } else if (landscape) Spacer(Modifier.weight(1f))
+            } else if (landscape && !translucent) Spacer(Modifier.weight(1f))
             HorizontalDivider()
             Text(stringResource(R.string.viewer_total, viewers.size),
                 style = MaterialTheme.typography.labelSmall,

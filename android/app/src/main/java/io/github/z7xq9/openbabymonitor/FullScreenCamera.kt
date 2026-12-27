@@ -82,11 +82,13 @@ internal fun FullScreenCamera(
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val panelWidth = minOf(maxWidth, 360.dp)
-                    val panelHeight = minOf(maxHeight, (110 + minOf(viewerCount, 4) * 64).dp)
+                    // Allow the list to grow naturally, limited only by the
+                    // space between the top controls and bottom controls.
+                    val panelHeight = maxHeight
                     FullScreenViewerPanel(
                         visible = viewersExpanded,
                         modifier = Modifier.align(Alignment.Center),
-                        panelSize = Modifier.width(panelWidth).height(panelHeight),
+                        panelSize = Modifier.width(panelWidth).heightIn(max = panelHeight),
                         content = viewers
                     )
                 }

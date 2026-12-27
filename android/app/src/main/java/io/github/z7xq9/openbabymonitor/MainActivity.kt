@@ -260,8 +260,14 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
         when {
             current.network == DeviceNetwork.OFFLINE || current.network == DeviceNetwork.UNKNOWN ->
                 networkDialog = true
-            demoFault != DemoFault.NONE -> faultExpanded = true
-            !validServer(server) -> missingServerExpanded = true
+            demoFault != DemoFault.NONE -> {
+                if (fullScreen) fullScreenViewers = false
+                faultExpanded = true
+            }
+            !validServer(server) -> {
+                if (fullScreen) fullScreenViewers = false
+                missingServerExpanded = true
+            }
             current.mayBeMetered && !skipMeteredWarning && !acceptedMetered -> meteredDialog = true
             else -> demoActive = true
         }
@@ -280,9 +286,21 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
             onServerSettings = { openServerSettings("home") },
             onToggle = {
                 when {
-                    networkProblem != null || demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
+                    networkProblem != null || demoFault != DemoFault.NONE -> {
+                        if (fullScreen && !faultExpanded) {
+                            fullScreenViewers = false
+                            missingServerExpanded = false
+                        }
+                        faultExpanded = !faultExpanded
+                    }
                     demoActive -> confirmStop = true
-                    !validServer(server) -> missingServerExpanded = !missingServerExpanded
+                    !validServer(server) -> {
+                        if (fullScreen && !missingServerExpanded) {
+                            fullScreenViewers = false
+                            faultExpanded = false
+                        }
+                        missingServerExpanded = !missingServerExpanded
+                    }
                     else -> startDemo()
                 }
             }
@@ -315,7 +333,13 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                     cameraControls = cameraTools,
                     viewerCount = demoViewers.size,
                     viewersExpanded = fullScreenViewers,
-                    onToggleViewers = { fullScreenViewers = !fullScreenViewers },
+                    onToggleViewers = {
+                        if (!fullScreenViewers) {
+                            faultExpanded = false
+                            missingServerExpanded = false
+                        }
+                        fullScreenViewers = !fullScreenViewers
+                    },
                     viewers = { viewerList(true) },
                     modeControl = { modeControl(true) },
                     onExit = { closeFullScreen() }

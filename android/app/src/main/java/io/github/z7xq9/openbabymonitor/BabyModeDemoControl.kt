@@ -70,11 +70,15 @@ internal fun BabyModeDemoControl(
         Column(Modifier.fillMaxWidth()) {
             AnimatedVisibility(
                 visible = hasIssue && expanded,
+                // In fullscreen measure the always-visible action button first.
+                // The warning can take the remaining height, without a fixed cap.
+                modifier = if (translucent) Modifier.weight(1f, fill = false) else Modifier,
                 enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(260)) + fadeIn(tween(180)),
                 exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(260)) + fadeOut(tween(180))
             ) {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = if (compact) 110.dp else 160.dp)
+                    Modifier.fillMaxWidth()
+                        .then(if (translucent) Modifier else Modifier.heightIn(max = if (compact) 110.dp else 160.dp))
                         .verticalScroll(rememberScrollState()).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
