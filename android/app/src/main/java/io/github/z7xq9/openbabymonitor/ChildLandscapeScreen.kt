@@ -28,9 +28,9 @@ internal fun ChildLandscapeScreen(
     onHome: () -> Unit,
     onSettings: () -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)) {
-        val titleWidth = if (maxWidth < 650.dp) 76.dp else 96.dp
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp)) {
+        val titleWidth = if (maxWidth < 650.dp) 72.dp else 80.dp
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             // The title stays in the original portrait header region. Home is
             // below it, rather than in a new footer across the landscape screen.
             Box(Modifier.width(titleWidth).fillMaxHeight()) {
@@ -63,25 +63,30 @@ internal fun ChildLandscapeScreen(
                 }
             }
 
-            // Image and viewer list occupy the old portrait middle. Keep
-            // the former left margin at the landscape bottom, with no
-            // artificial empty column between the image and the list.
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val listMinimum = minOf(200.dp, maxWidth * 0.48f)
-                val imageWidth = minOf(maxHeight * (4f / 3f),
-                    (maxWidth - listMinimum - 8.dp).coerceAtLeast(0.dp),
-                    maxWidth * 0.60f)
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.width(imageWidth).fillMaxHeight(),
-                        contentAlignment = Alignment.BottomStart) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) { camera() }
-                    }
-                    Column(Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) { viewers() }
-                        modeControl()
+            // Measure the status control first (unweighted), then give the
+            // preview and viewer list a shared, height-constrained content area.
+            // Neither card is stretched independently of the other.
+            Column(Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val gap = 8.dp
+                    val listMinimum = minOf(208.dp, maxWidth * 0.42f)
+                    val availableForImage = (maxWidth - listMinimum - gap).coerceAtLeast(0.dp)
+                    val imageWidth = minOf(maxHeight * (4f / 3f), availableForImage)
+                    val sharedHeight = imageWidth * (3f / 4f)
+                    Row(
+                        Modifier.fillMaxWidth().height(sharedHeight)
+                            .align(Alignment.TopStart),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(Modifier.width(imageWidth).fillMaxHeight()) { camera() }
+                        Box(Modifier.weight(1f).fillMaxHeight()) { viewers() }
                     }
                 }
+                // A full-width status control keeps the original text readable
+                // without making the viewer card shorter than the camera.
+                modeControl()
             }
             LandscapeDock(onSettings)
         }
