@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.24
+# Open Baby Monitor – Android 0.0.25
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.24
+## Rozhraní 0.0.25
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -29,6 +29,8 @@ Dětská jednotka na šířku má širší adaptivní náhled u levého bezpečn
 Dětská jednotka již nezobrazuje satelit místní sítě nad náhledem ani v něm. Satelity rodičovských jednotek a rodičovská obrazovka zůstávají beze změny. Síťové problémy se zobrazují v červeném tlačítku režimu s odkazem na systémové nastavení připojení. Před spuštěním ukázky na mobilních datech nebo potenciálně účtované síti se zobrazí potvrzení s možností příště nezobrazovat; upozornění lze obnovit v nastavení aplikace. Kontrola používá stav sítě Androidu, nikoliv test serveru. Skutečný přenos zatím neprobíhá.
 
 Dětská jednotka na výšku má ikony přepnutí kamery a baterky v pravém horním rohu náhledu na průhledném pozadí. Samostatný řádek ikon je odstraněn a náhled začíná blíže nadpisu. Rozložení na šířku a rodičovská jednotka zůstávají beze změny.
+
+Dětská jednotka nabízí náhled na celou obrazovku z levého horního rohu v obou orientacích. Systémové lišty se dočasně skryjí; ovládání kamery, spektrum a tlačítko režimu mají průhledné pozadí, seznam jednotek je výchozím stavem sbalený. Ukončení ikonou vlevo nahoře nebo tlačítkem Zpět zachová stav ukázky. Jde o grafický prototyp, nikoliv živý obraz kamery.
 
 ## Sestavení aplikace
 

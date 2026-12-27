@@ -86,7 +86,7 @@ internal fun ChildLandscapeScreen(
                     MaterialTheme(colorScheme = toolbarColors) {
                         Surface(
                             modifier = Modifier.align(Alignment.CenterStart)
-                                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+                                .padding(start = 4.dp, top = 52.dp, bottom = 4.dp),
                             shape = RoundedCornerShape(24.dp),
                             color = Color.Black.copy(alpha = 0.35f)
                         ) {

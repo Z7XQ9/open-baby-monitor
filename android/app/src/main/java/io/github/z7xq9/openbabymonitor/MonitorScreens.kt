@@ -97,7 +97,8 @@ internal fun MonitorScreen(
     viewers: (@Composable () -> Unit)? = null,
     cameraStatus: Int? = null,
     torchPreview: Boolean = false,
-    cameraControls: (@Composable () -> Unit)? = null
+    cameraControls: (@Composable () -> Unit)? = null,
+    onFullScreen: (() -> Unit)? = null
 ) {
     if (showLocalNetwork || cameraControls == null) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +114,8 @@ internal fun MonitorScreen(
         audioSpectrum = audioSpectrum,
         cameraStatus = cameraStatus,
         torchPreview = torchPreview,
-        topCameraControls = cameraControls
+        topCameraControls = cameraControls,
+        onFullScreen = onFullScreen
     )
     viewers?.invoke()
     if (!audioOverlay) {
@@ -140,10 +142,12 @@ internal fun CameraPreview(
     cameraStatus: Int?,
     torchPreview: Boolean,
     toolbarInset: Boolean = false,
-    topCameraControls: (@Composable () -> Unit)? = null
+    topCameraControls: (@Composable () -> Unit)? = null,
+    onFullScreen: (() -> Unit)? = null,
+    edgeToEdge: Boolean = false
 ) {
     Surface(modifier,
-        color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
+        color = Color(0xFF142820), shape = RoundedCornerShape(if (edgeToEdge) 0.dp else 16.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Capture the BoxWithConstraints value before entering ColumnScope.
             val previewHeight = maxHeight
@@ -170,6 +174,12 @@ internal fun CameraPreview(
                         color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp))
                 }
+            }
+            if (onFullScreen != null) {
+                FullScreenToggle(
+                    expanded = false, onClick = onFullScreen,
+                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
+                )
             }
             if (topCameraControls != null) {
                 val toolbarColors = MaterialTheme.colorScheme.copy(
@@ -243,7 +253,7 @@ internal fun demoSpectrum(bass: Float, mid: Float, treble: Float): List<Float> =
  * Null means no samples, not silence. No microphone access in this prototype.
  */
 @Composable
-private fun AudioMeterDots(spectrum: List<Float>?, color: Color, modifier: Modifier) {
+internal fun AudioMeterDots(spectrum: List<Float>?, color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val green = Color(0xFF29A36A)
         val amber = Color(0xFFE0AE36)

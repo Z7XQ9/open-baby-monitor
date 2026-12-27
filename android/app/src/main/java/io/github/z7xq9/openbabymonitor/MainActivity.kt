@@ -1,6 +1,10 @@
 package io.github.z7xq9.openbabymonitor
 
 import android.os.Bundle
+import android.view.Window
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import android.content.Context
 import android.content.res.Configuration
 import android.content.pm.PackageManager
@@ -59,20 +63,45 @@ class MainActivity : ComponentActivity() {
                     surfaceVariant = Color(0xFFE7EFEA), onSurfaceVariant = Color(0xFF44564E))
             }
             MaterialTheme(colorScheme = colors) {
-                MonitorApp(prefs) { recreate() }
+                MonitorApp(prefs, window) { recreate() }
             }
         }
     }
 }
 
 @Composable
-private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) {
+private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChanged: () -> Unit) {
     val initialServer = prefs.getString("server_url", "").orEmpty()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var page by rememberSaveable { mutableStateOf("home") }
     var serverReturn by rememberSaveable { mutableStateOf("home") }
     val pager = rememberPagerState(initialPage = 1) { 3 }
+    var fullScreen by rememberSaveable { mutableStateOf(false) }
+    var fullScreenViewers by rememberSaveable { mutableStateOf(false) }
+    fun openFullScreen() {
+        fullScreenViewers = false
+        fullScreen = true
+    }
+    fun closeFullScreen() {
+        fullScreenViewers = false
+        fullScreen = false
+    }
+    val immersive = fullScreen && page == "home"
+    DisposableEffect(window, immersive) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        val oldBehavior = controller.systemBarsBehavior
+        if (immersive) {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (immersive) {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                controller.systemBarsBehavior = oldBehavior
+            }
+        }
+    }
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
@@ -215,6 +244,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         ParentUnitsDemoCard(
             viewers = demoViewers,
             landscape = compact,
+            translucent = fullScreen,
             onAllowed = { id, allowed ->
                 updateViewers(demoViewers.map { if (it.id == id) it.copy(allowed = allowed) else it })
             },
@@ -246,6 +276,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
             missingServer = !validServer(server),
             onNetworkSettings = { networkDialog = true },
             compact = compact,
+            translucent = fullScreen,
             onServerSettings = { openServerSettings("home") },
             onToggle = {
                 when {
@@ -267,14 +298,29 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
         }
     }
 
-    BackHandler(enabled = page != "home" || pager.currentPage != 1 || faultExpanded || missingServerExpanded) {
+    BackHandler(enabled = page != "home" || fullScreen || pager.currentPage != 1 || faultExpanded || missingServerExpanded) {
         if (page == "home" && faultExpanded) faultExpanded = false
         else if (page == "home" && missingServerExpanded) missingServerExpanded = false
+        else if (page == "home" && fullScreen && fullScreenViewers) fullScreenViewers = false
+        else if (page == "home" && fullScreen) closeFullScreen()
         else goBack()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            if (page == "home") {
+            if (page == "home" && fullScreen) {
+                FullScreenCamera(
+                    spectrum = spectrum,
+                    cameraStatus = cameraStatus,
+                    torchPreview = torchDemo,
+                    cameraControls = cameraTools,
+                    viewerCount = demoViewers.size,
+                    viewersExpanded = fullScreenViewers,
+                    onToggleViewers = { fullScreenViewers = !fullScreenViewers },
+                    viewers = { viewerList(true) },
+                    modeControl = { modeControl(true) },
+                    onExit = { closeFullScreen() }
+                )
+            } else if (page == "home") {
                 // The header and dock are siblings of the pager, so neither moves
                 // with a page. Their animations share the pager's fractional position.
                 val position = (pager.currentPage + pager.currentPageOffsetFraction)
@@ -292,7 +338,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     audioSpectrum = spectrum,
                                     cameraStatus = cameraStatus,
                                     torchPreview = torchDemo,
-                                    toolbarInset = true
+                                    toolbarInset = true,
+                                    onFullScreen = { openFullScreen() }
                                 )
                             },
                             viewers = { viewerList(true) },
@@ -330,7 +377,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         viewers = if (index == 2) { { viewerList(false) } } else null,
                                         cameraStatus = if (index == 2) cameraStatus else null,
                                         torchPreview = index == 2 && torchDemo,
-                                        cameraControls = if (index == 2) cameraTools else null
+                                        cameraControls = if (index == 2) cameraTools else null,
+                                        onFullScreen = if (index == 2) { { openFullScreen() } } else null
                                     )
                                 }
                             }

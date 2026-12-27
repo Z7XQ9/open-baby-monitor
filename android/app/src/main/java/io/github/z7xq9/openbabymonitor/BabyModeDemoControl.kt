@@ -52,6 +52,7 @@ internal fun BabyModeDemoControl(
     onNetworkSettings: () -> Unit = {},
     onServerSettings: () -> Unit = {},
     compact: Boolean = false,
+    translucent: Boolean = false,
     onToggle: () -> Unit
 ) {
     val hasNetworkProblem = networkProblem != null
@@ -63,7 +64,7 @@ internal fun BabyModeDemoControl(
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 16.dp),
         shape = RoundedCornerShape(12.dp),
-        color = background,
+        color = if (translucent) background.copy(alpha = 0.80f) else background,
         contentColor = Color.White
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -118,7 +119,7 @@ internal fun BabyModeDemoControl(
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = PaddingValues(horizontal = if (compact) 4.dp else 12.dp, vertical = 6.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = background,
+                    containerColor = if (translucent) Color.Transparent else background,
                     contentColor = Color.White
                 )
             ) {

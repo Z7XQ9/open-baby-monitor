@@ -71,13 +71,18 @@ internal fun ParentUnitsDemoCard(
     viewers: List<DemoViewer>,
     onAllowed: (Int, Boolean) -> Unit,
     onRename: (Int, String) -> Unit,
-    landscape: Boolean = false
+    landscape: Boolean = false,
+    translucent: Boolean = false
 ) {
     val rowHeight = (64f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
     var renameId by remember { mutableStateOf<Int?>(null) }
     OutlinedCard(
         modifier = if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(14.dp),
+        colors = if (translucent) CardDefaults.outlinedCardColors(
+            containerColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f),
+            contentColor = androidx.compose.ui.graphics.Color.White
+        ) else CardDefaults.outlinedCardColors()
     ) {
         Column(
             modifier = (if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
