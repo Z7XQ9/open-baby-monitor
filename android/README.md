@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.21
+# Open Baby Monitor — Android 0.0.22
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.21
+## UI 0.0.22
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -24,7 +24,7 @@ Viewer management uses separate outlined cards with order controls, invitation t
 
 Sample viewers can be renamed by tapping their names; names and total count are retained. The frequency meter is always inside the preview. The child-only landscape layout uses a left camera and height-constrained, scrollable viewer list on the right, with icon-only network control and bottom home/settings controls. Orientation changes keep the activity alive; Android provides its rotation transition. Other screens retain their previous layout.
 
-Landscape child layout places the 4:3 preview at the left safe-area edge, with child title above and clickable home title below, both centered on the preview. Network, camera switch and flashlight controls overlay the preview. The viewer list is aligned to the preview and the mode control sits beneath the list only. The vertical dock stays on the right. Landscape paging is vertical: swipe down from the child page to home. Portrait paging remains horizontal. Rotation uses Android's native transition.
+Landscape child layout places a wider, adaptive preview frame at the left safe-area edge, with child title above and clickable home title below, both centered on the preview. Network, camera switch and flashlight controls form a translucent vertical overlay on the left of the preview; the sound meter is also translucent. The preview takes about 61–66% of the central width, and future video will fit without stretching. The child page accepts only a downward return gesture, independently of the portrait pager. The viewer list is aligned to the preview and the mode control sits beneath the list only. The vertical dock stays on the right. Landscape paging is vertical: swipe down from the child page to home. Portrait paging remains horizontal. Rotation uses Android's native transition.
 
 ## Build
 

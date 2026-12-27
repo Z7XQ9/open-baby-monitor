@@ -146,7 +146,8 @@ internal fun CameraPreview(
             val previewHeight = maxHeight
             val compact = toolbarInset && previewHeight < 220.dp
             Column(Modifier.fillMaxSize().padding(
-                top = if (toolbarInset) 48.dp else 0.dp,
+                start = if (toolbarInset) 56.dp else 0.dp,
+                end = if (toolbarInset) 8.dp else 0.dp,
                 bottom = if (audioOverlay) 58.dp else 0.dp
             ), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
@@ -169,10 +170,13 @@ internal fun CameraPreview(
             if (audioOverlay) {
                 Surface(
                     modifier = Modifier.align(Alignment.BottomCenter)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(
+                            start = if (toolbarInset) 60.dp else 12.dp,
+                            end = 12.dp, top = 8.dp, bottom = 8.dp
+                        )
                         .fillMaxWidth(0.82f),
                     shape = RoundedCornerShape(percent = 50),
-                    color = Color.Black.copy(alpha = 0.48f),
+                    color = Color.Black.copy(alpha = if (toolbarInset) 0.35f else 0.48f),
                     contentColor = Color(0xFFE0EEE7)
                 ) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp),

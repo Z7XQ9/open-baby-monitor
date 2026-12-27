@@ -324,7 +324,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                     }
                 }
                 if (landscape) {
-                    VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { index ->
+                    VerticalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxSize(),
+                        reverseLayout = false,
+                        // The final page handles its own one-way downward gesture.
+                        userScrollEnabled = pager.settledPage != 2
+                    ) { index ->
                         pageContent(index)
                     }
                 } else {

@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.21
+# Open Baby Monitor – Android 0.0.22
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.21
+## Rozhraní 0.0.22
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -24,7 +24,7 @@ Správa jednotek používá samostatné rámečky s ovládáním pořadí, typem
 
 Ukázkové jednotky lze přejmenovat klepnutím na jméno; názvy se ukládají a celkový počet je vždy viditelný. Spektrum je vždy v náhledu. Dětská jednotka na šířku má kameru vlevo, posuvný seznam vpravo podle dostupné výšky, síťovou ikonu bez popisku a dole návrat na hlavní stránku i nastavení. Při otočení aktivita zůstává zachována; přechod rotace zajišťuje Android. Ostatní obrazovky mají původní rozložení.
 
-Dětská jednotka na šířku má náhled 4:3 u levého bezpečného okraje, nad ním vycentrovaný nadpis dětské jednotky a dole klikací nadpis Chůvička. Satelit, přepnutí kamery a baterka jsou přímo v náhledu. Seznam je výškově zarovnaný s náhledem a tlačítko režimu je pouze pod seznamem. Svislá lišta vpravo zůstává. Navigace na šířku je svislá: tažením dolů z dětské jednotky se přejde na hlavní stránku. Na výšku zůstává vodorovná. Rotaci zajišťuje Android.
+Dětská jednotka na šířku má širší adaptivní náhled u levého bezpečného okraje, nad ním vycentrovaný nadpis dětské jednotky a dole klikací nadpis Chůvička. Satelit, přepnutí kamery a baterka jsou ve svislém průhledném panelu vlevo v náhledu; spektrum má rovněž průhledné pozadí. Náhled zabírá přibližně 61–66 % střední šířky a budoucí video se zobrazí bez deformace. Z dětské jednotky se lze vrátit jen tažením dolů. Seznam je výškově zarovnaný s náhledem a tlačítko režimu je pouze pod seznamem. Svislá lišta vpravo zůstává. Navigace na šířku je svislá: tažením dolů z dětské jednotky se přejde na hlavní stránku. Na výšku zůstává vodorovná. Rotaci zajišťuje Android.
 
 ## Sestavení aplikace
 
