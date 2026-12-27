@@ -4,7 +4,7 @@
 
 Open-source chůvička s vlastním serverem. Jedna Android aplikace má sloužit jako dětská i rodičovská jednotka. Pro iPhone, iPad a počítače plánujeme také webovou rodičovskou jednotku.
 
-**Vývojový prototyp (Android 0.0.20, server 0.0.1) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz, párování ani alarm při ztrátě spojení zatím nejsou implementovány. Kód pro test HTTPS z Androidu je připraven, test na telefonu zatím neproběhl.
+**Vývojový prototyp (Android 0.0.21, server 0.0.1) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz, párování ani alarm při ztrátě spojení zatím nejsou implementovány. Kód pro test HTTPS z Androidu je připraven, test na telefonu zatím neproběhl.
 
 ## Kde začít
 
@@ -53,7 +53,7 @@ flowchart TD
 - [x] Testovací endpoint FastAPI a skript pro čistou instalaci
 - [x] První test čisté instalace na Raspberry Pi 5 ARM64
 - [x] Ruční test lokálního HTTPS s Caddy a výslovně důvěryhodnou vývojovou certifikační autoritou (není součástí instalátoru)
-- [ ] Android UI 0.0.20: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
+- [ ] Android UI 0.0.21: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
 - [ ] Společné červené/vypnuté a zelené/aktivní tlačítko ukázky, rozbalovací simulované chyby a potvrzení vypnutí (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Přepínání kamery s potvrzením a baterka (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Stav sítě telefonu, systémové nastavení připojení a ukázkový seznam rodičovských jednotek

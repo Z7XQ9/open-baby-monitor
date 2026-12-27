@@ -142,19 +142,21 @@ internal fun CameraPreview(
     Surface(modifier,
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val compact = toolbarInset && maxHeight < 220.dp
+            // Capture the BoxWithConstraints value before entering ColumnScope.
+            val previewHeight = maxHeight
+            val compact = toolbarInset && previewHeight < 220.dp
             Column(Modifier.fillMaxSize().padding(
                 top = if (toolbarInset) 48.dp else 0.dp,
                 bottom = if (audioOverlay) 58.dp else 0.dp
             ), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                if (!compact || maxHeight >= 170.dp) {
+                if (!compact || previewHeight >= 170.dp) {
                     Icon(painterResource(R.drawable.ui_camera_off), null,
                         Modifier.size(if (compact) 24.dp else 40.dp), tint = Color(0xFFA8C6B8))
                     Spacer(Modifier.height(if (compact) 2.dp else 8.dp))
                 }
                 Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
-                if (cameraStatus != null && (!compact || maxHeight >= 200.dp)) {
+                if (cameraStatus != null && (!compact || previewHeight >= 200.dp)) {
                     Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
                     Text(stringResource(cameraStatus), style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFC4D8CF))
