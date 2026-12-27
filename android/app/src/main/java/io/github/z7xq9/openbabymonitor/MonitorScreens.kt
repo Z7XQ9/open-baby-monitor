@@ -91,6 +91,7 @@ internal fun MonitorScreen(
     server: String,
     network: DeviceNetwork,
     onNetwork: () -> Unit,
+    showLocalNetwork: Boolean = true,
     audioOverlay: Boolean = false,
     audioSpectrum: List<Float>? = null,
     viewers: (@Composable () -> Unit)? = null,
@@ -99,7 +100,8 @@ internal fun MonitorScreen(
     cameraControls: (@Composable () -> Unit)? = null
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
+        if (showLocalNetwork) NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
+        else Spacer(Modifier.weight(1f))
         cameraControls?.invoke()
         if (cameraControls == null) {
             Spacer(Modifier.width(4.dp))

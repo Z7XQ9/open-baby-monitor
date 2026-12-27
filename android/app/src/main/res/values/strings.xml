@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.22 · prototype</string>
+    <string name="prototype">Version 0.0.23 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby unit</string>
     <string name="parent">Parent unit</string>
@@ -157,4 +157,11 @@
     <string name="viewer_rename">Rename parent unit</string>
     <string name="viewer_name_label">Name or description</string>
     <string name="viewer_total">Sample units: %1$d</string>
+    <string name="network_start_blocked">No usable device network was detected. Check Wi-Fi or mobile data before starting.</string>
+    <string name="metered_start_title">Metered connection</string>
+    <string name="metered_start_message">You are using mobile data or a connection that may be metered. Live audio and video can use substantial data and may incur charges from your provider. Continue?</string>
+    <string name="metered_start_demo">This prototype does not transmit audio or video yet.</string>
+    <string name="metered_start_continue">Continue</string>
+    <string name="metered_start_cancel">Cancel</string>
+    <string name="metered_warning_setting">Warn before starting on mobile data or a metered connection</string>
 </resources>

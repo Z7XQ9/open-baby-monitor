@@ -48,13 +48,16 @@ internal fun BabyModeDemoControl(
     fault: DemoFault,
     expanded: Boolean,
     missingServer: Boolean = false,
+    networkProblem: Int? = null,
+    onNetworkSettings: () -> Unit = {},
     onServerSettings: () -> Unit = {},
     compact: Boolean = false,
     onToggle: () -> Unit
 ) {
-    val hasFault = fault != DemoFault.NONE
-    val needsServer = missingServer && !hasFault
-    val hasIssue = hasFault || needsServer
+    val hasNetworkProblem = networkProblem != null
+    val hasFault = fault != DemoFault.NONE && !hasNetworkProblem
+    val needsServer = missingServer && !hasFault && !hasNetworkProblem
+    val hasIssue = hasNetworkProblem || hasFault || needsServer
     val running = active && !hasIssue
     val background = if (running) Color(0xFF206B56) else Color(0xFFB3261E)
     Surface(
@@ -74,12 +77,27 @@ internal fun BabyModeDemoControl(
                         .verticalScroll(rememberScrollState()).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (hasFault) {
+                    if (networkProblem != null) {
+                        Text(stringResource(networkProblem), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.network_start_blocked), style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = onNetworkSettings,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.network_settings_title))
+                        }
+                    } else if (hasFault) {
                         Text(stringResource(fault.title), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(fault.detail), style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(R.string.demo_fault_notice),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.9f))
+                        if (fault == DemoFault.NETWORK || fault == DemoFault.SIGNAL) {
+                            OutlinedButton(onClick = onNetworkSettings,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.network_settings_title))
+                            }
+                        }
                     } else if (needsServer) {
                         Text(stringResource(R.string.start_server_missing), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.start_server_detail), style = MaterialTheme.typography.bodySmall)
@@ -117,6 +135,7 @@ internal fun BabyModeDemoControl(
                             textAlign = TextAlign.Center)
                         Text(
                             stringResource(when {
+                                networkProblem != null -> networkProblem
                                 hasFault -> fault.title
                                 needsServer && expanded -> R.string.start_server_missing
                                 running -> R.string.baby_stop_hint

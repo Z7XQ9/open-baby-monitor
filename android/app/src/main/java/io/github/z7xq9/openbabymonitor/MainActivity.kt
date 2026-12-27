@@ -76,8 +76,16 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     // UI demonstration only. Never persist or interpret this as a live media session.
     var demoActive by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
-    val network = rememberDeviceNetwork()
+    val connection = rememberDeviceConnection()
+    val network = connection.network
+    val networkProblem = when (network) {
+        DeviceNetwork.OFFLINE -> R.string.network_offline
+        DeviceNetwork.UNKNOWN -> R.string.network_unknown
+        else -> null
+    }
     var networkDialog by remember { mutableStateOf(false) }
+    var meteredDialog by remember { mutableStateOf(false) }
+    var skipMeteredWarning by remember { mutableStateOf(prefs.getBoolean("skip_metered_warning", false)) }
     var demoViewers by remember { mutableStateOf(loadDemoViewers(prefs)) }
     var audioTest by remember { mutableStateOf(false) }
     var bassTest by remember { mutableStateOf(0f) }
@@ -100,10 +108,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
     var demoFault by remember { mutableStateOf(DemoFault.NONE) }
     var faultExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(network) {
-        if (network == DeviceNetwork.OFFLINE) {
+        if (networkProblem != null) {
             demoActive = false
             torchDemo = false
             confirmStop = false
+            meteredDialog = false
+        } else if (demoFault == DemoFault.NONE) {
+            faultExpanded = false
         }
     }
     var server by rememberSaveable { mutableStateOf(initialServer) }
@@ -212,21 +223,36 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
             }
         )
     }
+    fun startDemo(acceptedMetered: Boolean = false) {
+        // Recheck the active connection at the moment of starting, including
+        // after the warning dialog. Acknowledgment is not a connection test.
+        val current = readDeviceConnection(context)
+        when {
+            current.network == DeviceNetwork.OFFLINE || current.network == DeviceNetwork.UNKNOWN ->
+                networkDialog = true
+            demoFault != DemoFault.NONE -> faultExpanded = true
+            !validServer(server) -> missingServerExpanded = true
+            current.mayBeMetered && !skipMeteredWarning && !acceptedMetered -> meteredDialog = true
+            else -> demoActive = true
+        }
+    }
+
     val modeControl: @Composable (Boolean) -> Unit = { compact ->
         BabyModeDemoControl(
             active = demoActive,
             fault = demoFault,
-            expanded = if (demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
+            expanded = if (networkProblem != null || demoFault != DemoFault.NONE) faultExpanded else missingServerExpanded,
+            networkProblem = networkProblem,
             missingServer = !validServer(server),
+            onNetworkSettings = { networkDialog = true },
             compact = compact,
             onServerSettings = { openServerSettings("home") },
             onToggle = {
                 when {
-                    demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
+                    networkProblem != null || demoFault != DemoFault.NONE -> faultExpanded = !faultExpanded
                     demoActive -> confirmStop = true
                     !validServer(server) -> missingServerExpanded = !missingServerExpanded
-                    network == DeviceNetwork.OFFLINE -> networkDialog = true
-                    else -> demoActive = true
+                    else -> startDemo()
                 }
             }
         )
@@ -258,8 +284,6 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                 val pageContent: @Composable (Int) -> Unit = { index ->
                     if (landscape && index == 2) {
                         ChildLandscapeScreen(
-                            network = network,
-                            onNetwork = { networkDialog = true },
                             cameraControls = cameraTools,
                             camera = {
                                 CameraPreview(
@@ -298,6 +322,7 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                         audioOverlay = true,
                                         audioSpectrum = if (index == 2) spectrum else null,
                                         onNetwork = { networkDialog = true },
+                                        showLocalNetwork = index == 0,
                                         viewers = if (index == 2) { { viewerList(false) } } else null,
                                         cameraStatus = if (index == 2) cameraStatus else null,
                                         torchPreview = index == 2 && torchDemo,
@@ -372,6 +397,13 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     prefs.edit().putBoolean("skip_camera_confirmation", !enabled).apply()
                                 }
                             )
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(stringResource(R.string.metered_warning_setting), Modifier.weight(1f))
+                                Switch(checked = !skipMeteredWarning, onCheckedChange = { enabled ->
+                                    skipMeteredWarning = !enabled
+                                    prefs.edit().putBoolean("skip_metered_warning", !enabled).apply()
+                                })
+                            }
                             ParentUnitsManagement(
                                 viewers = demoViewers,
                                 onChange = { updateViewers(it) }
@@ -535,6 +567,23 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                 confirmCamera = false
                 dontAskAgain = false
             }
+        )
+    }
+    if (meteredDialog) {
+        MeteredStartDialog(
+            onContinue = { dontShow ->
+                meteredDialog = false
+                if (dontShow) {
+                    skipMeteredWarning = true
+                    prefs.edit().putBoolean("skip_metered_warning", true).apply()
+                }
+                startDemo(acceptedMetered = true)
+            },
+            onSettings = {
+                meteredDialog = false
+                networkDialog = true
+            },
+            onDismiss = { meteredDialog = false }
         )
     }
     if (networkDialog) {

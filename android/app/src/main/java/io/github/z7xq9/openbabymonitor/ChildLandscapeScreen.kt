@@ -16,8 +16,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -28,8 +26,6 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 internal fun ChildLandscapeScreen(
-    network: DeviceNetwork,
-    onNetwork: () -> Unit,
     cameraControls: @Composable () -> Unit,
     camera: @Composable () -> Unit,
     viewers: @Composable () -> Unit,
@@ -88,7 +84,6 @@ internal fun ChildLandscapeScreen(
                         onSurfaceVariant = Color(0xFFC4D8CF)
                     )
                     MaterialTheme(colorScheme = toolbarColors) {
-                        val networkLabel = stringResource(R.string.network_settings_title)
                         Surface(
                             modifier = Modifier.align(Alignment.CenterStart)
                                 .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -99,10 +94,6 @@ internal fun ChildLandscapeScreen(
                                 Modifier.verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                IconButton(onClick = onNetwork,
-                                    modifier = Modifier.semantics { contentDescription = networkLabel }) {
-                                    SignalIcon(online = false, offline = network == DeviceNetwork.OFFLINE)
-                                }
                                 cameraControls()
                             }
                         }

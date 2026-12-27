@@ -12,6 +12,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,30 +26,37 @@ import androidx.compose.ui.unit.dp
 
 internal enum class DeviceNetwork { UNKNOWN, OFFLINE, WIFI, CELLULAR, OTHER }
 
+internal data class DeviceConnection(val network: DeviceNetwork, val mayBeMetered: Boolean)
+
+internal fun readDeviceConnection(context: Context): DeviceConnection = runCatching {
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+        ?: return@runCatching DeviceConnection(DeviceNetwork.UNKNOWN, true)
+    val active = manager.activeNetwork
+        ?: return@runCatching DeviceConnection(DeviceNetwork.OFFLINE, false)
+    val caps = manager.getNetworkCapabilities(active)
+        ?: return@runCatching DeviceConnection(DeviceNetwork.UNKNOWN, true)
+    val transport = when {
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> DeviceNetwork.CELLULAR
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> DeviceNetwork.WIFI
+        else -> DeviceNetwork.OTHER
+    }
+    // A VPN or metered Wi-Fi can also incur data charges. Do not equate
+    // Wi-Fi with an unmetered connection.
+    DeviceConnection(transport, transport == DeviceNetwork.CELLULAR ||
+        manager.isActiveNetworkMetered || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+}.getOrDefault(DeviceConnection(DeviceNetwork.UNKNOWN, true))
+
 @Composable
-internal fun rememberDeviceNetwork(): DeviceNetwork {
+internal fun rememberDeviceConnection(): DeviceConnection {
     val context = LocalContext.current.applicationContext
     val manager = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
-    var state by remember { mutableStateOf(DeviceNetwork.UNKNOWN) }
+    var state by remember(context) { mutableStateOf(readDeviceConnection(context)) }
     DisposableEffect(manager) {
         val handler = Handler(Looper.getMainLooper())
         var disposed = false
         fun refresh() {
             if (disposed) return
-            state = runCatching {
-                if (manager == null) DeviceNetwork.UNKNOWN
-                else {
-                    val active = manager.activeNetwork
-                    val caps = active?.let { manager.getNetworkCapabilities(it) }
-                    when {
-                        active == null -> DeviceNetwork.OFFLINE
-                        caps == null -> DeviceNetwork.UNKNOWN
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> DeviceNetwork.WIFI
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> DeviceNetwork.CELLULAR
-                        else -> DeviceNetwork.OTHER
-                    }
-                }
-            }.getOrDefault(DeviceNetwork.UNKNOWN)
+            state = readDeviceConnection(context)
         }
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { handler.post { refresh() } }
@@ -176,5 +185,43 @@ internal fun NetworkSettingsDialog(network: DeviceNetwork, onDismiss: () -> Unit
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
+    )
+}
+
+/** Acknowledgment only; the user may cancel or change network instead. */
+@Composable
+internal fun MeteredStartDialog(
+    onContinue: (Boolean) -> Unit,
+    onSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var dontShowAgain by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.metered_start_title)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(stringResource(R.string.metered_start_message))
+                Text(stringResource(R.string.metered_start_demo), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.network_settings_title))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = dontShowAgain, onCheckedChange = { dontShowAgain = it })
+                    TextButton(onClick = { dontShowAgain = !dontShowAgain }) {
+                        Text(stringResource(R.string.camera_dont_ask))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onContinue(dontShowAgain) }) {
+                Text(stringResource(R.string.metered_start_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.metered_start_cancel)) } }
     )
 }
