@@ -99,11 +99,10 @@ internal fun MonitorScreen(
     torchPreview: Boolean = false,
     cameraControls: (@Composable () -> Unit)? = null
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (showLocalNetwork) NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
-        else Spacer(Modifier.weight(1f))
-        cameraControls?.invoke()
-        if (cameraControls == null) {
+    if (showLocalNetwork || cameraControls == null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (showLocalNetwork) NetworkStatusButton(network, onNetwork, Modifier.weight(1f))
+            else Spacer(Modifier.weight(1f))
             Spacer(Modifier.width(4.dp))
             Text(stringResource(R.string.remote_battery_unknown), style = MaterialTheme.typography.bodySmall)
         }
@@ -113,7 +112,8 @@ internal fun MonitorScreen(
         audioOverlay = audioOverlay,
         audioSpectrum = audioSpectrum,
         cameraStatus = cameraStatus,
-        torchPreview = torchPreview
+        torchPreview = torchPreview,
+        topCameraControls = cameraControls
     )
     viewers?.invoke()
     if (!audioOverlay) {
@@ -139,15 +139,17 @@ internal fun CameraPreview(
     audioSpectrum: List<Float>?,
     cameraStatus: Int?,
     torchPreview: Boolean,
-    toolbarInset: Boolean = false
+    toolbarInset: Boolean = false,
+    topCameraControls: (@Composable () -> Unit)? = null
 ) {
     Surface(modifier,
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Capture the BoxWithConstraints value before entering ColumnScope.
             val previewHeight = maxHeight
-            val compact = toolbarInset && previewHeight < 220.dp
+            val compact = (toolbarInset || topCameraControls != null) && previewHeight < 220.dp
             Column(Modifier.fillMaxSize().padding(
+                top = if (topCameraControls != null) 52.dp else 0.dp,
                 start = if (toolbarInset) 56.dp else 0.dp,
                 end = if (toolbarInset) 8.dp else 0.dp,
                 bottom = if (audioOverlay) 58.dp else 0.dp
@@ -167,6 +169,22 @@ internal fun CameraPreview(
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp))
+                }
+            }
+            if (topCameraControls != null) {
+                val toolbarColors = MaterialTheme.colorScheme.copy(
+                    primary = Color(0xFF85D8B9),
+                    onSurface = Color(0xFFE0EEE7),
+                    onSurfaceVariant = Color(0xFFC4D8CF)
+                )
+                MaterialTheme(colorScheme = toolbarColors) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.Black.copy(alpha = 0.35f)
+                    ) {
+                        Row { topCameraControls() }
+                    }
                 }
             }
             if (audioOverlay) {

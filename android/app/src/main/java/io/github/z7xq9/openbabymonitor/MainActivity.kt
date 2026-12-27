@@ -306,7 +306,11 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                             Column(
                                 Modifier.weight(1f).fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                                    .padding(
+                                        start = 20.dp, end = 20.dp,
+                                        top = if (index == 2 && !landscape) 4.dp else 16.dp,
+                                        bottom = 16.dp
+                                    ),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 if (index == 1) {
