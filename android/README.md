@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.31
+# Open Baby Monitor — Android 0.0.32
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.31
+## UI 0.0.32
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -39,6 +39,8 @@ The middle page has revised role descriptions. In landscape the baby monitor and
 Landscape home role gestures use explicit finger direction: up opens the baby monitor, down opens the parent unit. The default pager gesture is disabled on home and child to avoid conflicts; the child title now matches the role label.
 
 Landscape home now uses a single direction recognizer on the entire page, reading finger displacement before nested scrolling. Native vertical pager touch scrolling is disabled on all landscape pages; portrait paging is unchanged. Up from home opens the baby monitor, down opens the parent unit; down from baby returns home. Parent return remains available via upward gesture outside consumed scrolling or the exit button.
+
+The landscape home uses compact spacing and side-by-side supporting text on shorter displays to avoid ordinary content scrolling. Scrolling remains a fallback for unusually small available heights or larger accessibility fonts. Role navigation gestures and other pages are unchanged.
 
 ## Build
 

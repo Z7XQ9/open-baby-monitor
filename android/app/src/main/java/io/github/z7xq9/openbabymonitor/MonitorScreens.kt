@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,36 +65,75 @@ internal fun HomeLandscapeScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)) {
             Text(stringResource(R.string.child), style = MaterialTheme.typography.titleSmall)
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            val availableHeight = maxHeight
+            val fontScale = LocalDensity.current.fontScale
+            val compact = availableHeight < 250.dp
+            // Ordinary landscape screens fit without a scroll container.
+            // Retain a fallback for unusually small windows, large accessibility
+            // fonts, or the space temporarily consumed by an expanded warning.
+            val needsScroll = availableHeight < 162.dp || fontScale > 1.25f
+            val scrollModifier = if (needsScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier
             Column(
-                Modifier.fillMaxWidth().widthIn(max = 760.dp)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 4.dp),
+                Modifier.widthIn(max = 760.dp).fillMaxWidth()
+                    .then(scrollModifier).padding(horizontal = 4.dp, vertical = if (compact) 0.dp else 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 6.dp)
             ) {
-                Text(stringResource(R.string.home_title), style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.welcome),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (compact) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.home_title), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.welcome), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    Text(stringResource(R.string.home_title), style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.welcome), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onChild, modifier = Modifier.weight(1f).heightIn(min = 100.dp),
-                        shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(10.dp)) {
-                        RoleContent(R.drawable.ui_baby, R.string.home_child, R.string.child_subtitle)
+                    Button(onClick = onChild,
+                        modifier = Modifier.weight(1f).heightIn(min = if (compact) 76.dp else 100.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(if (compact) 6.dp else 10.dp)) {
+                        RoleContent(R.drawable.ui_baby, R.string.home_child, R.string.child_subtitle, compact)
                     }
-                    OutlinedButton(onClick = onParent, modifier = Modifier.weight(1f).heightIn(min = 100.dp),
-                        shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(10.dp),
+                    OutlinedButton(onClick = onParent,
+                        modifier = Modifier.weight(1f).heightIn(min = if (compact) 76.dp else 100.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        contentPadding = PaddingValues(if (compact) 6.dp else 10.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
-                        RoleContent(R.drawable.ui_headphones, R.string.parent, R.string.parent_subtitle)
+                        RoleContent(R.drawable.ui_headphones, R.string.parent, R.string.parent_subtitle, compact)
                     }
                 }
-                TextButton(onClick = onServer, contentPadding = PaddingValues(4.dp)) {
-                    Text(stringResource(R.string.settings))
+                if (compact) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center) {
+                        TextButton(onClick = onServer, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                            Text(stringResource(R.string.settings), style = MaterialTheme.typography.labelMedium)
+                        }
+                        Text(stringResource(R.string.swipe_hint_landscape), modifier = Modifier.weight(1f, fill = false),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                    Text(stringResource(R.string.not_ready), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
+                } else {
+                    TextButton(onClick = onServer, contentPadding = PaddingValues(4.dp)) {
+                        Text(stringResource(R.string.settings))
+                    }
+                    Text(stringResource(R.string.swipe_hint_landscape), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    PrototypeNotice()
                 }
-                Text(stringResource(R.string.swipe_hint_landscape), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                PrototypeNotice()
             }
         }
         modeControl()
@@ -110,13 +150,15 @@ internal fun HomeLandscapeScreen(
 }
 
 @Composable
-private fun RoleContent(icon: Int, title: Int, subtitle: Int) {
+private fun RoleContent(icon: Int, title: Int, subtitle: Int, compact: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(30.dp))
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 5.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(if (compact) 22.dp else 30.dp))
+        Text(stringResource(title),
+            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Text(stringResource(subtitle), style = MaterialTheme.typography.bodyMedium,
+        Text(stringResource(subtitle),
+            style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center)
     }
 }
