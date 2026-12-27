@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.29
+# Open Baby Monitor — Android 0.0.30
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.29
+## UI 0.0.30
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -35,6 +35,8 @@ The child unit offers a full-screen preview from the upper-left corner in either
 In fullscreen, warning details and the centered viewer panel grow with their content up to the available display height; scrolling is needed only if the content cannot fit. Opening either panel closes the other. The viewer count and mode action remain outside the scrollable content. Normal preview layouts retain their previous limits.
 
 The middle page has revised role descriptions. In landscape the baby monitor and parent unit appear side by side, with a child navigation title above and parent navigation title below. The monitoring mode button and settings remain available. The child and parent screens are unchanged.
+
+Landscape home role gestures use explicit finger direction: up opens the baby monitor, down opens the parent unit. The default pager gesture is disabled on home and child to avoid conflicts; the child title now matches the role label.
 
 ## Build
 

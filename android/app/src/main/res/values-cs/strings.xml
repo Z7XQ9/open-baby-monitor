@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.29 · prototyp</string>
+    <string name="prototype">Verze 0.0.30 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
-    <string name="child">Dětská jednotka</string>
+    <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
     <string name="settings">Nastavení serveru</string>
     <string name="back">Zpět</string>
@@ -59,7 +59,7 @@
     <string name="close">Zavřít</string>
     <string name="swipe_hint">Tahem doprava otevřeš rodičovskou jednotku, doleva dětskou.</string>
     <string name="header_parent">Rodičovská\njednotka</string>
-    <string name="header_child">Dětská\njednotka</string>
+    <string name="header_child">Dětská\nchůvička</string>
     <string name="start_child">Spustit režim dětské jednotky</string>
     <string name="baby_demo_active">Ukázka aktivní · bez kamery, mikrofonu a přenosu</string>
     <string name="baby_demo_inactive">Pouze ukázka · bez kamery, mikrofonu a přenosu</string>
@@ -168,5 +168,5 @@
     <string name="fullscreen_exit">Ukončit náhled na celou obrazovku</string>
     <string name="fullscreen_viewers">Připojené jednotky: %1$d</string>
     <string name="home_child">Dětská chůvička</string>
-    <string name="swipe_hint_landscape">Tahem nahoru otevřeš dětskou jednotku, dolů rodičovskou.</string>
+    <string name="swipe_hint_landscape">Tahem nahoru otevřeš dětskou chůvičku, dolů rodičovskou jednotku.</string>
 </resources>

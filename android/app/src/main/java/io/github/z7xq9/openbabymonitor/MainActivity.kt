@@ -437,8 +437,9 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                         state = pager,
                         modifier = Modifier.fillMaxSize(),
                         reverseLayout = false,
-                        // The final page handles its own one-way downward gesture.
-                        userScrollEnabled = pager.settledPage != 2
+                        // Home and child use explicit directional gestures.
+                        // Do not let the default pager compete with those gestures.
+                        userScrollEnabled = pager.settledPage == 0
                     ) { index ->
                         pageContent(index)
                     }

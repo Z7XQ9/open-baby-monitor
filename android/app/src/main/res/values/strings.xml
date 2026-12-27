@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.29 · prototype</string>
+    <string name="prototype">Version 0.0.30 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
-    <string name="child">Baby unit</string>
+    <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
     <string name="settings">Server settings</string>
     <string name="back">Back</string>
@@ -59,7 +59,7 @@
     <string name="close">Close</string>
     <string name="swipe_hint">Swipe right for the parent unit, left for the baby unit.</string>
     <string name="header_parent">Parent\nunit</string>
-    <string name="header_child">Baby\nunit</string>
+    <string name="header_child">Baby\nmonitor</string>
     <string name="start_child">Start baby unit</string>
     <string name="baby_demo_active">Demo active · no camera, microphone or transmission</string>
     <string name="baby_demo_inactive">UI demo only · no camera, microphone or transmission</string>
@@ -168,5 +168,5 @@
     <string name="fullscreen_exit">Exit full-screen preview</string>
     <string name="fullscreen_viewers">Connected units: %1$d</string>
     <string name="home_child">Baby monitor</string>
-    <string name="swipe_hint_landscape">Swipe up for the baby unit, down for the parent unit.</string>
+    <string name="swipe_hint_landscape">Swipe up for the baby monitor, down for the parent unit.</string>
 </resources>

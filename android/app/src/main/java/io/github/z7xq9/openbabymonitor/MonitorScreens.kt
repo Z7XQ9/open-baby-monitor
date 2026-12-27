@@ -1,14 +1,17 @@
 package io.github.z7xq9.openbabymonitor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
@@ -53,8 +56,28 @@ internal fun HomeLandscapeScreen(
     onSettings: () -> Unit,
     modeControl: @Composable () -> Unit
 ) {
+    val childAction = rememberUpdatedState(onChild)
+    val parentAction = rememberUpdatedState(onParent)
+    // The sign is the physical finger motion, not the pager index or scroll delta.
+    // Use this both on the outer page and on the role cards so the inner
+    // help-content scroller cannot redirect a role-selection swipe.
+    val roleSwipe = Modifier.pointerInput(Unit) {
+        var dragY = 0f
+        detectVerticalDragGestures(
+            onDragStart = { dragY = 0f },
+            onDragCancel = { dragY = 0f },
+            onDragEnd = {
+                when {
+                    dragY <= -36.dp.toPx() -> childAction.value()
+                    dragY >= 36.dp.toPx() -> parentAction.value()
+                }
+                dragY = 0f
+            },
+            onVerticalDrag = { _, amount -> dragY += amount }
+        )
+    }
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        Modifier.fillMaxSize().then(roleSwipe).padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // The finger moves up toward the child role and down toward the parent.
@@ -74,7 +97,7 @@ internal fun HomeLandscapeScreen(
                 Text(stringResource(R.string.welcome),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Row(Modifier.fillMaxWidth().then(roleSwipe), horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = onChild, modifier = Modifier.weight(1f).heightIn(min = 100.dp),
                         shape = RoundedCornerShape(18.dp), contentPadding = PaddingValues(10.dp)) {
