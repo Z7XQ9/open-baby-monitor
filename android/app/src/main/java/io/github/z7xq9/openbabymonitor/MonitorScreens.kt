@@ -136,21 +136,29 @@ internal fun CameraPreview(
     audioOverlay: Boolean,
     audioSpectrum: List<Float>?,
     cameraStatus: Int?,
-    torchPreview: Boolean
+    torchPreview: Boolean,
+    toolbarInset: Boolean = false
 ) {
     Surface(modifier,
         color = Color(0xFF142820), shape = RoundedCornerShape(16.dp)) {
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(bottom = if (audioOverlay) 58.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compact = toolbarInset && maxHeight < 220.dp
+            Column(Modifier.fillMaxSize().padding(
+                top = if (toolbarInset) 48.dp else 0.dp,
+                bottom = if (audioOverlay) 58.dp else 0.dp
+            ), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                Icon(painterResource(R.drawable.ui_camera_off), null, Modifier.size(40.dp), tint = Color(0xFFA8C6B8))
-                Spacer(Modifier.height(8.dp))
+                if (!compact || maxHeight >= 170.dp) {
+                    Icon(painterResource(R.drawable.ui_camera_off), null,
+                        Modifier.size(if (compact) 24.dp else 40.dp), tint = Color(0xFFA8C6B8))
+                    Spacer(Modifier.height(if (compact) 2.dp else 8.dp))
+                }
                 Text(stringResource(R.string.camera_inactive), color = Color(0xFFC4D8CF))
-                if (cameraStatus != null) {
-                    Spacer(Modifier.height(6.dp))
+                if (cameraStatus != null && (!compact || maxHeight >= 200.dp)) {
+                    Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
                     Text(stringResource(cameraStatus), style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFC4D8CF))
-                    Text(stringResource(if (torchPreview) R.string.torch_preview_on else R.string.camera_demo_label),
+                    if (!compact) Text(stringResource(if (torchPreview) R.string.torch_preview_on else R.string.camera_demo_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFC4D8CF), textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp))

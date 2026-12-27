@@ -267,7 +267,8 @@ private fun MonitorApp(prefs: SharedPreferences, onLanguageChanged: () -> Unit) 
                                     audioOverlay = true,
                                     audioSpectrum = spectrum,
                                     cameraStatus = cameraStatus,
-                                    torchPreview = torchDemo
+                                    torchPreview = torchDemo,
+                                    toolbarInset = true
                                 )
                             },
                             viewers = { viewerList(true) },
