@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.34
+# Open Baby Monitor — Android 0.0.35
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.34
+## UI 0.0.35
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -41,6 +41,8 @@ Landscape home role gestures use explicit finger direction: up opens the baby mo
 Landscape home now uses a single direction recognizer on the entire page, reading finger displacement before nested scrolling. Native vertical pager touch scrolling is disabled on all landscape pages; portrait paging is unchanged. Up from home opens the baby monitor, down opens the parent unit; down from baby returns home. Parent return remains available via upward gesture outside consumed scrolling or the exit button.
 
 The parent unit has its own full-screen view, remote baby-monitor battery percentage, satellite and four signal bars, and a connection-details dialog. No local phone readings are substituted for remote data. The default is unknown; explicitly labeled Wi-Fi and mobile-data UI examples can be selected in the dialog and are not persisted. Live telemetry and media are not implemented. Child and home layouts and gestures remain unchanged.
+
+The parent signal has a descriptive label and is left-aligned with the preview. In portrait, the preview fills remaining vertical space instead of enforcing a 4:3 frame, while the status, prototype notice, and exit controls remain visible. Landscape preview sizing is unchanged.
 
 ## Build
 

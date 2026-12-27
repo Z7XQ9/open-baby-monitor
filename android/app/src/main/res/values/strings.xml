@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.34 · prototype</string>
+    <string name="prototype">Version 0.0.35 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -187,4 +187,5 @@
     <string name="remote_sample_off">No data (default)</string>
     <string name="remote_sample_wifi">Demo: Wi-Fi · strong signal</string>
     <string name="remote_sample_mobile">Demo: mobile data · weaker signal</string>
+    <string name="remote_signal_title">Baby monitor signal</string>
 </resources>

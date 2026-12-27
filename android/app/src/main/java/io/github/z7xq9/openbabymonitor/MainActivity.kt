@@ -406,7 +406,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                             if (landscape) RoleHeader(position = index.toFloat(), onSelect = { navigateTo(it) })
                             Column(
                                 Modifier.weight(1f).fillMaxWidth()
-                                    .verticalScroll(rememberScrollState())
+                                    .then(if (index == 0 && !landscape) Modifier
+                                        else Modifier.verticalScroll(rememberScrollState()))
                                     .padding(
                                         start = 20.dp, end = 20.dp,
                                         top = if (index == 2 && !landscape) 4.dp else 16.dp,
@@ -418,6 +419,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                                     ParentMonitorScreen(
                                         server = server,
                                         sample = remoteSample,
+                                        expandPreview = !landscape,
                                         onDetails = { parentDetails = true },
                                         onFullScreen = { openFullScreen(parent = true) }
                                     )

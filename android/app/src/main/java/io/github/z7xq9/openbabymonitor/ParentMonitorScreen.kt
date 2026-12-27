@@ -35,24 +35,33 @@ private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, mod
         else -> MaterialTheme.colorScheme.primary
     }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
                 onClick = onDetails,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
             ) {
-                Icon(painterResource(if (level == null || level == 0) R.drawable.ui_signal_off else R.drawable.ui_signal_on),
-                    stringResource(R.string.remote_connection_title), Modifier.size(26.dp),
-                    tint = signalColor)
-                Spacer(Modifier.width(6.dp))
-                Column(Modifier.weight(1f, fill = false)) {
-                    SignalBars(level, signalColor, neutral)
-                    Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
+                // Fill the button's allocated width so its content starts at
+                // the left edge, rather than centering a small content group.
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+                    Text(stringResource(R.string.remote_signal_title),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(if (level == null || level == 0) R.drawable.ui_signal_off else R.drawable.ui_signal_on),
+                            stringResource(R.string.remote_connection_title), Modifier.size(26.dp),
+                            tint = signalColor)
+                        Spacer(Modifier.width(6.dp))
+                        Column {
+                            SignalBars(level, signalColor, neutral)
+                            Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Column(Modifier.weight(1f).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.remote_battery_title),
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
                 val battery = sample.battery
@@ -92,11 +101,12 @@ private fun SignalBars(level: Int?, active: Color, inactive: Color) {
 }
 
 @Composable
-internal fun ParentMonitorScreen(server: String, sample: RemoteMonitorSample,
-    onDetails: () -> Unit, onFullScreen: () -> Unit) {
+internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonitorSample,
+    expandPreview: Boolean, onDetails: () -> Unit, onFullScreen: () -> Unit) {
     RemoteStatus(sample, onDetails)
     CameraPreview(
-        modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+        modifier = if (expandPreview) Modifier.fillMaxWidth().weight(1f)
+            else Modifier.fillMaxWidth().aspectRatio(4f / 3f),
         audioOverlay = true, audioSpectrum = null, cameraStatus = null,
         torchPreview = false, onFullScreen = onFullScreen
     )
