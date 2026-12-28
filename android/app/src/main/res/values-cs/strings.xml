@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.35 · prototyp</string>
+    <string name="prototype">Verze 0.0.36 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -188,4 +188,10 @@
     <string name="remote_sample_wifi">Ukázka: Wi-Fi · silný signál</string>
     <string name="remote_sample_mobile">Ukázka: mobilní data · slabší signál</string>
     <string name="remote_signal_title">Signál chůvičky</string>
+    <string name="remote_torch_front_title">Je nastavena přední kamera</string>
+    <string name="remote_torch_front_detail">Dětská chůvička používá přední kameru. Zadní baterka může svítit jiným směrem, než kam míří kamera. Opravdu chceš zapnout baterku? Jde o grafickou ukázku, skutečné světlo se nezapne.</string>
+    <string name="remote_torch_warning_setting">Upozornit při zapnutí baterky chůvičky s přední kamerou</string>
+    <string name="remote_camera_detail">Kamera: %1$s</string>
+    <string name="remote_front_sample">Přední kamera (ukázka)</string>
+    <string name="remote_torch_no_data">Baterka chůvičky nedostupná – otevřít detail připojení</string>
 </resources>

@@ -1,6 +1,8 @@
 package io.github.z7xq9.openbabymonitor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,29 +39,20 @@ private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, mod
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(
-                onClick = onDetails,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+            // No rounded button clipping: keep the full text aligned to the
+            // preview edge, while the entire signal area remains clickable.
+            Column(
+                Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onDetails)
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.Start
             ) {
-                // Fill the button's allocated width so its content starts at
-                // the left edge, rather than centering a small content group.
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-                    Text(stringResource(R.string.remote_signal_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(if (level == null || level == 0) R.drawable.ui_signal_off else R.drawable.ui_signal_on),
-                            stringResource(R.string.remote_connection_title), Modifier.size(26.dp),
-                            tint = signalColor)
-                        Spacer(Modifier.width(6.dp))
-                        Column {
-                            SignalBars(level, signalColor, neutral)
-                            Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
+                Text(stringResource(R.string.remote_signal_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface)
+                SignalBars(level, signalColor, neutral)
+                Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface)
             }
             Column(Modifier.weight(1f).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.remote_battery_title),
@@ -102,13 +95,14 @@ private fun SignalBars(level: Int?, active: Color, inactive: Color) {
 
 @Composable
 internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonitorSample,
-    expandPreview: Boolean, onDetails: () -> Unit, onFullScreen: () -> Unit) {
+    expandPreview: Boolean, torchControl: @Composable () -> Unit,
+    onDetails: () -> Unit, onFullScreen: () -> Unit) {
     RemoteStatus(sample, onDetails)
     CameraPreview(
         modifier = if (expandPreview) Modifier.fillMaxWidth().weight(1f)
             else Modifier.fillMaxWidth().aspectRatio(4f / 3f),
         audioOverlay = true, audioSpectrum = null, cameraStatus = null,
-        torchPreview = false, onFullScreen = onFullScreen
+        torchPreview = false, topCameraControls = torchControl, onFullScreen = onFullScreen
     )
     Text(server.ifBlank { stringResource(R.string.no_server) },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -119,7 +113,8 @@ internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonit
 }
 
 @Composable
-internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, onDetails: () -> Unit,
+internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @Composable () -> Unit,
+    onDetails: () -> Unit,
     onExit: () -> Unit, onSettings: () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFF85D8B9), onPrimary = Color(0xFF103C31),
@@ -137,6 +132,9 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, onDetails: () -
                         shape = RoundedCornerShape(16.dp), color = Color.Black.copy(alpha = 0.48f),
                         contentColor = Color(0xFFE0EEE7)) {
                         RemoteStatus(sample, onDetails, Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                    }
+                    Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
+                        torchControl()
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -157,8 +155,8 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, onDetails: () -
 }
 
 @Composable
-internal fun RemoteMonitorDetails(sample: RemoteMonitorSample,
-    onSample: (RemoteMonitorSample) -> Unit, onDismiss: () -> Unit) {
+internal fun RemoteMonitorDetails(sample: RemoteMonitorSample, front: Boolean,
+    onSample: (RemoteMonitorSample) -> Unit, onFront: (Boolean) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.remote_connection_title)) },
@@ -176,6 +174,9 @@ internal fun RemoteMonitorDetails(sample: RemoteMonitorSample,
                     else stringResource(R.string.remote_percent, sample.battery)))
                 Text(stringResource(R.string.remote_connection_state))
                 Text(stringResource(R.string.remote_last_update))
+                Text(stringResource(R.string.remote_camera_detail,
+                    stringResource(if (sample == RemoteMonitorSample.NONE) R.string.remote_no_data
+                        else if (front) R.string.camera_front else R.string.camera_rear)))
                 HorizontalDivider()
                 Text(stringResource(R.string.remote_sample_title), style = MaterialTheme.typography.titleSmall)
                 for (choice in RemoteMonitorSample.entries) {
@@ -190,8 +191,35 @@ internal fun RemoteMonitorDetails(sample: RemoteMonitorSample,
                         }
                     }
                 }
+                if (sample != RemoteMonitorSample.NONE) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.remote_front_sample), Modifier.weight(1f))
+                        Switch(checked = front, onCheckedChange = onFront)
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } }
     )
+}
+
+/** A remote command preview only. Never accesses the parent's local hardware. */
+@Composable
+internal fun RemoteTorchButton(hasSample: Boolean, torch: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(
+            painterResource(if (torch && hasSample) R.drawable.ui_flashlight else R.drawable.ui_flashlight_off),
+            contentDescription = stringResource(when {
+                !hasSample -> R.string.remote_torch_no_data
+                torch -> R.string.torch_on
+                else -> R.string.torch_off
+            }),
+            modifier = Modifier.size(26.dp),
+            tint = when {
+                !hasSample -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                torch -> Color(0xFFFFD66B)
+                else -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+    }
 }

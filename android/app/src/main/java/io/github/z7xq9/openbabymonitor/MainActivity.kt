@@ -83,6 +83,29 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
     var parentDetails by remember { mutableStateOf(false) }
     // Explicit, nonpersistent preview values only, never local phone telemetry.
     var remoteSample by remember { mutableStateOf(RemoteMonitorSample.NONE) }
+    var remoteFront by remember { mutableStateOf(false) }
+    var remoteTorch by remember { mutableStateOf(false) }
+    var remoteTorchConfirm by remember { mutableStateOf(false) }
+    var remoteTorchDontAsk by remember { mutableStateOf(false) }
+    var skipRemoteTorchWarning by remember { mutableStateOf(prefs.getBoolean("skip_remote_torch_warning", false)) }
+    fun toggleRemoteTorch() {
+        when {
+            remoteSample == RemoteMonitorSample.NONE -> parentDetails = true
+            remoteTorch -> remoteTorch = false
+            remoteFront && !skipRemoteTorchWarning -> {
+                remoteTorchDontAsk = false
+                remoteTorchConfirm = true
+            }
+            else -> remoteTorch = true
+        }
+    }
+    val remoteTorchControl: @Composable () -> Unit = {
+        RemoteTorchButton(
+            hasSample = remoteSample != RemoteMonitorSample.NONE,
+            torch = remoteTorch,
+            onClick = { toggleRemoteTorch() }
+        )
+    }
     fun openFullScreen(parent: Boolean = false) {
         fullScreenViewers = false
         parentFullScreen = parent
@@ -325,8 +348,51 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
     if (parentDetails) {
         RemoteMonitorDetails(
             sample = remoteSample,
-            onSample = { remoteSample = it },
+            front = remoteFront,
+            onSample = {
+                if (remoteSample != it) {
+                    remoteTorch = false
+                    remoteFront = false
+                    remoteTorchConfirm = false
+                }
+                remoteSample = it
+            },
+            onFront = {
+                remoteFront = it
+                remoteTorch = false
+                remoteTorchConfirm = false
+            },
             onDismiss = { parentDetails = false }
+        )
+    }
+
+    if (remoteTorchConfirm) {
+        BabyStopConfirmation(
+            title = R.string.remote_torch_front_title,
+            detail = R.string.remote_torch_front_detail,
+            extraContent = {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = remoteTorchDontAsk, onCheckedChange = { remoteTorchDontAsk = it })
+                    TextButton(onClick = { remoteTorchDontAsk = !remoteTorchDontAsk }) {
+                        Text(stringResource(R.string.camera_dont_ask))
+                    }
+                }
+            },
+            onConfirm = {
+                remoteTorchConfirm = false
+                if (remoteSample != RemoteMonitorSample.NONE) {
+                    if (remoteTorchDontAsk) {
+                        skipRemoteTorchWarning = true
+                        prefs.edit().putBoolean("skip_remote_torch_warning", true).apply()
+                    }
+                    remoteTorch = true
+                }
+                remoteTorchDontAsk = false
+            },
+            onDismiss = {
+                remoteTorchConfirm = false
+                remoteTorchDontAsk = false
+            }
         )
     }
 
@@ -343,6 +409,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
             if (page == "home" && fullScreen && parentFullScreen) {
                 ParentFullScreenCamera(
                     sample = remoteSample,
+                    torchControl = remoteTorchControl,
                     onDetails = { parentDetails = true },
                     onExit = { closeFullScreen() },
                     onSettings = { page = "global" }
@@ -420,6 +487,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                                         server = server,
                                         sample = remoteSample,
                                         expandPreview = !landscape,
+                                        torchControl = remoteTorchControl,
                                         onDetails = { parentDetails = true },
                                         onFullScreen = { openFullScreen(parent = true) }
                                     )
@@ -526,6 +594,13 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                                 Switch(checked = !skipMeteredWarning, onCheckedChange = { enabled ->
                                     skipMeteredWarning = !enabled
                                     prefs.edit().putBoolean("skip_metered_warning", !enabled).apply()
+                                })
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(stringResource(R.string.remote_torch_warning_setting), Modifier.weight(1f))
+                                Switch(checked = !skipRemoteTorchWarning, onCheckedChange = { enabled ->
+                                    skipRemoteTorchWarning = !enabled
+                                    prefs.edit().putBoolean("skip_remote_torch_warning", !enabled).apply()
                                 })
                             }
                             ParentUnitsManagement(

@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.35
+# Open Baby Monitor — Android 0.0.36
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.35
+## UI 0.0.36
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -43,6 +43,8 @@ Landscape home now uses a single direction recognizer on the entire page, readin
 The parent unit has its own full-screen view, remote baby-monitor battery percentage, satellite and four signal bars, and a connection-details dialog. No local phone readings are substituted for remote data. The default is unknown; explicitly labeled Wi-Fi and mobile-data UI examples can be selected in the dialog and are not persisted. Live telemetry and media are not implemented. Child and home layouts and gestures remain unchanged.
 
 The parent signal has a descriptive label and is left-aligned with the preview. In portrait, the preview fills remaining vertical space instead of enforcing a 4:3 frame, while the status, prototype notice, and exit controls remain visible. Landscape preview sizing is unchanged.
+
+The parent signal uses bars without the satellite and a rectangular clickable area to prevent clipped text. Both parent preview modes offer a remote flashlight UI example. Choose a sample connection and front camera in connection details to test the confirmation, including the optional persistent skip preference. No actual flashlight command is sent; without sample data the button opens the details. Real remote capability checks and control remain unimplemented.
 
 ## Build
 

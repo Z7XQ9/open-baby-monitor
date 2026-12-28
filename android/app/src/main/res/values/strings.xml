@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.35 · prototype</string>
+    <string name="prototype">Version 0.0.36 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -188,4 +188,10 @@
     <string name="remote_sample_wifi">Demo: Wi-Fi · strong signal</string>
     <string name="remote_sample_mobile">Demo: mobile data · weaker signal</string>
     <string name="remote_signal_title">Baby monitor signal</string>
+    <string name="remote_torch_front_title">Front camera is selected</string>
+    <string name="remote_torch_front_detail">The baby monitor is using the front camera. The rear light may shine in a different direction than the camera is facing. Turn on the flashlight anyway? This is a UI example; no real light will turn on.</string>
+    <string name="remote_torch_warning_setting">Warn before turning on the remote flashlight with the front camera</string>
+    <string name="remote_camera_detail">Camera: %1$s</string>
+    <string name="remote_front_sample">Front camera (demo)</string>
+    <string name="remote_torch_no_data">Remote flashlight unavailable — open connection details</string>
 </resources>
