@@ -20,14 +20,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 // UI-only examples. No remote session or telemetry has been implemented yet.
-internal enum class RemoteMonitorSample(val type: Int, val level: Int?, val battery: Int?) {
-    NONE(R.string.remote_no_data, null, null),
-    WIFI(R.string.remote_wifi, 4, 82),
-    MOBILE(R.string.remote_mobile, 2, 27)
+internal enum class RemoteMonitorSample(val type: Int, val level: Int?, val battery: Int?, val pluggedIn: Boolean?) {
+    NONE(R.string.remote_no_data, null, null, null),
+    WIFI(R.string.remote_wifi, 4, 82, true),
+    MOBILE(R.string.remote_mobile, 2, 27, false)
+}
+
+// HTTPS health check only; a reachable server is not an active media session.
+internal enum class ParentServerStatus(val label: Int) {
+    NOT_CONFIGURED(R.string.parent_server_not_configured),
+    CHECKING(R.string.parent_server_checking),
+    REACHABLE(R.string.parent_server_reachable),
+    UNREACHABLE(R.string.parent_server_unreachable)
 }
 
 @Composable
-private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, modifier: Modifier = Modifier) {
+private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit,
+    serverStatus: ParentServerStatus, onServer: () -> Unit, modifier: Modifier = Modifier) {
     val neutral = MaterialTheme.colorScheme.onSurfaceVariant
     val level = sample.level
     val signalColor = when (level) {
@@ -42,7 +51,7 @@ private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, mod
             // No rounded button clipping: keep the full text aligned to the
             // preview edge, while the entire signal area remains clickable.
             Column(
-                Modifier.weight(1f).heightIn(min = 48.dp)
+                Modifier.weight(1.15f).heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClick = onDetails)
                     .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.Start
@@ -54,7 +63,22 @@ private fun RemoteStatus(sample: RemoteMonitorSample, onDetails: () -> Unit, mod
                 Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface)
             }
-            Column(Modifier.weight(1f).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
+            Column(
+                Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onServer).padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(stringResource(R.string.parent_server_title),
+                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                Text(stringResource(serverStatus.label),
+                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                    color = when (serverStatus) {
+                        ParentServerStatus.REACHABLE -> MaterialTheme.colorScheme.primary
+                        ParentServerStatus.UNREACHABLE -> MaterialTheme.colorScheme.error
+                        else -> neutral
+                    })
+            }
+            Column(Modifier.weight(1.15f).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.remote_battery_title),
                     style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.End)
                 val battery = sample.battery
@@ -96,8 +120,9 @@ private fun SignalBars(level: Int?, active: Color, inactive: Color) {
 @Composable
 internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonitorSample,
     expandPreview: Boolean, torchControl: @Composable () -> Unit,
+    serverStatus: ParentServerStatus, onServer: () -> Unit,
     onDetails: () -> Unit, onFullScreen: () -> Unit) {
-    RemoteStatus(sample, onDetails)
+    RemoteStatus(sample, onDetails, serverStatus, onServer)
     CameraPreview(
         modifier = if (expandPreview) Modifier.fillMaxWidth().weight(1f)
             else Modifier.fillMaxWidth().aspectRatio(4f / 3f),
@@ -114,6 +139,7 @@ internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonit
 
 @Composable
 internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @Composable () -> Unit,
+    serverStatus: ParentServerStatus, onServer: () -> Unit,
     onDetails: () -> Unit,
     onExit: () -> Unit, onSettings: () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(
@@ -131,7 +157,8 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @
                     Surface(modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp), color = Color.Black.copy(alpha = 0.48f),
                         contentColor = Color(0xFFE0EEE7)) {
-                        RemoteStatus(sample, onDetails, Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                        RemoteStatus(sample, onDetails, serverStatus, onServer,
+                            Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                     }
                     Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
                         torchControl()
@@ -172,6 +199,11 @@ internal fun RemoteMonitorDetails(sample: RemoteMonitorSample, front: Boolean,
                 Text(stringResource(R.string.remote_battery_detail,
                     if (sample.battery == null) stringResource(R.string.remote_percent_unknown)
                     else stringResource(R.string.remote_percent, sample.battery)))
+                Text(stringResource(R.string.remote_charging_detail, stringResource(when (sample.pluggedIn) {
+                    true -> R.string.remote_charging_plugged
+                    false -> R.string.remote_charging_unplugged
+                    null -> R.string.remote_no_data
+                })))
                 Text(stringResource(R.string.remote_connection_state))
                 Text(stringResource(R.string.remote_last_update))
                 Text(stringResource(R.string.remote_camera_detail,

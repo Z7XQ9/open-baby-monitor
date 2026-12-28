@@ -32,6 +32,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -188,6 +189,25 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
     var pendingFingerprint by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<HealthResult?>(null) }
+
+    // Only the configured HTTPS server is checked; this is not a paired
+    // session or proof that the remote baby monitor is connected.
+    val parentVisible = page == "home" &&
+        (if (fullScreen) parentFullScreen else pager.settledPage == 0)
+    var parentServerStatus by remember(server, root, network, parentVisible) {
+        mutableStateOf(if (validServer(server)) ParentServerStatus.CHECKING else ParentServerStatus.NOT_CONFIGURED)
+    }
+    LaunchedEffect(server, root, network, parentVisible) {
+        if (parentVisible && validServer(server)) {
+            val address = server
+            val ca = root
+            while (true) {
+                val health = withContext(Dispatchers.IO) { testHealth(address, ca) }
+                parentServerStatus = if (health.success) ParentServerStatus.REACHABLE else ParentServerStatus.UNREACHABLE
+                delay(30_000L)
+            }
+        }
+    }
 
     fun storeRoot(value: String?) {
         root = value
@@ -409,6 +429,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
             if (page == "home" && fullScreen && parentFullScreen) {
                 ParentFullScreenCamera(
                     sample = remoteSample,
+                    serverStatus = parentServerStatus,
+                    onServer = { openServerSettings("home") },
                     torchControl = remoteTorchControl,
                     onDetails = { parentDetails = true },
                     onExit = { closeFullScreen() },
@@ -487,6 +509,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                                         server = server,
                                         sample = remoteSample,
                                         expandPreview = !landscape,
+                                        serverStatus = parentServerStatus,
+                                        onServer = { openServerSettings("home") },
                                         torchControl = remoteTorchControl,
                                         onDetails = { parentDetails = true },
                                         onFullScreen = { openFullScreen(parent = true) }

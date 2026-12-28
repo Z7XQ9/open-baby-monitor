@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.36 · prototype</string>
+    <string name="prototype">Version 0.0.37 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -194,4 +194,12 @@
     <string name="remote_camera_detail">Camera: %1$s</string>
     <string name="remote_front_sample">Front camera (demo)</string>
     <string name="remote_torch_no_data">Remote flashlight unavailable — open connection details</string>
+    <string name="parent_server_title">Server:</string>
+    <string name="parent_server_not_configured">Not set</string>
+    <string name="parent_server_checking">Checking…</string>
+    <string name="parent_server_reachable">Reachable</string>
+    <string name="parent_server_unreachable">Unavailable</string>
+    <string name="remote_charging_detail">Power supply: %1$s</string>
+    <string name="remote_charging_plugged">Plugged in</string>
+    <string name="remote_charging_unplugged">Not plugged in</string>
 </resources>
