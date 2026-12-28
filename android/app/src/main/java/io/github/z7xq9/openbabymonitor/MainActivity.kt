@@ -467,7 +467,6 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                 val pageContent: @Composable (Int) -> Unit = { index ->
                     if (landscape && index == 0) {
                         ParentLandscapeScreen(
-                            server = server,
                             sample = remoteSample,
                             serverStatus = parentServerStatus,
                             onServer = { openServerSettings("home") },

@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.38
+# Open Baby Monitor – Android 0.0.39
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.38
+## Rozhraní 0.0.39
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -49,6 +49,8 @@ Signál rodičovské jednotky zobrazuje pouze čárky bez satelitu, s klikací p
 Rodičovská jednotka zobrazuje dostupnost nastaveného serveru ověřenou HTTPS testem (nikoliv živé spojení); při zobrazení rodičovské stránky se kontrola opakuje 30 sekund po dokončení předchozího testu. Kliknutí na Server otevře stávající HTTPS nastavení pro změnu adresy. Stav napájení chůvičky je výchozím stavem neznámý, v označených ukázkách simulovaný. Vyhledávání serverů v síti ani živá telemetrie zatím nejsou implementovány.
 
 Rodičovská jednotka na šířku má široký náhled s pružnou výškou přes dostupnou šířku displeje. Ukončení sledování, spektrum a spodní ovládání jsou uvnitř obrazu; ukončení vrátí na prostřední stránku. Tlačítko je i v celoobrazovkovém režimu na šířku. Rozložení na výšku, dětská a hlavní stránka se nemění. Živé video ani hlídání zatím nejsou implementovány.
+
+Rodičovská jednotka na šířku má svislé ovládání vlevo; signál, server, baterie, baterka, ukončení a zvukové spektrum jsou uvnitř náhledu. Mimo náhled zůstává pouze kompaktní nadpis běžné stránky. Duplicitní adresa serveru pod obrazem se na šířku nezobrazuje; nastavení je stále dostupné přes ukazatel serveru. Upozornění prototypu je uvnitř obrazu. Celoobrazovkový režim na šířku používá stejné rozložení; režim na výšku ani ostatní stránky se nemění.
 
 ## Sestavení aplikace
 
