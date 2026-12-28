@@ -137,11 +137,95 @@ internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonit
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
 }
 
+/** Wide parent layout: keep the full safe-area width for the image. */
+@Composable
+internal fun ParentLandscapeScreen(
+    server: String,
+    sample: RemoteMonitorSample,
+    serverStatus: ParentServerStatus,
+    onServer: () -> Unit,
+    torchControl: @Composable () -> Unit,
+    onDetails: () -> Unit,
+    onFullScreen: () -> Unit,
+    onStop: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
+            Text(stringResource(R.string.parent), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.align(Alignment.Center))
+            TextButton(onClick = onStop, modifier = Modifier.align(Alignment.CenterEnd),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                Text(stringResource(R.string.home_title), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        RemoteStatus(sample, onDetails, serverStatus, onServer,
+            Modifier.padding(horizontal = 8.dp))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CameraPreview(
+                modifier = Modifier.fillMaxSize(),
+                audioOverlay = false, audioSpectrum = null, cameraStatus = null,
+                torchPreview = false, topCameraControls = torchControl,
+                onFullScreen = onFullScreen, bottomOverlayInset = 68.dp
+            )
+            MaterialTheme(colorScheme = darkColorScheme(
+                primary = Color(0xFF85D8B9), onPrimary = Color(0xFF103C31),
+                surface = Color(0xFF151719), onSurface = Color(0xFFE0EEE7),
+                surfaceVariant = Color(0xFF252E2B), onSurfaceVariant = Color(0xFFC4D8CF)
+            )) {
+                ParentLandscapeBottomControls(
+                    onStop = onStop, onSettings = onSettings,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp)
+                )
+            }
+        }
+        Text(server.ifBlank { stringResource(R.string.no_server) },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.not_ready), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun ParentLandscapeBottomControls(
+    onStop: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = onStop,
+            modifier = Modifier.weight(0.9f).heightIn(min = 48.dp),
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFB3261E).copy(alpha = 0.80f),
+                contentColor = Color.White
+            )
+        ) {
+            Text(stringResource(R.string.exit_parent), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium)
+        }
+        Box(Modifier.weight(1.2f)) { FullScreenSpectrum(null) }
+        Surface(modifier = Modifier.widthIn(max = 248.dp).weight(1.6f),
+            shape = RoundedCornerShape(16.dp), color = Color.Black.copy(alpha = 0.48f)) {
+            MonitorDock(position = 0f, onSettings = onSettings, compact = true)
+        }
+    }
+}
+
 @Composable
 internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @Composable () -> Unit,
     serverStatus: ParentServerStatus, onServer: () -> Unit,
     onDetails: () -> Unit,
-    onExit: () -> Unit, onSettings: () -> Unit) {
+    onExit: () -> Unit, onStop: () -> Unit, landscape: Boolean, onSettings: () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFF85D8B9), onPrimary = Color(0xFF103C31),
         surface = Color(0xFF151719), onSurface = Color(0xFFE0EEE7),
@@ -165,9 +249,15 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                FullScreenSpectrum(null)
-                Spacer(Modifier.height(6.dp))
-                Surface(shape = RoundedCornerShape(16.dp),
+                if (landscape) {
+                    Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFE0EEE7), textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
+                    ParentLandscapeBottomControls(onStop, onSettings)
+                } else {
+                    FullScreenSpectrum(null)
+                    Spacer(Modifier.height(6.dp))
+                    Surface(shape = RoundedCornerShape(16.dp),
                     color = Color.Black.copy(alpha = 0.48f)) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                         Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
@@ -175,6 +265,7 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @
                             modifier = Modifier.fillMaxWidth())
                         MonitorDock(position = 0f, onSettings = onSettings, compact = true)
                     }
+                }
                 }
             }
         }

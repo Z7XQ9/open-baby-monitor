@@ -434,6 +434,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                     torchControl = remoteTorchControl,
                     onDetails = { parentDetails = true },
                     onExit = { closeFullScreen() },
+                    onStop = { closeFullScreen(); navigateTo(1) },
+                    landscape = landscape,
                     onSettings = { page = "global" }
                 )
             } else if (page == "home" && fullScreen) {
@@ -463,7 +465,19 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                 // The landscape pager moves vertically; index 1 is reached
                 // from the child page (index 2) by dragging down.
                 val pageContent: @Composable (Int) -> Unit = { index ->
-                    if (landscape && index == 1) {
+                    if (landscape && index == 0) {
+                        ParentLandscapeScreen(
+                            server = server,
+                            sample = remoteSample,
+                            serverStatus = parentServerStatus,
+                            onServer = { openServerSettings("home") },
+                            torchControl = remoteTorchControl,
+                            onDetails = { parentDetails = true },
+                            onFullScreen = { openFullScreen(parent = true) },
+                            onStop = { navigateTo(1) },
+                            onSettings = { page = "global" }
+                        )
+                    } else if (landscape && index == 1) {
                         HomeLandscapeScreen(
                             onChild = { navigateTo(2) },
                             onParent = { navigateTo(0) },

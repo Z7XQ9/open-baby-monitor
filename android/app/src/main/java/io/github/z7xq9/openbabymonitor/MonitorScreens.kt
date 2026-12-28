@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 
 @Composable
 internal fun HomeScreen(onChild: () -> Unit, onParent: () -> Unit, onServer: () -> Unit) {
@@ -211,7 +212,8 @@ internal fun CameraPreview(
     toolbarInset: Boolean = false,
     topCameraControls: (@Composable () -> Unit)? = null,
     onFullScreen: (() -> Unit)? = null,
-    edgeToEdge: Boolean = false
+    edgeToEdge: Boolean = false,
+    bottomOverlayInset: Dp = 0.dp
 ) {
     Surface(modifier,
         color = Color(0xFF142820), shape = RoundedCornerShape(if (edgeToEdge) 0.dp else 16.dp)) {
@@ -223,7 +225,7 @@ internal fun CameraPreview(
                 top = if (topCameraControls != null) 52.dp else 0.dp,
                 start = if (toolbarInset) 56.dp else 0.dp,
                 end = if (toolbarInset) 8.dp else 0.dp,
-                bottom = if (audioOverlay) 58.dp else 0.dp
+                bottom = if (audioOverlay) 58.dp else bottomOverlayInset
             ), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
                 if (!compact || previewHeight >= 170.dp) {
