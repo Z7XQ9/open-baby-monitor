@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.43
+# Open Baby Monitor — Android 0.0.44
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.43
+## UI 0.0.44
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -59,6 +59,8 @@ Parent landscape uses an 84 dp information rail with signal bars only, an outlin
 In the parent portrait fullscreen view only, the remote flashlight button moves to the bottom dock, between the alert icon and settings. The fullscreen toggle remains in the upper-left corner and the status area can use the space formerly occupied by the flashlight. The existing remote flashlight demo state and warning are unchanged. Other layouts are unchanged.
 
 Server settings automatically perform a bounded local DNS-SD scan while foregrounded. Select a discovered IPv4 HTTPS address, then use the existing save, certificate verification and health check. Discovery never changes trust or sends requests automatically. The server must advertise _obm._tcp via Avahi (see server README). QR provisioning and pairing are not implemented yet.
+
+Initial pairing is available in global settings with server 0.0.2. Enroll the child with a server-issued code, create a one-time parent invitation, redeem it on the parent and verify each credential. Tokens are stored in private app preferences bound to the server address and trust configuration. Changing either clears local credentials. QR, individual revocation and media are not implemented yet.
 
 ## Build
 

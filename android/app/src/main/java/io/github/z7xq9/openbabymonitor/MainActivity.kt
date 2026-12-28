@@ -211,6 +211,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     }
 
     fun storeRoot(value: String?) {
+        if (root != value) clearPairing(prefs)
         root = value
         prefs.edit().putString("server_ca", value)
             .putString("server_ca_url", if (value != null) server else null).apply()
@@ -625,6 +626,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                             },
                             onServer = { openServerSettings("global") }
                         )
+                            PairingPanel(prefs = prefs, server = server, root = root)
+                            HorizontalDivider()
                             DisplayPreferences(
                                 cameraConfirmation = !skipCameraConfirmation,
                                 onCameraConfirmation = { enabled ->
@@ -699,6 +702,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                         invalid = value.isNotEmpty() && !validServer(value)
                         if (!invalid) {
                             if (value != server) {
+                                clearPairing(prefs)
                                 root = null
                                 prefs.edit().remove("server_ca").remove("server_ca_url")
                                     .putString("server_url", value).apply()

@@ -73,15 +73,13 @@ internal fun storedFingerprint(encoded: String): String = try {
 
 internal data class HealthResult(val message: Int, val detail: String? = null, val success: Boolean = false)
 
-internal fun testHealth(server: String, root: String?): HealthResult {
-    if (!validServer(server)) return HealthResult(R.string.invalid)
-    var connection: HttpsURLConnection? = null
-    return try {
-        val request = URI(server.trimEnd('/') + "/health").toURL()
-            .openConnection(Proxy.NO_PROXY) as HttpsURLConnection
-        connection = request
-        // Trust only this explicitly imported CA for this request, or the normal
-        // platform trust store when no CA is configured. Keep hostname verification.
+// All API requests share the same explicit CA and hostname verification.
+internal fun secureConnection(server: String, root: String?, path: String): HttpsURLConnection {
+    require(validServer(server))
+    require(path.startsWith("/") && !path.startsWith("//"))
+    val request = URI(server.trimEnd('/') + path).toURL()
+        .openConnection(Proxy.NO_PROXY) as HttpsURLConnection
+    try {
         if (root != null) {
             val certificate = rootCertificate(Base64.decode(root, Base64.DEFAULT))
             val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
@@ -98,8 +96,21 @@ internal fun testHealth(server: String, root: String?): HealthResult {
         request.connectTimeout = 7000
         request.readTimeout = 7000
         request.useCaches = false
-        request.requestMethod = "GET"
         request.setRequestProperty("Accept", "application/json")
+        return request
+    } catch (e: Exception) {
+        request.disconnect()
+        throw e
+    }
+}
+
+internal fun testHealth(server: String, root: String?): HealthResult {
+    if (!validServer(server)) return HealthResult(R.string.invalid)
+    var connection: HttpsURLConnection? = null
+    return try {
+        val request = secureConnection(server, root, "/health")
+        connection = request
+        request.requestMethod = "GET"
         val code = request.responseCode
         if (code != 200) {
             HealthResult(R.string.health_http_error, code.toString())

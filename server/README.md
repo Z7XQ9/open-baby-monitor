@@ -1,8 +1,8 @@
-# Open Baby Monitor server — 0.0.1
+# Open Baby Monitor server — 0.0.2
 
 **English** | [Čeština](README.cs.md)
 
-Development prototype: a local health endpoint only. No pairing, camera, microphone, recording, browser client or remote access is implemented. Do not rely on this as a baby monitor.
+Development prototype: health and first code-based pairing endpoints. No camera, microphone, recording, browser client or remote access is implemented. Do not rely on this as a baby monitor.
 
 ## Install on a clean Raspberry Pi OS / Debian 13 ARM64 system
 
@@ -12,12 +12,12 @@ From the repository root, review server/install.sh, server/requirements.txt and 
 
     sudo bash server/install.sh
 
-The installer refuses to overwrite an existing installation or account, uses a dedicated non-login service account, a root-owned application directory and isolated Python virtual environment. It creates a systemd unit and checks health before enabling startup at boot. It does not configure Caddy, the firewall or router, and binds only to 127.0.0.1:3200. No domain or credentials are hard-coded.
+The installer refuses to overwrite an existing installation or account, uses a dedicated non-login service account, a root-owned application directory and isolated Python virtual environment. It creates a systemd unit and checks health before enabling startup at boot. It does not configure Caddy, the firewall or router, and binds only to 127.0.0.2:3200. No domain or credentials are hard-coded.
 
 ## Verify
 
     systemctl status chuvicka-server.service --no-pager
-    curl -q -fsS http://127.0.0.1:3200/health; echo
+    curl -q -fsS http://127.0.0.2:3200/health; echo
     sudo ss -ltnp 'sport = :3200'
 
 ## Optional local discovery (HTTPS already configured)
@@ -28,13 +28,21 @@ For an existing Caddy HTTPS endpoint on TCP 443, install Avahi and advertise the
     sudo install -m 0644 server/open-baby-monitor.service.xml /etc/avahi/services/open-baby-monitor.service
     avahi-browse -rt _obm._tcp
 
-Run from the repository root. This advertises IPv4 only on Avahi-enabled local interfaces; use only on a trusted LAN, and restrict Avahi interfaces if needed. No router or firewall changes are required or made by these commands. The HTTPS endpoint must be reachable and its certificate must cover the selected address. Discovery is not authentication; the Android app still requires a trusted certificate. This does not install or change Caddy or the API. Remove the service file to withdraw the advertisement. The API version remains 0.0.1.
+Run from the repository root. This advertises IPv4 only on Avahi-enabled local interfaces; use only on a trusted LAN, and restrict Avahi interfaces if needed. No router or firewall changes are required or made by these commands. The HTTPS endpoint must be reachable and its certificate must cover the selected address. Discovery is not authentication; the Android app still requires a trusted certificate. This does not install or change Caddy or the API. Remove the service file to withdraw the advertisement. The API version remains 0.0.2.
 
 ## Diagnose
 
     sudo journalctl -u chuvicka-server.service -n 50 --no-pager
 
 If installation fails, do not rerun it blindly: partial files/account may remain. Review the error. This first installer is deliberately fresh-install only; update and uninstall tooling are not implemented yet.
+
+## First pairing test
+
+With the updated service running, create a private 10-minute enrollment code on the server:
+
+    sudo -u chuvicka_api /opt/chuvicka-server/.venv/bin/python /opt/chuvicka-server/main.py --enroll-code
+
+In Caddy expose only GET /api/v1/status and POST /api/v1/enroll, /api/v1/invite, /api/v1/redeem, /api/v1/revoke-parents to the localhost backend, in addition to the existing health endpoint. Keep verified HTTPS. In Android global settings enroll the child with this code; create a parent code on the child and redeem it on the parent. Verify both credentials. SQLite stores only token/code hashes; invitations expire after ten minutes and are consumed atomically. Revocation currently removes all parents for one child. Forgetting a credential locally does not revoke it on the server. No QR or media yet. Do not expose to the internet. Run the core transaction test from server/: /opt/chuvicka-server/.venv/bin/python -m unittest test_pairing.
 
 ## Roadmap
 

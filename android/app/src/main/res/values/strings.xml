@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.43 · prototype</string>
+    <string name="prototype">Version 0.0.44 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -214,4 +214,25 @@
     <string name="discovery_unverified">Discovered address · identity not verified</string>
     <string name="discovery_choose">Use address</string>
     <string name="discovery_help">Discovery only finds an address. Save it below, verify the server certificate if needed, and test HTTPS before connecting. Changing the saved address removes its previous custom trust.</string>
+    <string name="pair_title">Device pairing</string>
+    <string name="pair_help">First enroll the child unit with a code created on your server. Then create a separate one-time code for each parent. This tests access only, not live monitoring.</string>
+    <string name="pair_code">One-time code</string>
+    <string name="pair_enroll">Enroll child unit</string>
+    <string name="pair_redeem">Pair parent unit</string>
+    <string name="pair_child">Saved child credential</string>
+    <string name="pair_parent">Saved parent credential</string>
+    <string name="pair_invite">Create parent pairing code</string>
+    <string name="pair_expiry">Keep this code private. Valid for 10 minutes, once only. Creating another invalidates it.</string>
+    <string name="pair_revoke">Revoke all parent access</string>
+    <string name="pair_revoke_help">Invalidate all parent credentials and pending invitations for this child?</string>
+    <string name="pair_check">Verify pairing</string>
+    <string name="pair_count">Authorized parent units: %1$d</string>
+    <string name="pair_forget">Forget credential on this phone</string>
+    <string name="pair_success">Credential saved. Pairing succeeded.</string>
+    <string name="pair_invite_created">One-time code created.</string>
+    <string name="pair_verified">Server verified this device's credential.</string>
+    <string name="pair_revoked">Parent access revoked.</string>
+    <string name="pair_denied">Code or credential rejected, expired or revoked.</string>
+    <string name="pair_api_missing">Pairing API unavailable. Update the server and HTTPS configuration.</string>
+    <string name="pair_failed">Pairing request failed. Check HTTPS. If a code was already consumed, create a new one.</string>
 </resources>

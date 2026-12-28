@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.43
+# Open Baby Monitor – Android 0.0.44
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.43
+## Rozhraní 0.0.44
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -59,6 +59,8 @@ Rodičovská jednotka na šířku má zúžený informační sloupec 84 dp s č�
 Pouze v celoobrazovkovém režimu rodičovské jednotky na výšku je baterka přesunuta do spodní lišty mezi zvonek a nastavení. Tlačítko fullscreen zůstává vlevo nahoře a stavové údaje využijí místo po baterce. Stav ukázky baterky a potvrzovací dialog se nemění. Ostatní rozložení se nemění.
 
 Nastavení serveru automaticky provede časově omezené vyhledávání DNS-SD v místní síti. Nalezenou IPv4 HTTPS adresu lze vybrat a poté použít stávající uložení, ověření certifikátu a test dostupnosti. Vyhledávání samo nemění důvěru ani neposílá požadavky na nalezené servery. Server musí oznamovat _obm._tcp přes Avahi (viz dokumentace serveru). QR nastavení a párování zatím nejsou implementovány.
+
+V globálním nastavení je první párování se serverem 0.0.2. Chůvičku zaregistruj kódem ze serveru, vytvoř jednorázovou pozvánku pro rodiče, použij ji na rodičovském telefonu a ověř oba přístupy. Tokeny jsou v soukromém nastavení aplikace vázané na adresu a důvěru serveru. Změna kterékoliv hodnoty odstraní místní přístupy. QR, individuální odvolávání a média zatím nejsou implementovány.
 
 ## Sestavení aplikace
 

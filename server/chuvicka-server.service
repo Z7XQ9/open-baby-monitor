@@ -17,6 +17,8 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 UMask=0077
+StateDirectory=chuvicka-server
+StateDirectoryMode=0700
 MemoryMax=512M
 CPUQuota=100%
 
