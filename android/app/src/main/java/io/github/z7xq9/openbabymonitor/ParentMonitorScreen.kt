@@ -3,6 +3,8 @@ package io.github.z7xq9.openbabymonitor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -137,7 +139,7 @@ internal fun ColumnScope.ParentMonitorScreen(server: String, sample: RemoteMonit
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
 }
 
-/** Only the compact role title sits outside the wide camera frame. */
+/** The landscape camera fills the page; even its title is an overlay. */
 @Composable
 internal fun ParentLandscapeScreen(
     sample: RemoteMonitorSample,
@@ -149,23 +151,12 @@ internal fun ParentLandscapeScreen(
     onStop: () -> Unit,
     onSettings: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(Modifier.fillMaxWidth().height(32.dp)) {
-            Text(stringResource(R.string.parent), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.align(Alignment.Center))
-            TextButton(onClick = onStop, modifier = Modifier.align(Alignment.CenterEnd),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                Text(stringResource(R.string.home_title), style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        ParentLandscapePreview(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            sample = sample, serverStatus = serverStatus, onServer = onServer,
-            torchControl = torchControl, onDetails = onDetails, expanded = false,
-            onToggleFullScreen = onFullScreen, onStop = onStop, onSettings = onSettings
-        )
-    }
+    ParentLandscapePreview(
+        modifier = Modifier.fillMaxSize(),
+        sample = sample, serverStatus = serverStatus, onServer = onServer,
+        torchControl = torchControl, onDetails = onDetails, expanded = false,
+        onToggleFullScreen = onFullScreen, onStop = onStop, onSettings = onSettings
+    )
 }
 
 /** Shared landscape overlay, in both normal and immersive views. */
@@ -192,18 +183,28 @@ private fun ParentLandscapePreview(
             // an external row or column of image space.
             CameraPreview(modifier = Modifier.fillMaxSize(),
                 audioOverlay = false, audioSpectrum = null, cameraStatus = null,
-                torchPreview = false, edgeToEdge = expanded)
-            Row(Modifier.fillMaxSize().padding(4.dp),
+                torchPreview = false, edgeToEdge = true)
+            Row(Modifier.fillMaxSize().safeDrawingPadding().padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ParentLandscapeInfo(
                     sample = sample, serverStatus = serverStatus,
                     onDetails = onDetails, onServer = onServer,
                     torchControl = torchControl, expanded = expanded,
                     onToggleFullScreen = onToggleFullScreen,
-                    modifier = Modifier.widthIn(max = 146.dp).width(138.dp).fillMaxHeight()
+                    modifier = Modifier.width(84.dp).fillMaxHeight()
                 )
                 Column(Modifier.weight(1f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    // Title is part of the picture, not an external header.
+                    Surface(modifier = Modifier.align(Alignment.CenterHorizontally),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.Black.copy(alpha = 0.35f),
+                        contentColor = Color(0xFFE0EEE7)) {
+                        Text(stringResource(R.string.parent),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                    }
                     Spacer(Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -262,34 +263,47 @@ private fun ParentLandscapeInfo(
         else -> MaterialTheme.colorScheme.primary
     }
     val battery = sample.battery
+    val batteryColor = when {
+        battery == null -> neutral
+        battery <= 15 -> MaterialTheme.colorScheme.error
+        battery <= 30 -> Color(0xFFCE8D22)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val signalDescription = stringResource(R.string.remote_signal_title) + ": " +
+        if (level == null) stringResource(R.string.remote_no_data)
+        else stringResource(R.string.remote_strength_value, level)
     Surface(modifier = modifier, shape = RoundedCornerShape(16.dp),
         color = Color.Black.copy(alpha = 0.42f), contentColor = Color(0xFFE0EEE7)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                FullScreenToggle(expanded = expanded, onClick = onToggleFullScreen)
-                Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
-                    torchControl()
-                }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 3.dp, vertical = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            FullScreenToggle(expanded = expanded, onClick = onToggleFullScreen)
+            Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
+                torchControl()
             }
-            Column(Modifier.fillMaxWidth().heightIn(min = 40.dp)
-                .clickable(role = Role.Button, onClick = onDetails).padding(vertical = 2.dp)) {
-                Text(stringResource(R.string.remote_signal_title),
-                    style = MaterialTheme.typography.labelMedium)
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SignalBars(level, signalColor, neutral)
-                    Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.weight(1f))
-                }
+            Box(Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                .clickable(role = Role.Button, onClick = onDetails)
+                .semantics { contentDescription = signalDescription },
+                contentAlignment = Alignment.Center) {
+                SignalBars(level, signalColor, neutral)
+            }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetails)
+                .padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(painterResource(R.drawable.ui_battery),
+                    contentDescription = stringResource(R.string.remote_battery_title),
+                    modifier = Modifier.size(26.dp), tint = batteryColor)
+                Text(if (battery == null) stringResource(R.string.remote_percent_unknown)
+                    else stringResource(R.string.remote_percent, battery),
+                    style = MaterialTheme.typography.labelLarge, color = batteryColor)
             }
             Column(Modifier.fillMaxWidth().heightIn(min = 36.dp)
-                .clickable(role = Role.Button, onClick = onServer).padding(vertical = 2.dp)) {
+                .clickable(role = Role.Button, onClick = onServer).padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.parent_server_title),
-                    style = MaterialTheme.typography.labelMedium)
+                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 Text(stringResource(serverStatus.label),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                     color = when (serverStatus) {
                         ParentServerStatus.REACHABLE -> MaterialTheme.colorScheme.primary
                         ParentServerStatus.UNREACHABLE -> MaterialTheme.colorScheme.error
@@ -297,27 +311,20 @@ private fun ParentLandscapeInfo(
                     })
             }
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetails)
-                .padding(vertical = 2.dp)) {
-                Text(stringResource(R.string.remote_battery_title),
-                    style = MaterialTheme.typography.labelMedium)
-                Text(if (battery == null) stringResource(R.string.remote_percent_unknown)
-                    else stringResource(R.string.remote_percent, battery),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = when {
-                        battery == null -> neutral
-                        battery <= 15 -> MaterialTheme.colorScheme.error
-                        battery <= 30 -> Color(0xFFCE8D22)
-                        else -> MaterialTheme.colorScheme.primary
-                    })
+                .padding(vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.remote_power_title),
+                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                 Text(stringResource(when (sample.pluggedIn) {
                     true -> R.string.remote_charging_plugged
                     false -> R.string.remote_charging_unplugged
-                    null -> R.string.remote_charging_unknown
-                }), style = MaterialTheme.typography.labelSmall, color = neutral)
+                    null -> R.string.remote_power_unknown
+                }), style = MaterialTheme.typography.labelSmall, color = neutral,
+                    textAlign = TextAlign.Center)
             }
             if (sample != RemoteMonitorSample.NONE) {
-                Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
-                    color = neutral)
+                Text(stringResource(R.string.remote_sample_short), style = MaterialTheme.typography.labelSmall,
+                    color = neutral, textAlign = TextAlign.Center)
             }
         }
     }

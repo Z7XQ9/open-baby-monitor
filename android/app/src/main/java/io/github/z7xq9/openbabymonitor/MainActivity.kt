@@ -425,7 +425,12 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
         else goBack()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+        // In parent landscape fullscreen, only the controls respect safe
+        // insets. The image may extend behind cutouts and transient system bars.
+        Box(Modifier.fillMaxSize()
+            .then(if (page == "home" && fullScreen && parentFullScreen && landscape)
+                Modifier else Modifier.safeDrawingPadding())
+            .imePadding()) {
             if (page == "home" && fullScreen && parentFullScreen) {
                 ParentFullScreenCamera(
                     sample = remoteSample,
