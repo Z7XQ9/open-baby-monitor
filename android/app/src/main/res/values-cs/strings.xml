@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.42 · prototyp</string>
+    <string name="prototype">Verze 0.0.43 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -206,4 +206,12 @@
     <string name="remote_power_title">Napájení:</string>
     <string name="remote_power_unknown">Neznámé</string>
     <string name="remote_sample_short">Ukázka</string>
+    <string name="discovery_title">Servery v místní síti</string>
+    <string name="discovery_scan">Vyhledat znovu</string>
+    <string name="discovery_searching">Vyhledávám servery…</string>
+    <string name="discovery_failed">Vyhledávání se nezdařilo. Zkontroluj oprávnění k síti, případně zadej adresu ručně.</string>
+    <string name="discovery_empty">Žádný místní server nenalezen.</string>
+    <string name="discovery_unverified">Nalezená adresa · identita neověřena</string>
+    <string name="discovery_choose">Použít adresu</string>
+    <string name="discovery_help">Vyhledávání pouze zjistí adresu. Níže ji ulož, podle potřeby ověř certifikát serveru a otestuj HTTPS. Změna uložené adresy odebere předchozí vlastní důvěru.</string>
 </resources>

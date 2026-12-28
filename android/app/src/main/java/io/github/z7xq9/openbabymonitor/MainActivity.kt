@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.content.pm.PackageManager
 import java.util.Locale
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -64,14 +65,14 @@ class MainActivity : ComponentActivity() {
                     surfaceVariant = Color(0xFFE7EFEA), onSurfaceVariant = Color(0xFF44564E))
             }
             MaterialTheme(colorScheme = colors) {
-                MonitorApp(prefs, window) { recreate() }
+                MonitorApp(prefs, window, lifecycle) { recreate() }
             }
         }
     }
 }
 
 @Composable
-private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChanged: () -> Unit) {
+private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Lifecycle, onLanguageChanged: () -> Unit) {
     val initialServer = prefs.getString("server_url", "").orEmpty()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -676,6 +677,13 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, onLanguageChang
                         }
                 "server" -> {
                     Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+                    ServerDiscoveryPanel(lifecycle = lifecycle, enabled = !busy, onSelect = { address ->
+                        draft = address
+                        invalid = false
+                        saved = false
+                        result = null
+                    })
+                    HorizontalDivider()
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it; invalid = false; saved = false; result = null },

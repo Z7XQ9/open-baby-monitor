@@ -41,6 +41,16 @@ Očekávaná odpověď testovacího API:
 {"status":"ok","service":"open-baby-monitor","version":"0.0.1"}
 ```
 
+## Volitelné vyhledávání v místní síti (HTTPS již nastaveno)
+
+Pokud Caddy již poskytuje HTTPS na TCP 443, nainstalujte Avahi a oznamte službu v místní síti:
+
+    sudo apt install avahi-daemon avahi-utils
+    sudo install -m 0644 server/open-baby-monitor.service.xml /etc/avahi/services/open-baby-monitor.service
+    avahi-browse -rt _obm._tcp
+
+Příkazy spusťte z kořene repozitáře. Oznamuje se pouze IPv4 na místních rozhraních povolených v Avahi; používejte jen v důvěryhodné LAN, případně rozhraní Avahi omezte. Příkazy nemění router, firewall, Caddy ani API. HTTPS musí být dostupné a certifikát musí odpovídat vybrané adrese. Nalezení serveru neověřuje jeho identitu, aplikace stále vyžaduje důvěryhodný certifikát. Odebráním souboru služby oznámení zrušíte. Verze API zůstává 0.0.1.
+
 ## Diagnostika problémů
 
 ```bash

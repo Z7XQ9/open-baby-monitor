@@ -20,6 +20,16 @@ The installer refuses to overwrite an existing installation or account, uses a d
     curl -q -fsS http://127.0.0.1:3200/health; echo
     sudo ss -ltnp 'sport = :3200'
 
+## Optional local discovery (HTTPS already configured)
+
+For an existing Caddy HTTPS endpoint on TCP 443, install Avahi and advertise the service on the local network:
+
+    sudo apt install avahi-daemon avahi-utils
+    sudo install -m 0644 server/open-baby-monitor.service.xml /etc/avahi/services/open-baby-monitor.service
+    avahi-browse -rt _obm._tcp
+
+Run from the repository root. This advertises IPv4 only on Avahi-enabled local interfaces; use only on a trusted LAN, and restrict Avahi interfaces if needed. No router or firewall changes are required or made by these commands. The HTTPS endpoint must be reachable and its certificate must cover the selected address. Discovery is not authentication; the Android app still requires a trusted certificate. This does not install or change Caddy or the API. Remove the service file to withdraw the advertisement. The API version remains 0.0.1.
+
 ## Diagnose
 
     sudo journalctl -u chuvicka-server.service -n 50 --no-pager
