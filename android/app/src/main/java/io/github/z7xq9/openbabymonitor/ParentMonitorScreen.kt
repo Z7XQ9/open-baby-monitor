@@ -394,9 +394,6 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @
                         RemoteStatus(sample, onDetails, serverStatus, onServer,
                             Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                     }
-                    Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
-                        torchControl()
-                    }
                 }
                 Spacer(Modifier.weight(1f))
                 FullScreenSpectrum(null)
@@ -407,7 +404,10 @@ internal fun ParentFullScreenCamera(sample: RemoteMonitorSample, torchControl: @
                         Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFFE0EEE7), textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth())
-                        MonitorDock(position = 0f, onSettings = onSettings, compact = true)
+                        MonitorDock(
+                            position = 0f, onSettings = onSettings, compact = true,
+                            extraControl = torchControl
+                        )
                     }
                 }
             }

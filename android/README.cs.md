@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.41
+# Open Baby Monitor – Android 0.0.42
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.41
+## Rozhraní 0.0.42
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -55,6 +55,8 @@ Rodičovská jednotka na šířku má svislé ovládání vlevo; signál, server
 V obou režimech rodičovské jednotky na šířku je ovládací lišta vpravo. Levý sloupec uvnitř obrazu obsahuje fullscreen, baterku, signál, server, procenta baterie a stav napájení. Signál a baterie otevřou detail, server otevře nastavení serveru. Střed zůstává volný kromě stávajícího spodního ukončení, spektra a upozornění prototypu. Režim na výšku a ostatní stránky se nemění.
 
 Rodičovská jednotka na šířku má zúžený informační sloupec 84 dp s čárkami signálu, obrysovou ikonou baterie a procenty, serverem a napájením pod sebou. Nadpis je uvnitř obrazu, náhled využívá celou dostupnou stránku; v celoobrazovkovém režimu se bezpečné okraje vztahují na ovládání, nikoliv na obraz. Běžný režim ponechává systémové lišty. Režim na výšku a ostatní stránky se nemění.
+
+Pouze v celoobrazovkovém režimu rodičovské jednotky na výšku je baterka přesunuta do spodní lišty mezi zvonek a nastavení. Tlačítko fullscreen zůstává vlevo nahoře a stavové údaje využijí místo po baterce. Stav ukázky baterky a potvrzovací dialog se nemění. Ostatní rozložení se nemění.
 
 ## Sestavení aplikace
 

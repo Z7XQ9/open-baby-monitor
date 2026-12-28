@@ -77,7 +77,8 @@ internal fun RoleHeader(position: Float, onSelect: (Int) -> Unit) {
  */
 @Composable
 internal fun MonitorDock(position: Float, onSettings: () -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(), compact: Boolean = false) {
+    modifier: Modifier = Modifier.fillMaxWidth(), compact: Boolean = false,
+    extraControl: (@Composable () -> Unit)? = null) {
     val progress = abs(position - 1f).coerceIn(0f, 1f)
     val controls = listOf(
         R.drawable.ui_volume to R.string.sound,
@@ -105,6 +106,11 @@ internal fun MonitorDock(position: Float, onSettings: () -> Unit,
                     IconButton(onClick = {}, enabled = false,
                         modifier = Modifier.weight(1f)) {
                         Icon(painterResource(icon), stringResource(label))
+                    }
+                }
+                if (extraControl != null) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        extraControl()
                     }
                 }
             }

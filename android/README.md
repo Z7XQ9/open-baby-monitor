@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.41
+# Open Baby Monitor — Android 0.0.42
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. No live monitoring, pairing, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.41
+## UI 0.0.42
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -55,6 +55,8 @@ Parent landscape now places the vertical control rail on the left and overlays s
 In both parent landscape modes, the control rail is on the right. The left in-picture rail groups fullscreen, remote flashlight, signal, server, battery percentage and power-supply status. Signal and battery open the details dialog; server opens server settings. The center remains clear apart from the existing bottom exit, audio and prototype warning overlays. Portrait and other pages are unchanged.
 
 Parent landscape uses an 84 dp information rail with signal bars only, an outlined battery icon with percentage, and stacked server and power labels. The title is overlaid on the image, so the frame fills the available page; immersive landscape places safe insets on controls rather than on the image. System bars remain in normal mode. Portrait and other screens are unchanged.
+
+In the parent portrait fullscreen view only, the remote flashlight button moves to the bottom dock, between the alert icon and settings. The fullscreen toggle remains in the upper-left corner and the status area can use the space formerly occupied by the flashlight. The existing remote flashlight demo state and warning are unchanged. Other layouts are unchanged.
 
 ## Build
 
