@@ -195,31 +195,15 @@ private fun ParentLandscapePreview(
                 torchPreview = false, edgeToEdge = expanded)
             Row(Modifier.fillMaxSize().padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.width(52.dp).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    FullScreenToggle(expanded = expanded, onClick = onToggleFullScreen)
-                    ParentLandscapeDock(
-                        onSettings = onSettings,
-                        modifier = Modifier.weight(1f).fillMaxWidth()
-                    )
-                }
+                ParentLandscapeInfo(
+                    sample = sample, serverStatus = serverStatus,
+                    onDetails = onDetails, onServer = onServer,
+                    torchControl = torchControl, expanded = expanded,
+                    onToggleFullScreen = onToggleFullScreen,
+                    modifier = Modifier.widthIn(max = 146.dp).width(138.dp).fillMaxHeight()
+                )
                 Column(Modifier.weight(1f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.Black.copy(alpha = 0.42f),
-                            contentColor = Color(0xFFE0EEE7)) {
-                            RemoteStatus(sample, onDetails, serverStatus, onServer,
-                                Modifier.padding(horizontal = 8.dp, vertical = 0.dp))
-                        }
-                        Surface(shape = RoundedCornerShape(24.dp),
-                            color = Color.Black.copy(alpha = 0.35f)) {
-                            torchControl()
-                        }
-                    }
                     Spacer(Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,7 +221,6 @@ private fun ParentLandscapePreview(
                                 style = MaterialTheme.typography.labelMedium)
                         }
                         Box(Modifier.weight(1.6f)) { FullScreenSpectrum(null) }
-                        Spacer(Modifier.weight(0.35f))
                     }
                     Surface(modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
@@ -249,6 +232,92 @@ private fun ParentLandscapePreview(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                     }
                 }
+                ParentLandscapeDock(
+                    onSettings = onSettings,
+                    modifier = Modifier.width(52.dp).fillMaxHeight()
+                )
+            }
+        }
+    }
+}
+
+/** Compact left-hand status rail; same remote values as the portrait view. */
+@Composable
+private fun ParentLandscapeInfo(
+    sample: RemoteMonitorSample,
+    serverStatus: ParentServerStatus,
+    onDetails: () -> Unit,
+    onServer: () -> Unit,
+    torchControl: @Composable () -> Unit,
+    expanded: Boolean,
+    onToggleFullScreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val neutral = MaterialTheme.colorScheme.onSurfaceVariant
+    val level = sample.level
+    val signalColor = when (level) {
+        null -> neutral
+        0, 1 -> MaterialTheme.colorScheme.error
+        2 -> Color(0xFFCE8D22)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val battery = sample.battery
+    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp),
+        color = Color.Black.copy(alpha = 0.42f), contentColor = Color(0xFFE0EEE7)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                FullScreenToggle(expanded = expanded, onClick = onToggleFullScreen)
+                Surface(shape = RoundedCornerShape(24.dp), color = Color.Black.copy(alpha = 0.35f)) {
+                    torchControl()
+                }
+            }
+            Column(Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                .clickable(role = Role.Button, onClick = onDetails).padding(vertical = 2.dp)) {
+                Text(stringResource(R.string.remote_signal_title),
+                    style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SignalBars(level, signalColor, neutral)
+                    Text(stringResource(sample.type), style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f))
+                }
+            }
+            Column(Modifier.fillMaxWidth().heightIn(min = 36.dp)
+                .clickable(role = Role.Button, onClick = onServer).padding(vertical = 2.dp)) {
+                Text(stringResource(R.string.parent_server_title),
+                    style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(serverStatus.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (serverStatus) {
+                        ParentServerStatus.REACHABLE -> MaterialTheme.colorScheme.primary
+                        ParentServerStatus.UNREACHABLE -> MaterialTheme.colorScheme.error
+                        else -> neutral
+                    })
+            }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetails)
+                .padding(vertical = 2.dp)) {
+                Text(stringResource(R.string.remote_battery_title),
+                    style = MaterialTheme.typography.labelMedium)
+                Text(if (battery == null) stringResource(R.string.remote_percent_unknown)
+                    else stringResource(R.string.remote_percent, battery),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = when {
+                        battery == null -> neutral
+                        battery <= 15 -> MaterialTheme.colorScheme.error
+                        battery <= 30 -> Color(0xFFCE8D22)
+                        else -> MaterialTheme.colorScheme.primary
+                    })
+                Text(stringResource(when (sample.pluggedIn) {
+                    true -> R.string.remote_charging_plugged
+                    false -> R.string.remote_charging_unplugged
+                    null -> R.string.remote_charging_unknown
+                }), style = MaterialTheme.typography.labelSmall, color = neutral)
+            }
+            if (sample != RemoteMonitorSample.NONE) {
+                Text(stringResource(R.string.demo_badge), style = MaterialTheme.typography.labelSmall,
+                    color = neutral)
             }
         }
     }

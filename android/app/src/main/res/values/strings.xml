@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.39 · prototype</string>
+    <string name="prototype">Version 0.0.40 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -202,4 +202,5 @@
     <string name="remote_charging_detail">Power supply: %1$s</string>
     <string name="remote_charging_plugged">Plugged in</string>
     <string name="remote_charging_unplugged">Not plugged in</string>
+    <string name="remote_charging_unknown">Power: unknown</string>
 </resources>
