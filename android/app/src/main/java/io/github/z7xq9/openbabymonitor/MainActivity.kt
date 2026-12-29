@@ -681,6 +681,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                         )
                             PairingPanel(prefs = prefs, server = server, root = root)
                             DeviceIdentityPanel(identityState, onTest = { identityAttempt++ })
+                            PeerIdentityPanel(prefs, pairing, identityState)
                             if (managementVisible) {
                                 HorizontalDivider()
                                 RealParentUnitsCard(roster = roster, childEnrolled = true,

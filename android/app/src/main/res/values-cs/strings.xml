@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.49 · prototyp</string>
+    <string name="prototype">Verze 0.0.50 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -264,4 +264,20 @@
     <string name="identity_fingerprint">Otisk veřejného klíče · SHA-256</string>
     <string name="identity_retest">Otestovat identitu zařízení</string>
     <string name="identity_not_peer_verified">Jde pouze o místní test klíče. Vzájemné ověření telefonů a koncové šifrování médií zatím nejsou implementovány.</string>
+    <string name="peer_pin_title">Očekávaná identita protějšku</string>
+    <string name="peer_pin_child_help">Vlož veřejný otisk zobrazený přímo na rodičovském telefonu. Opakuj pro každého rodiče.</string>
+    <string name="peer_pin_parent_help">Vlož veřejný otisk zobrazený přímo na telefonu dětské chůvičky.</string>
+    <string name="peer_pin_warning">Porovnej celý otisk osobně nebo nezávislým důvěryhodným kanálem. Nepoužívej otisk dodaný serverem chůvičky. Ukládá se pouze očekávaný klíč; držení klíče a šifrování médií zatím nejsou ověřeny.</string>
+    <string name="peer_pin_storage_failed">Uložení místní identity selhalo. Z této obrazovky nelze důvěřovat žádnému protějšku.</string>
+    <string name="peer_pin_empty">Zatím není uložen nezávisle potvrzený otisk.</string>
+    <string name="peer_pin_saved">Očekávaný otisk uložen místně · podpis zatím neověřen</string>
+    <string name="peer_pin_remove">Odebrat očekávaný otisk</string>
+    <string name="peer_pin_label">Místní název zařízení</string>
+    <string name="peer_pin_fingerprint">Celý otisk SHA-256 druhého telefonu</string>
+    <string name="peer_pin_self">Tohle je otisk tohoto telefonu.</string>
+    <string name="peer_pin_add">Uložit očekávaný otisk</string>
+    <string name="peer_pin_confirm_title">Porovnej celý otisk</string>
+    <string name="peer_pin_confirm_help">Potvrď pouze tehdy, pokud všechny znaky odpovídají otisku na druhém telefonu.</string>
+    <string name="peer_pin_confirm">Otisk souhlasí</string>
+    <string name="peer_pin_remove_help">Odebrat tuto místní očekávanou identitu? Přístup na serveru se tím nezmění.</string>
 </resources>

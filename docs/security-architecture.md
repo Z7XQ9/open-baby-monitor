@@ -21,6 +21,20 @@ metadata and deny service; availability and traffic anonymity are not guaranteed
   existing unusable key. Hardware protection is reported locally where available; it is
   not remote attestation. Keys may be lost on uninstall, data wipe or Keystore failure.
 
+## Implemented in Android 0.0.50
+
+- Manual out-of-band fingerprint pinning: the operator compares the complete SHA-256
+  fingerprint displayed on the other device and explicitly confirms it locally.
+- Pins are independent of the server roster and scoped to the current pairing credential
+  and own public-key fingerprint. No automatic trust in server-supplied fingerprints.
+  A child may pin multiple parents and a parent one child. Re-pairing resets pins.
+- This is a preparatory trust anchor only. It does not establish possession of the
+  corresponding private key, bind an authenticated session, or grant access to media.
+  The later endpoint authorization layer must enforce local revocation independently
+  of the server roster; removal of a pin and server access are separate operations today.
+- Manual full fingerprints are a development workflow; production must use authenticated
+  invitations or QR with explicit trusted out-of-band key binding.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.49 · prototype</string>
+    <string name="prototype">Version 0.0.50 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -264,4 +264,20 @@
     <string name="identity_fingerprint">Public key fingerprint · SHA-256</string>
     <string name="identity_retest">Test device identity</string>
     <string name="identity_not_peer_verified">This is a local key test only. Peer identity verification and end-to-end media encryption are not implemented yet.</string>
+    <string name="peer_pin_title">Expected peer identity</string>
+    <string name="peer_pin_child_help">Enter the public fingerprint shown directly on the parent phone. Repeat for each parent.</string>
+    <string name="peer_pin_parent_help">Enter the public fingerprint shown directly on the child phone.</string>
+    <string name="peer_pin_warning">Compare the full fingerprint in person or through an independently trusted channel. Do not use a fingerprint supplied by the monitor server. This stores an expected key only; possession and media encryption have not been verified.</string>
+    <string name="peer_pin_storage_failed">Local identity storage failed. No peer can be trusted from this screen.</string>
+    <string name="peer_pin_empty">No independently confirmed fingerprint stored.</string>
+    <string name="peer_pin_saved">Expected fingerprint stored locally · signature not verified yet</string>
+    <string name="peer_pin_remove">Remove expected fingerprint</string>
+    <string name="peer_pin_label">Local device name</string>
+    <string name="peer_pin_fingerprint">Full SHA-256 fingerprint of the other phone</string>
+    <string name="peer_pin_self">This is the fingerprint of this phone.</string>
+    <string name="peer_pin_add">Save expected fingerprint</string>
+    <string name="peer_pin_confirm_title">Compare the entire fingerprint</string>
+    <string name="peer_pin_confirm_help">Confirm only if every character matches the fingerprint on the other phone.</string>
+    <string name="peer_pin_confirm">Fingerprint matches</string>
+    <string name="peer_pin_remove_help">Remove this local expected identity? This does not change server access.</string>
 </resources>

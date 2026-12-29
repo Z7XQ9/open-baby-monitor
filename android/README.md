@@ -1,10 +1,10 @@
-# Open Baby Monitor — Android 0.0.49
+# Open Baby Monitor — Android 0.0.50
 
 **English** | [Čeština](README.cs.md)
 
 UI and HTTPS health-test prototype. Code-based server pairing is implemented; no live monitoring, peer authentication, camera or microphone access is implemented. Do not rely on it as a baby monitor.
 
-## UI 0.0.49
+## UI 0.0.50
 
 Select system language, Czech or English in App settings. The home screen is the center of a three-page horizontal pager, with the parent unit to its left and the baby unit to its right. Role buttons animate to the corresponding page. The three titles move and grow with the swipe and can also be tapped. A single gear stays fixed at the bottom right across all three pages; the other four controls slide into view beside it on role pages. The gear opens monitoring (on role pages), language and server settings. Swipe slightly inside the display to avoid Android's system Back gesture. Media controls are disabled and planned options are clearly marked. Icons are temporary vector assets. Device testing pending.
 
@@ -68,7 +68,9 @@ Parent roster switches now pause/resume individual server credentials without re
 
 With server 0.0.5 the real parent roster also appears in global settings for an enrolled child. Tap a name to rename, use the switch to pause, or remove a parent permanently. A parent can sign out in device pairing settings; this revokes its own credential on the server, including when paused. Existing pairings remain valid. Live presence and media remain unimplemented.
 
-Android 0.0.49 generates a stable per-installation P-256 signing identity in Android Keystore. Global settings display its public SHA-256 fingerprint, local signature self-test and available hardware-protection status. No server changes, network registration or peer authentication yet. See [security architecture](../docs/security-architecture.md).
+Android 0.0.50 generates a stable per-installation P-256 signing identity in Android Keystore. Global settings display its public SHA-256 fingerprint, local signature self-test and available hardware-protection status. No server changes, network registration or peer authentication yet. See [security architecture](../docs/security-architecture.md).
+
+Android 0.0.50 adds local expected peer fingerprints in global settings for existing paired devices. Compare the entire SHA-256 fingerprint directly on the other phone, assign a local name and confirm. One child may pin multiple parents, one parent may pin one child. Pins are scoped to the current credential and local key, cleared on pairing reset; no server lookup, signature exchange or media authorization uses these pins yet. Removing a local pin does not revoke a server credential. Do not treat this as completed peer authentication.
 
 ## Build
 

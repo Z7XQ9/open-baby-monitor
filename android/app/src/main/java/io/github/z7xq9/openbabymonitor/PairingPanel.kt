@@ -21,6 +21,7 @@ internal data class PairingCredential(val role: String, val token: String)
 internal class PairingHttpError(val status: Int) : Exception()
 
 internal fun clearPairing(prefs: SharedPreferences) {
+    clearPeerPins(prefs)
     prefs.edit().remove("pair_server").remove("pair_root")
         .remove("pair_role").remove("pair_token").apply()
 }
@@ -93,6 +94,7 @@ internal fun PairingPanel(prefs: SharedPreferences, server: String, root: String
                             val token = response.getString("token")
                             require(role == if (action == "enroll") "child" else "parent")
                             require(tokenPattern.matches(token))
+                            clearPeerPins(prefs)
                             prefs.edit().putString("pair_server", server).putString("pair_root", root ?: "")
                                 .putString("pair_role", role).putString("pair_token", token).apply()
                             credential = PairingCredential(role, token)
