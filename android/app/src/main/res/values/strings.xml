@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.52 · prototype</string>
+    <string name="prototype">Version 0.0.53 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -301,4 +301,16 @@
     <string name="tls_peer_wait">Testing encrypted connection…</string>
     <string name="tls_peer_pass">Mutually authenticated TLS channel test passed.</string>
     <string name="tls_peer_failed">TLS channel test failed. Check the pinned identities, local network reachability and whether the child test is running.</string>
+    <string name="tls_peer_role_child">Current pairing role: child unit</string>
+    <string name="tls_peer_role_parent">Current pairing role: parent unit</string>
+    <string name="tls_peer_no_pin">Add the independently confirmed fingerprint of the other phone below before running the test.</string>
+    <string name="tls_peer_no_credential">Pair this phone first in Device pairing settings.</string>
+    <string name="tls_peer_no_identity">A successful local device identity test is required.</string>
+    <string name="tls_peer_wait_child">Waiting for the parent phone to connect (up to 60 seconds)…</string>
+    <string name="tls_peer_error_identity">Could not prepare the local TLS identity or TLS provider.</string>
+    <string name="tls_peer_error_listen">Could not open or accept a local connection on TCP port 38443.</string>
+    <string name="tls_peer_error_wait">No parent phone connected within 60 seconds. Start the parent test while this phone is waiting.</string>
+    <string name="tls_peer_error_connect">TCP connection to the child failed. Check the address, Wi-Fi, VPN and whether the child is listening.</string>
+    <string name="tls_peer_error_handshake">TLS handshake or certificate verification failed. Check the pinned identities and TLS provider.</string>
+    <string name="tls_peer_error_echo">The encrypted test data exchange failed.</string>
 </resources>

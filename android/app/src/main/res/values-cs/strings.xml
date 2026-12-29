@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.52 · prototyp</string>
+    <string name="prototype">Verze 0.0.53 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -301,4 +301,16 @@
     <string name="tls_peer_wait">Testuji šifrované spojení…</string>
     <string name="tls_peer_pass">Test vzájemně ověřeného TLS kanálu prošel.</string>
     <string name="tls_peer_failed">Test TLS kanálu selhal. Zkontroluj uložené otisky, dostupnost místní sítě a spuštění testu na chůvičce.</string>
+    <string name="tls_peer_role_child">Aktuální role párování: dětská chůvička</string>
+    <string name="tls_peer_role_parent">Aktuální role párování: rodičovská jednotka</string>
+    <string name="tls_peer_no_pin">Před testem níže ulož nezávisle potvrzený otisk druhého telefonu.</string>
+    <string name="tls_peer_no_credential">Nejprve spáruj tento telefon v nastavení Párování zařízení.</string>
+    <string name="tls_peer_no_identity">Je nutný úspěšný místní test identity zařízení.</string>
+    <string name="tls_peer_wait_child">Čekám na připojení rodičovské jednotky (nejvýše 60 sekund)…</string>
+    <string name="tls_peer_error_identity">Nepodařilo se připravit místní identitu TLS nebo poskytovatele TLS.</string>
+    <string name="tls_peer_error_listen">Nepodařilo se otevřít nebo přijmout místní spojení na TCP portu 38443.</string>
+    <string name="tls_peer_error_wait">Během 60 sekund se žádná rodičovská jednotka nepřipojila. Spusť test rodiče, dokud chůvička čeká.</string>
+    <string name="tls_peer_error_connect">TCP spojení s chůvičkou selhalo. Zkontroluj adresu, Wi-Fi, VPN a zda chůvička čeká.</string>
+    <string name="tls_peer_error_handshake">Selhalo navázání TLS nebo ověření certifikátu. Zkontroluj otisky a poskytovatele TLS.</string>
+    <string name="tls_peer_error_echo">Selhala výměna šifrovaných testovacích dat.</string>
 </resources>

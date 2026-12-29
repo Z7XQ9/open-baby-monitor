@@ -49,7 +49,7 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
         var wifi by remember { mutableStateOf(localWifiAddress(context)) }
         var running by remember { mutableStateOf<PeerPin?>(null) }
         var result by remember { mutableStateOf<PeerTlsTest.Result?>(null) }
-        var failed by remember { mutableStateOf(false) }
+        var failure by remember { mutableStateOf<PeerTlsTest.Failure?>(null) }
         val supported = Build.VERSION.SDK_INT >= 29
         LaunchedEffect(running) {
             val pin = running ?: return@LaunchedEffect
@@ -58,8 +58,10 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
                     else PeerTlsTest.connect(requireNotNull(PeerTlsTest.privateAddress(address)), own, pin.fingerprint)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                failed = true
+            } catch (e: PeerTlsTest.Failure) {
+                failure = e
+            } catch (e: Exception) {
+                failure = PeerTlsTest.Failure(PeerTlsTest.Stage.IDENTITY, e.javaClass.simpleName)
             } finally {
                 running = null
             }
@@ -67,7 +69,10 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
         HorizontalDivider()
         Text(stringResource(R.string.tls_peer_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.tls_peer_help), style = MaterialTheme.typography.bodySmall)
-        if (!supported) {
+        Text(stringResource(if (child) R.string.tls_peer_role_child else R.string.tls_peer_role_parent))
+        if (pins.isEmpty()) {
+            Text(stringResource(R.string.tls_peer_no_pin), color = MaterialTheme.colorScheme.error)
+        } else if (!supported) {
             Text(stringResource(R.string.tls_peer_unsupported))
         } else {
             if (child) {
@@ -88,7 +93,7 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
             pins.forEach { pin ->
                 OutlinedButton(onClick = {
                     result = null
-                    failed = false
+                    failure = null
                     running = pin
                 }, enabled = foreground && running == null &&
                     (if (child) wifi != null else PeerTlsTest.privateAddress(address) != null),
@@ -98,10 +103,10 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
             }
             if (running != null) {
                 CircularProgressIndicator(Modifier.size(24.dp))
-                Text(stringResource(R.string.tls_peer_wait))
+                Text(stringResource(if (child) R.string.tls_peer_wait_child else R.string.tls_peer_wait))
                 // Changing the run state cancels the effect. Socket operations
                 // have bounded timeouts and the listener checks cancellation.
-                TextButton(onClick = { running = null; result = null; failed = false }) {
+                TextButton(onClick = { running = null; result = null; failure = null }) {
                     Text(stringResource(R.string.close))
                 }
             }
@@ -109,7 +114,18 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
                 Text(stringResource(R.string.tls_peer_pass), color = MaterialTheme.colorScheme.primary)
                 Text(it.protocol + " · " + it.cipher, style = MaterialTheme.typography.bodySmall)
             }
-            if (failed) Text(stringResource(R.string.tls_peer_failed), color = MaterialTheme.colorScheme.error)
+            failure?.let { problem ->
+                val reason = when (problem.stage) {
+                    PeerTlsTest.Stage.IDENTITY -> R.string.tls_peer_error_identity
+                    PeerTlsTest.Stage.LISTEN -> R.string.tls_peer_error_listen
+                    PeerTlsTest.Stage.WAIT -> R.string.tls_peer_error_wait
+                    PeerTlsTest.Stage.CONNECT -> R.string.tls_peer_error_connect
+                    PeerTlsTest.Stage.HANDSHAKE -> R.string.tls_peer_error_handshake
+                    PeerTlsTest.Stage.ECHO -> R.string.tls_peer_error_echo
+                }
+                Text(stringResource(reason), color = MaterialTheme.colorScheme.error)
+                SelectionContainer { Text(problem.type, style = MaterialTheme.typography.labelSmall) }
+            }
         }
     }
 }

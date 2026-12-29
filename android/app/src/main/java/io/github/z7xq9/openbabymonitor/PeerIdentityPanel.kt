@@ -55,7 +55,12 @@ private fun savePins(prefs: SharedPreferences, scope: String, pins: List<PeerPin
 internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCredential?,
     identity: IdentityState, server: String, root: String?, lifecycle: Lifecycle) {
     val own = identity.report?.fingerprint?.let(::normalizedFingerprint)
-    if (credential == null || own == null || identity.failed || identity.checking) return
+    if (credential == null || own == null || identity.failed || identity.checking) {
+        Text(stringResource(R.string.tls_peer_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (credential == null) R.string.tls_peer_no_credential
+            else R.string.tls_peer_no_identity), style = MaterialTheme.typography.bodySmall)
+        return
+    }
     val scope = remember(credential, own) { pinScope(credential, own) }
     key(scope) {
         val initial = remember { runCatching { loadPins(prefs, scope) } }
@@ -93,8 +98,8 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                     if (pins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, pins, lifecycle)
-                        PeerTlsPanel(credential, own, pins, lifecycle)
                     }
+                    PeerTlsPanel(credential, own, pins, lifecycle)
                     if (pins.size < limit) {
                         OutlinedTextField(label, { label = it.take(60) },
                             label = { Text(stringResource(R.string.peer_pin_label)) },

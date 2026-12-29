@@ -32,6 +32,20 @@ internal object PeerTlsTest {
     private const val PROTOCOL = "TLSv1.3"
 
     data class Result(val protocol: String, val cipher: String)
+    enum class Stage { IDENTITY, LISTEN, WAIT, CONNECT, HANDSHAKE, ECHO }
+    class Failure(val stage: Stage, val type: String) : Exception()
+
+    private inline fun <T> step(stage: Stage, operation: () -> T): T {
+        try {
+            return operation()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Report only a bounded stage and exception class, never messages,
+            // credentials, certificates, payloads, or network stack traces.
+            throw Failure(stage, e.javaClass.simpleName)
+        }
+    }
 
     fun privateAddress(value: String): Inet4Address? {
         val fields = value.trim().split(".")
@@ -109,20 +123,23 @@ internal object PeerTlsTest {
 
     suspend fun listen(address: Inet4Address, own: String, peer: String): Result = withContext(Dispatchers.IO) {
         require(privateAddress(address.hostAddress.orEmpty()) == address)
-        val context = context(own, peer)
+        val context = step(Stage.IDENTITY) { context(own, peer) }
         val deadline = SystemClock.elapsedRealtime() + 60_000
-        (context.serverSocketFactory.createServerSocket() as SSLServerSocket).use { listener ->
-            listener.enabledProtocols = arrayOf(PROTOCOL)
-            listener.needClientAuth = true
-            listener.soTimeout = 500
-            listener.bind(InetSocketAddress(address, PORT), 1)
+        step(Stage.LISTEN) { context.serverSocketFactory.createServerSocket() as SSLServerSocket }.use { listener ->
+            step(Stage.LISTEN) {
+                listener.enabledProtocols = arrayOf(PROTOCOL)
+                listener.needClientAuth = true
+                listener.soTimeout = 500
+                listener.bind(InetSocketAddress(address, PORT), 1)
+            }
             var accepted: SSLSocket? = null
             while (accepted == null) {
                 ensureActive()
-                if (SystemClock.elapsedRealtime() >= deadline) throw SocketTimeoutException()
+                if (SystemClock.elapsedRealtime() >= deadline) throw Failure(Stage.WAIT, "SocketTimeoutException")
                 try {
                     accepted = listener.accept() as SSLSocket
                 } catch (_: SocketTimeoutException) { }
+                catch (e: Exception) { throw Failure(Stage.LISTEN, e.javaClass.simpleName) }
             }
             accepted.use { socket ->
                 ensureActive()
@@ -131,13 +148,15 @@ internal object PeerTlsTest {
                 socket.enabledProtocols = arrayOf(PROTOCOL)
                 socket.useClientMode = false
                 socket.needClientAuth = true
-                val result = verifySession(socket, own, peer)
+                val result = step(Stage.HANDSHAKE) { verifySession(socket, own, peer) }
                 ensureActive()
-                // Only 32 random diagnostic bytes inside mutually authenticated TLS.
-                val bytes = ByteArray(32)
-                DataInputStream(socket.inputStream).readFully(bytes)
-                ensureActive()
-                DataOutputStream(socket.outputStream).apply { write(bytes); flush() }
+                step(Stage.ECHO) {
+                    // Only 32 random diagnostic bytes inside mutually authenticated TLS.
+                    val bytes = ByteArray(32)
+                    DataInputStream(socket.inputStream).readFully(bytes)
+                    ensureActive()
+                    DataOutputStream(socket.outputStream).apply { write(bytes); flush() }
+                }
                 result
             }
         }
@@ -145,19 +164,23 @@ internal object PeerTlsTest {
 
     suspend fun connect(address: Inet4Address, own: String, peer: String): Result = withContext(Dispatchers.IO) {
         require(privateAddress(address.hostAddress.orEmpty()) == address)
-        val context = context(own, peer)
+        val context = step(Stage.IDENTITY) { context(own, peer) }
         Socket().use { raw ->
-            raw.connect(InetSocketAddress(address, PORT), 7000)
-            (context.socketFactory.createSocket(raw, address.hostAddress, PORT, true) as SSLSocket).use { socket ->
+            step(Stage.CONNECT) { raw.connect(InetSocketAddress(address, PORT), 7000) }
+            step(Stage.HANDSHAKE) {
+                context.socketFactory.createSocket(raw, address.hostAddress, PORT, true) as SSLSocket
+            }.use { socket ->
                 socket.enabledProtocols = arrayOf(PROTOCOL)
                 socket.useClientMode = true
-                val result = verifySession(socket, own, peer)
+                val result = step(Stage.HANDSHAKE) { verifySession(socket, own, peer) }
                 ensureActive()
-                val challenge = ByteArray(32).apply { SecureRandom().nextBytes(this) }
-                DataOutputStream(socket.outputStream).apply { write(challenge); flush() }
-                val reply = ByteArray(32)
-                DataInputStream(socket.inputStream).readFully(reply)
-                require(challenge.contentEquals(reply))
+                step(Stage.ECHO) {
+                    val challenge = ByteArray(32).apply { SecureRandom().nextBytes(this) }
+                    DataOutputStream(socket.outputStream).apply { write(challenge); flush() }
+                    val reply = ByteArray(32)
+                    DataInputStream(socket.inputStream).readFully(reply)
+                    require(challenge.contentEquals(reply))
+                }
                 result
             }
         }
