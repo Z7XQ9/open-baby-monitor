@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.58 · prototype</string>
+    <string name="prototype">Version 0.0.49 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -241,7 +241,7 @@
     <string name="roster_parent">Parent unit · %1$s</string>
     <string name="roster_authorized">Paired · live status not available</string>
     <string name="roster_failed">Could not load paired units. Retrying…</string>
-    <string name="roster_update_required">Update server to version 0.0.4 or later.</string>
+    <string name="roster_update_required">Update server to version 0.0.5 or later.</string>
     <string name="roster_limit">Only the first 100 units are shown.</string>
     <string name="roster_expired">Code expired. Close and create another invitation.</string>
     <string name="roster_share">Share code</string>
@@ -254,4 +254,14 @@
     <string name="pair_leave">Sign out and unpair</string>
     <string name="pair_leave_detail">Remove this parent from the child roster and invalidate its credential on the server? Pair again using a new invitation.</string>
     <string name="pair_left">Signed out. The parent credential is revoked.</string>
+    <string name="identity_title">Cryptographic device identity</string>
+    <string name="identity_help">A signing key is generated and kept in Android Keystore on this phone. No key material is sent to the server by this test.</string>
+    <string name="identity_test_pass">Local signature test passed (including altered message rejection).</string>
+    <string name="identity_failed">Device identity test failed. The existing key is not replaced automatically.</string>
+    <string name="identity_hardware">Signing key protected by secure hardware (reported by Android).</string>
+    <string name="identity_software">Keystore signing key without confirmed hardware protection.</string>
+    <string name="identity_hardware_unknown">Hardware protection could not be determined.</string>
+    <string name="identity_fingerprint">Public key fingerprint · SHA-256</string>
+    <string name="identity_retest">Test device identity</string>
+    <string name="identity_not_peer_verified">This is a local key test only. Peer identity verification and end-to-end media encryption are not implemented yet.</string>
 </resources>

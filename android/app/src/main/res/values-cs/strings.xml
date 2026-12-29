@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.58 · prototyp</string>
+    <string name="prototype">Verze 0.0.49 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -241,7 +241,7 @@
     <string name="roster_parent">Rodičovská jednotka · %1$s</string>
     <string name="roster_authorized">Spárováno · živý stav zatím neznámý</string>
     <string name="roster_failed">Seznam se nepodařilo načíst. Opakuji pokus…</string>
-    <string name="roster_update_required">Aktualizuj server na verzi 0.0.4 nebo novější.</string>
+    <string name="roster_update_required">Aktualizuj server na verzi 0.0.5 nebo novější.</string>
     <string name="roster_limit">Zobrazeno pouze prvních 100 jednotek.</string>
     <string name="roster_expired">Kód vypršel. Zavři okno a vytvoř novou pozvánku.</string>
     <string name="roster_share">Sdílet kód</string>
@@ -254,4 +254,14 @@
     <string name="pair_leave">Odhlásit a zrušit spárování</string>
     <string name="pair_leave_detail">Odebrat tuto jednotku ze seznamu chůvičky a zneplatnit její přístup na serveru? Pro nové spárování bude nutná nová pozvánka.</string>
     <string name="pair_left">Odhlášeno. Přístup rodičovské jednotky byl odebrán.</string>
+    <string name="identity_title">Kryptografická identita zařízení</string>
+    <string name="identity_help">Podpisový klíč je vytvořen a uložen v Android Keystore v tomto telefonu. Tento test neposílá klíče na server.</string>
+    <string name="identity_test_pass">Místní test podpisu prošel (včetně odmítnutí změněné zprávy).</string>
+    <string name="identity_failed">Test identity selhal. Existující klíč se automaticky nenahrazuje.</string>
+    <string name="identity_hardware">Podpisový klíč chráněný bezpečnostním hardwarem (podle Androidu).</string>
+    <string name="identity_software">Klíč v Keystore bez potvrzené hardwarové ochrany.</string>
+    <string name="identity_hardware_unknown">Hardwarovou ochranu se nepodařilo zjistit.</string>
+    <string name="identity_fingerprint">Otisk veřejného klíče · SHA-256</string>
+    <string name="identity_retest">Otestovat identitu zařízení</string>
+    <string name="identity_not_peer_verified">Jde pouze o místní test klíče. Vzájemné ověření telefonů a koncové šifrování médií zatím nejsou implementovány.</string>
 </resources>

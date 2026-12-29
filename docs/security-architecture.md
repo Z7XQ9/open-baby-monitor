@@ -1,0 +1,43 @@
+# Security architecture: endpoint identity and media confidentiality
+
+Status: requirements and staged implementation, not a security guarantee.
+
+## Threat model
+
+Treat the signaling/relay server, its administrator, and peer discovery as potentially malicious.
+HTTPS protects the client-to-server link, not media from that server. A signed server release
+does not prove the running process is unchanged. The server may attempt to substitute keys,
+inject devices, replay signaling, modify permissions, or deny service. Endpoint compromise
+and physical access to unlocked phones are separate risks. The server can observe connection
+metadata and deny service; availability and traffic anonymity are not guaranteed.
+
+## Implemented in Android 0.0.49
+
+- Per-installation P-256 signing identity held in Android Keystore, separate from bearer tokens
+  and media encryption keys. Public fingerprint is SHA-256 of DER SubjectPublicKeyInfo.
+- Key generated once on application startup, retrieved on later starts. A local random
+  challenge is signed and verified, including rejection of an altered challenge.
+- No network registration or transmission of keys, and no automatic replacement of an
+  existing unusable key. Hardware protection is reported locally where available; it is
+  not remote attestation. Keys may be lost on uninstall, data wipe or Keystore failure.
+
+## Required before real media
+
+1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
+   fingerprint. Both endpoints must verify the binding; server-reported identity alone
+   is insufficient. Existing server-only pairings must not silently become trusted peers.
+2. Use a reviewed, standard authenticated key-establishment protocol; authenticate the
+   media transport and bind fresh session keys to both verified endpoint identities,
+   context, roles and session. Reject substitutions, replay, unknown keys and downgrades.
+   Do not design a bespoke encryption protocol.
+3. Enforce access permissions and revocation at the child endpoint, not solely on the
+   server. Stop affected streams and rotate keys when necessary; no unverified fallback.
+4. Only then enable actual audio/video. Direct WebRTC or relays may carry encrypted packets,
+   but the server must never receive decryption keys or terminate media encryption.
+   Verify by testing a malicious signaling relay and altered/replayed signaling, not only
+   successful calls. Keep media keys separate from long-lived signing keys.
+5. A browser client must also have a trusted delivery/verification mechanism independent
+   of a potentially malicious relay. JavaScript served by that relay alone cannot provide
+   this guarantee. Do not ship a browser mode that weakens the threat model.
+
+Do not expose current prototypes to the internet or use them for supervision.

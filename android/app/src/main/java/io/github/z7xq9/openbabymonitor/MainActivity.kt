@@ -76,6 +76,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     val initialServer = prefs.getString("server_url", "").orEmpty()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var identityAttempt by remember { mutableStateOf(0) }
+    val identityState = rememberDeviceIdentity(identityAttempt)
     var page by rememberSaveable { mutableStateOf("home") }
     var serverReturn by rememberSaveable { mutableStateOf("home") }
     val pager = rememberPagerState(initialPage = 1) { 3 }
@@ -678,6 +680,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                             onServer = { openServerSettings("global") }
                         )
                             PairingPanel(prefs = prefs, server = server, root = root)
+                            DeviceIdentityPanel(identityState, onTest = { identityAttempt++ })
                             if (managementVisible) {
                                 HorizontalDivider()
                                 RealParentUnitsCard(roster = roster, childEnrolled = true,
