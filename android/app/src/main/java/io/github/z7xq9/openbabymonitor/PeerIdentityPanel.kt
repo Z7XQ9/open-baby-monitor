@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import org.json.JSONArray
 import java.security.MessageDigest
 
@@ -52,7 +53,7 @@ private fun savePins(prefs: SharedPreferences, scope: String, pins: List<PeerPin
 
 @Composable
 internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCredential?,
-    identity: IdentityState) {
+    identity: IdentityState, server: String, root: String?, lifecycle: Lifecycle) {
     val own = identity.report?.fingerprint?.let(::normalizedFingerprint)
     if (credential == null || own == null || identity.failed || identity.checking) return
     val scope = remember(credential, own) { pinScope(credential, own) }
@@ -88,6 +89,10 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                             Text(stringResource(R.string.peer_pin_saved), style = MaterialTheme.typography.labelSmall)
                             TextButton(onClick = { remove = pin }) { Text(stringResource(R.string.peer_pin_remove)) }
                         }
+                    }
+                    if (pins.isNotEmpty()) {
+                        HorizontalDivider()
+                        PeerProofPanel(server, root, credential, own, pins, lifecycle)
                     }
                     if (pins.size < limit) {
                         OutlinedTextField(label, { label = it.take(60) },

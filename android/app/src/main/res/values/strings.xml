@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.50 · prototype</string>
+    <string name="prototype">Version 0.0.51 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -280,4 +280,12 @@
     <string name="peer_pin_confirm_help">Confirm only if every character matches the fingerprint on the other phone.</string>
     <string name="peer_pin_confirm">Fingerprint matches</string>
     <string name="peer_pin_remove_help">Remove this local expected identity? This does not change server access.</string>
+    <string name="proof_title">Peer signature test</string>
+    <string name="proof_help">Open settings on both phones and start the test for the expected peer on each phone within 90 seconds. This checks possession of the expected signing key only, not a secure media session.</string>
+    <string name="proof_start">Test: %1$s</string>
+    <string name="proof_wait">Waiting for a fresh signed response from the other phone…</string>
+    <string name="proof_pass">Fresh signature verified against the locally stored fingerprint.</string>
+    <string name="proof_timeout">Test timed out. Start it on both phones again.</string>
+    <string name="proof_invalid">Rejected: unexpected key or invalid signature.</string>
+    <string name="proof_failed">Identity test failed. Check HTTPS, server version 0.0.6 and access permissions.</string>
 </resources>

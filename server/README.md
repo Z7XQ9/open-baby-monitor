@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.5
+# Open Baby Monitor server — 0.0.6
 
 **English** | [Čeština](README.cs.md)
 
@@ -55,6 +55,10 @@ Server 0.0.4 adds POST /api/v1/parent-access (JSON id and allowed boolean). Add 
 ## Individual management and sign-out
 
 Server 0.0.5 adds POST /api/v1/parent-manage and /api/v1/leave; add both exact paths to the Caddy POST allowlist. Names are stored in SQLite with an additive migration. Only the owning child can rename or permanently remove parents; a parent can revoke only its own token, even if paused or already revoked. Keep a database backup before upgrading. Existing tokens are preserved.
+
+## Identity diagnostic relay
+
+Server 0.0.6 adds POST /api/v1/identity-test; add this exact path to the Caddy POST allowlist. It relays bounded diagnostic public keys, nonces and signatures between authorized child/parent credentials. One temporary mailbox per device, expires after 120 seconds (cleaned on subsequent DB transactions). The relay cannot establish peer trust. The endpoint does not carry media or decryption keys. The additive table migration preserves existing pairings. Back up the database before upgrading.
 
 ## Roadmap
 

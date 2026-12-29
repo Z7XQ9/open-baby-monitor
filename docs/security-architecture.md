@@ -35,6 +35,25 @@ metadata and deny service; availability and traffic anonymity are not guaranteed
 - Manual full fingerprints are a development workflow; production must use authenticated
   invitations or QR with explicit trusted out-of-band key binding.
 
+## Implemented in Android 0.0.51 / server 0.0.6
+
+Explicit two-device diagnostic of possession of pinned P-256 signing keys. Each device
+generates a fresh 256-bit nonce; offers and answers have distinct domain-separated
+messages including sender role, both fingerprints and sender nonce, with the receiver
+nonce included in answers. Public keys are decoded and checked against the locally
+pinned SHA-256 fingerprint and curve parameters. An altered key or signature is rejected.
+A previous answer cannot satisfy a new nonce. The untrusted relay stores one bounded
+mailbox per device for 120 seconds; successful results are not persisted, and a test
+cancels on leaving settings or backgrounding. Both users must start the test explicitly.
+This is a diagnostic only, NOT a reviewed authenticated key-establishment protocol,
+session/channel binding, proof of ongoing liveness, or endpoint access enforcement.
+It cannot authorize media. The next stage must use a reviewed authenticated transport
+or key-establishment protocol; do not extend this diagnostic into a custom handshake.
+
+Tests: server/test_pairing.py checks relay scoping, pause/revocation and expiry.
+android/tests/IdentityProofSelfTest.kt is a standalone JVM test for the signature
+verification primitives, replay, role/domain separation and substitution.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

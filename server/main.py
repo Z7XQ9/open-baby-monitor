@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.5"
+SERVER_VERSION = "0.0.6"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -45,6 +45,11 @@ def transaction():
                 code_hash TEXT PRIMARY KEY, kind TEXT NOT NULL,
                 child_id TEXT REFERENCES devices(id), expires INTEGER NOT NULL)""")
             db.execute("DELETE FROM codes WHERE expires <= ?", (int(time.time()),))
+            db.execute("""CREATE TABLE IF NOT EXISTS identity_test (
+                sender TEXT PRIMARY KEY REFERENCES devices(id),
+                source_fp TEXT NOT NULL, target_fp TEXT NOT NULL,
+                message TEXT NOT NULL, expires INTEGER NOT NULL)""")
+            db.execute("DELETE FROM identity_test WHERE expires<=?", (int(time.time()),))
             yield db
 
 def issue_code(db, kind, child_id=None):
@@ -255,6 +260,62 @@ def revoke_parents(request: Request):
         db.execute("UPDATE devices SET revoked=1 WHERE child_id=?", (child_id,))
         db.execute("DELETE FROM codes WHERE child_id=?", (child_id,))
     return reply({"revoked": True})
+
+# A bounded diagnostic mailbox. It is not a trusted key directory,
+# authenticated session, media signaling API or authority on peer identity.
+def identity_exchange(db, header, body):
+    device_id, role, child_id = authenticate(db, header)
+    fields = {"role", "from", "to", "nonce", "key", "offer", "answer_for", "answer"}
+    if not isinstance(body, dict) or set(body) != fields or body["role"] != role:
+        raise HTTPException(400, "Invalid identity test")
+    for field in ("from", "to", "nonce"):
+        if not isinstance(body[field], str) or not re.fullmatch(r"[0-9A-F]{64}", body[field]):
+            raise HTTPException(400, "Invalid identity test")
+    if body["from"] == body["to"]:
+        raise HTTPException(400, "Invalid identity test")
+    def valid_blob(value):
+        return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9+/]{1,256}={0,2}", value) is not None
+    if not valid_blob(body["key"]) or not valid_blob(body["offer"]):
+        raise HTTPException(400, "Invalid identity test")
+    if body["answer_for"] is not None or body["answer"] is not None:
+        if not isinstance(body["answer_for"], str) or not re.fullmatch(r"[0-9A-F]{64}", body["answer_for"]) or not valid_blob(body["answer"]):
+            raise HTTPException(400, "Invalid identity test")
+    # At most one mailbox per device. The client must independently verify
+    # every byte used in the test. Server-side checks only limit routing.
+    db.execute("""INSERT INTO identity_test(sender,source_fp,target_fp,message,expires)
+        VALUES (?,?,?,?,?) ON CONFLICT(sender) DO UPDATE SET
+        source_fp=excluded.source_fp,target_fp=excluded.target_fp,
+        message=excluded.message,expires=excluded.expires""",
+        (device_id, body["from"], body["to"], json.dumps(body), int(time.time())+120))
+    if role == "child":
+        rows = db.execute("""SELECT m.message FROM identity_test m JOIN devices d ON d.id=m.sender
+            WHERE d.child_id=? AND d.role='parent' AND d.allowed=1 AND d.revoked=0
+            AND m.source_fp=? AND m.target_fp=? AND m.expires>? LIMIT 2""",
+            (device_id, body["to"], body["from"], int(time.time()))).fetchall()
+    else:
+        rows = db.execute("""SELECT m.message FROM identity_test m JOIN devices d ON d.id=m.sender
+            WHERE d.id=? AND d.role='child' AND d.allowed=1 AND d.revoked=0
+            AND m.source_fp=? AND m.target_fp=? AND m.expires>? LIMIT 2""",
+            (child_id, body["to"], body["from"], int(time.time()))).fetchall()
+    # Ambiguous routing fails closed. Never pick an arbitrary candidate.
+    if len(rows) > 1:
+        raise HTTPException(409, "Ambiguous peer")
+    return {"peer": json.loads(rows[0][0]) if rows else None}
+
+@app.post("/api/v1/identity-test")
+async def identity_test(request: Request):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 4096:
+            raise HTTPException(413, "Request too large")
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid request")
+    with transaction() as db:
+        result = identity_exchange(db, request.headers.get("authorization", ""), body)
+    return reply(result)
 
 if __name__ == "__main__":
     if sys.argv[1:] != ["--enroll-code"]:

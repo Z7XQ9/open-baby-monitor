@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.5
+# Open Baby Monitor – server 0.0.6
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -78,6 +78,10 @@ Server 0.0.4 přidává POST /api/v1/parent-access (JSON id a logická hodnota a
 ## Individuální správa a odhlášení
 
 Server 0.0.5 přidává POST /api/v1/parent-manage a /api/v1/leave; obě přesné cesty přidejte do povolených POST cest Caddy. Jména se ukládají do SQLite s doplňující migrací. Pouze vlastnící chůvička může přejmenovat nebo trvale odebrat rodiče; rodič odvolá jen vlastní token i při vypnutí nebo předchozím odvolání. Před aktualizací zálohujte databázi. Stávající tokeny zůstávají zachovány.
+
+## Předávání testu identity
+
+Server 0.0.6 přidává POST /api/v1/identity-test; přidejte tuto přesnou cestu do povolených POST cest Caddy. Předává omezené veřejné klíče, výzvy a podpisy mezi oprávněnými jednotkami. Jedna dočasná zpráva na zařízení, platnost 120 sekund (úklid při dalších transakcích). Server neurčuje důvěru protějšků. Nepřenáší média ani dešifrovací klíče. Doplnění tabulky zachová párování. Před aktualizací zálohujte databázi.
 
 ## Plán vývoje
 

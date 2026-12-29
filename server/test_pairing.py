@@ -142,5 +142,43 @@ class PairingTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 main.authenticate(db, "Bearer " + second["token"])
 
+    def test_identity_mailbox_scope_expiry_and_pause(self):
+        import time
+        with main.transaction() as db:
+            child = main.new_device(db, "child")
+            other = main.new_device(db, "child")
+            ch = "Bearer " + child["token"]
+            cid = main.authenticate(db, ch)[0]
+            oid = main.authenticate(db, "Bearer " + other["token"])[0]
+            parent = main.new_device(db, "parent", cid)
+            foreign = main.new_device(db, "parent", oid)
+            ph = "Bearer " + parent["token"]
+            fh = "Bearer " + foreign["token"]
+            pid = main.authenticate(db, ph)[0]
+            def offer(role, source, target):
+                return {"role": role, "from": source*64, "to": target*64,
+                        "nonce": "C"*64, "key": "YWJj", "offer": "YWJj",
+                        "answer_for": None, "answer": None}
+            c, p = offer("child", "A", "B"), offer("parent", "B", "A")
+            self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
+            self.assertIsNone(main.identity_exchange(db, fh, p)["peer"])
+            self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
+            self.assertEqual(main.identity_exchange(db, ph, p)["peer"], c)
+            self.assertEqual(main.identity_exchange(db, ch, c)["peer"], p)
+            with self.assertRaises(HTTPException):
+                main.identity_exchange(db, ph, c)
+            with self.assertRaises(HTTPException):
+                main.identity_exchange(db, ph, dict(p, nonce="bad"))
+            main.set_parent_access(db, ch, pid, False)
+            self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
+            with self.assertRaises(HTTPException):
+                main.identity_exchange(db, ph, p)
+            main.set_parent_access(db, ch, pid, True)
+            db.execute("UPDATE identity_test SET expires=? WHERE sender=?", (int(time.time())-1,pid))
+            self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
+            main.identity_exchange(db, ph, p)
+            main.leave_parent(db, ph)
+            self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
+
 if __name__ == "__main__":
     unittest.main()

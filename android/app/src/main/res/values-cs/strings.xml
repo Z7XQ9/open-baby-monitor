@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.50 · prototyp</string>
+    <string name="prototype">Verze 0.0.51 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -280,4 +280,12 @@
     <string name="peer_pin_confirm_help">Potvrď pouze tehdy, pokud všechny znaky odpovídají otisku na druhém telefonu.</string>
     <string name="peer_pin_confirm">Otisk souhlasí</string>
     <string name="peer_pin_remove_help">Odebrat tuto místní očekávanou identitu? Přístup na serveru se tím nezmění.</string>
+    <string name="proof_title">Test podpisu protějšku</string>
+    <string name="proof_help">Otevři nastavení na obou telefonech a spusť test očekávaného protějšku na každém z nich během 90 sekund. Ověřuje se pouze držení očekávaného podpisového klíče, nikoliv zabezpečený mediální přenos.</string>
+    <string name="proof_start">Otestovat: %1$s</string>
+    <string name="proof_wait">Čekám na novou podepsanou odpověď druhého telefonu…</string>
+    <string name="proof_pass">Nový podpis ověřen vůči místně uloženému otisku.</string>
+    <string name="proof_timeout">Čas testu vypršel. Spusť jej znovu na obou telefonech.</string>
+    <string name="proof_invalid">Odmítnuto: neočekávaný klíč nebo neplatný podpis.</string>
+    <string name="proof_failed">Test identity selhal. Zkontroluj HTTPS, server 0.0.6 a oprávnění.</string>
 </resources>

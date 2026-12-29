@@ -24,6 +24,26 @@ internal object DeviceIdentity {
     data class Report(val fingerprint: String, val hardwareBacked: Boolean?)
 
     @Synchronized
+    fun proofPublicKey(): ECPublicKey {
+        val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
+        return store.getCertificate(ALIAS)?.publicKey as? ECPublicKey
+            ?: error("Missing identity")
+    }
+
+    @Synchronized
+    fun signIdentityTest(message: ByteArray): ByteArray {
+        require(message.size <= 350)
+        require(message.toString(Charsets.US_ASCII).startsWith("OBM-IDENTITY-TEST-V1\n"))
+        val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
+        val key = store.getKey(ALIAS, null) as? PrivateKey ?: error("Missing identity")
+        return Signature.getInstance(SIGNATURE).run {
+            initSign(key)
+            update(message)
+            sign()
+        }
+    }
+
+    @Synchronized
     fun loadAndTest(): Report {
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
         if (!store.containsAlias(ALIAS)) {
