@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.2
+# Open Baby Monitor – server 0.0.3
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -25,20 +25,20 @@ sudo bash server/install.sh
 
 Instalátor odmítne přepsat existující instalaci nebo účet, používá samostatný systémový účet bez možnosti přihlášení, adresář aplikace vlastněný uživatelem root a izolované virtuální prostředí Pythonu. Vytvoří službu systemd, zkontroluje dostupnost API a teprve poté povolí automatické spuštění po startu.
 
-Nenastavuje Caddy, firewall ani router. API naslouchá pouze na 127.0.0.2:3200. Žádné domény ani přihlašovací údaje nejsou pevně zadané v kódu.
+Nenastavuje Caddy, firewall ani router. API naslouchá pouze na 127.0.0.3:3200. Žádné domény ani přihlašovací údaje nejsou pevně zadané v kódu.
 
 ## Ověření funkčnosti
 
 ```bash
 systemctl status chuvicka-server.service --no-pager
-curl -q -fsS http://127.0.0.2:3200/health; echo
+curl -q -fsS http://127.0.0.3:3200/health; echo
 sudo ss -ltnp 'sport = :3200'
 ```
 
 Očekávaná odpověď testovacího API:
 
 ```json
-{"status":"ok","service":"open-baby-monitor","version":"0.0.2"}
+{"status":"ok","service":"open-baby-monitor","version":"0.0.3"}
 ```
 
 ## Volitelné vyhledávání v místní síti (HTTPS již nastaveno)
@@ -49,7 +49,7 @@ Pokud Caddy již poskytuje HTTPS na TCP 443, nainstalujte Avahi a oznamte služb
     sudo install -m 0644 server/open-baby-monitor.service.xml /etc/avahi/services/open-baby-monitor.service
     avahi-browse -rt _obm._tcp
 
-Příkazy spusťte z kořene repozitáře. Oznamuje se pouze IPv4 na místních rozhraních povolených v Avahi; používejte jen v důvěryhodné LAN, případně rozhraní Avahi omezte. Příkazy nemění router, firewall, Caddy ani API. HTTPS musí být dostupné a certifikát musí odpovídat vybrané adrese. Nalezení serveru neověřuje jeho identitu, aplikace stále vyžaduje důvěryhodný certifikát. Odebráním souboru služby oznámení zrušíte. Verze API zůstává 0.0.2.
+Příkazy spusťte z kořene repozitáře. Oznamuje se pouze IPv4 na místních rozhraních povolených v Avahi; používejte jen v důvěryhodné LAN, případně rozhraní Avahi omezte. Příkazy nemění router, firewall, Caddy ani API. HTTPS musí být dostupné a certifikát musí odpovídat vybrané adrese. Nalezení serveru neověřuje jeho identitu, aplikace stále vyžaduje důvěryhodný certifikát. Odebráním souboru služby oznámení zrušíte. Verze API zůstává 0.0.3.
 
 ## Diagnostika problémů
 
@@ -66,6 +66,10 @@ Po aktualizaci služby vytvořte soukromý registrační kód s platností 10 mi
     sudo -u chuvicka_api /opt/chuvicka-server/.venv/bin/python /opt/chuvicka-server/main.py --enroll-code
 
 V Caddy zpřístupněte vedle /health pouze GET /api/v1/status a POST /api/v1/enroll, /api/v1/invite, /api/v1/redeem, /api/v1/revoke-parents směrem k lokálnímu API. Zachovejte ověřované HTTPS. V globálním nastavení Androidu zaregistrujte chůvičku, vytvořte kód pro rodiče a použijte ho na druhém telefonu. Ověřte oba přístupy. SQLite ukládá jen hashe kódů a tokenů; pozvánky platí deset minut a spotřebují se atomicky. Odvolání zatím odebere všechny rodiče dané chůvičky. Zapomenutí přístupu v telefonu jej neodvolá na serveru. QR ani média zatím nejsou implementovány. Nezpřístupňujte internetu. Test transakcí spustíte ze server/: /opt/chuvicka-server/.venv/bin/python -m unittest test_pairing.
+
+## Seznam rodičů
+
+GET /api/v1/status nyní vrací vlastníkovi chůvičky až 100 ID oprávněných rodičů a celkový počet. Rodič seznam nezíská; odvolané přístupy jsou vynechány. Stávající databáze a tokeny zůstávají platné; nové cesty Caddy nejsou potřeba. Nejde o stav živého připojení.
 
 ## Plán vývoje
 

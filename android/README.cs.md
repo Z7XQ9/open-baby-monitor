@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.45
+# Open Baby Monitor – Android 0.0.46
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Živý přenos, párování ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.45
+## Rozhraní 0.0.46
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -61,6 +61,8 @@ Pouze v celoobrazovkovém režimu rodičovské jednotky na výšku je baterka p�
 Nastavení serveru automaticky provede časově omezené vyhledávání DNS-SD v místní síti. Nalezenou IPv4 HTTPS adresu lze vybrat a poté použít stávající uložení, ověření certifikátu a test dostupnosti. Vyhledávání samo nemění důvěru ani neposílá požadavky na nalezené servery. Server musí oznamovat _obm._tcp přes Avahi (viz dokumentace serveru). QR nastavení a párování zatím nejsou implementovány.
 
 V globálním nastavení je první párování se serverem 0.0.2. Chůvičku zaregistruj kódem ze serveru, vytvoř jednorázovou pozvánku pro rodiče, použij ji na rodičovském telefonu a ověř oba přístupy. Tokeny jsou v soukromém nastavení aplikace vázané na adresu a důvěru serveru. Změna kterékoliv hodnoty odstraní místní přístupy. QR, individuální odvolávání a média zatím nejsou implementovány.
+
+Dětská obrazovka nyní zobrazuje skutečný seznam oprávněných rodičů ze serveru 0.0.3 a při zobrazení jej obnovuje každých pět sekund. Tlačítko Přidat rodičovskou jednotku vytváří jednorázovou pozvánku a umožňuje sdílení systémovým dialogem Androidu. Registrace a zadání kódu zůstávají v nastavení. Seznam neprokazuje živé připojení. QR a média zatím nejsou hotové.
 
 ## Sestavení aplikace
 

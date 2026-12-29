@@ -17,15 +17,15 @@ import org.json.JSONObject
 
 private val codePattern = Regex("[0-9a-f]{32}")
 private val tokenPattern = Regex("[0-9a-f]{64}")
-private data class PairingCredential(val role: String, val token: String)
-private class PairingHttpError(val status: Int) : Exception()
+internal data class PairingCredential(val role: String, val token: String)
+internal class PairingHttpError(val status: Int) : Exception()
 
 internal fun clearPairing(prefs: SharedPreferences) {
     prefs.edit().remove("pair_server").remove("pair_root")
         .remove("pair_role").remove("pair_token").apply()
 }
 
-private fun readCredential(prefs: SharedPreferences, server: String, root: String?): PairingCredential? {
+internal fun readCredential(prefs: SharedPreferences, server: String, root: String?): PairingCredential? {
     if (prefs.getString("pair_server", null) != server ||
         prefs.getString("pair_root", null) != (root ?: "")) return null
     val token = prefs.getString("pair_token", null) ?: return null
@@ -34,7 +34,7 @@ private fun readCredential(prefs: SharedPreferences, server: String, root: Strin
         PairingCredential(role, token) else null
 }
 
-private fun requestPairing(server: String, root: String?, action: String,
+internal fun requestPairing(server: String, root: String?, action: String,
     token: String? = null, code: String? = null): JSONObject {
     require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents"))
     val connection = secureConnection(server, root, "/api/v1/$action")
@@ -51,7 +51,7 @@ private fun requestPairing(server: String, root: String?, action: String,
         }
         val status = connection.responseCode
         if (status != 200) throw PairingHttpError(status)
-        return JSONObject(connection.inputStream.use { it.readBounded(4096) }.toString(Charsets.UTF_8))
+        return JSONObject(connection.inputStream.use { it.readBounded(16384) }.toString(Charsets.UTF_8))
     } finally {
         connection.disconnect()
     }

@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.2"
+SERVER_VERSION = "0.0.3"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -130,15 +130,25 @@ def invite(request: Request):
         result = issue_code(db, "invite", child_id)
     return reply(result)
 
+def device_status(db, header):
+    device_id, role, _ = authenticate(db, header)
+    result = {"role": role}
+    if role == "child":
+        result["parents"] = db.execute(
+            "SELECT COUNT(*) FROM devices WHERE child_id=? AND role='parent' AND revoked=0",
+            (device_id,)
+        ).fetchone()[0]
+        # Only the owning child receives the roster, never tokens or token hashes.
+        result["parent_units"] = [{"id": row[0]} for row in db.execute(
+            "SELECT id FROM devices WHERE child_id=? AND role='parent' AND revoked=0 "
+            "ORDER BY rowid LIMIT 100", (device_id,)
+        )]
+    return result
+
 @app.get("/api/v1/status")
 def status(request: Request):
     with transaction() as db:
-        device_id, role, _ = authenticate(db, request.headers.get("authorization", ""))
-        result = {"role": role}
-        if role == "child":
-            result["parents"] = db.execute(
-                "SELECT COUNT(*) FROM devices WHERE child_id=? AND revoked=0", (device_id,)
-            ).fetchone()[0]
+        result = device_status(db, request.headers.get("authorization", ""))
     return reply(result)
 
 @app.post("/api/v1/revoke-parents")

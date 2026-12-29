@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.45 · prototype</string>
+    <string name="prototype">Version 0.0.46 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -166,7 +166,7 @@
     <string name="metered_warning_setting">Warn before starting on mobile data or a metered connection</string>
     <string name="fullscreen_enter">Full-screen preview</string>
     <string name="fullscreen_exit">Exit full-screen preview</string>
-    <string name="fullscreen_viewers">Connected units: %1$d</string>
+    <string name="fullscreen_viewers">Paired units: %1$d</string>
     <string name="home_child">Baby monitor</string>
     <string name="swipe_hint_landscape">Swipe up for the baby monitor, down for the parent unit.</string>
     <string name="remote_no_data">No data</string>
@@ -235,4 +235,15 @@
     <string name="pair_denied">Code or credential rejected, expired or revoked.</string>
     <string name="pair_api_missing">Pairing API unavailable. Update the server and HTTPS configuration.</string>
     <string name="pair_failed">Pairing request failed. Check HTTPS. If a code was already consumed, create a new one.</string>
+    <string name="roster_title">Paired parent units</string>
+    <string name="roster_add">Add parent unit +</string>
+    <string name="roster_enroll_first">Enroll this phone as a child unit first.</string>
+    <string name="roster_parent">Parent unit · %1$s</string>
+    <string name="roster_authorized">Paired · live status not available</string>
+    <string name="roster_failed">Could not load paired units. Retrying…</string>
+    <string name="roster_update_required">Update server to version 0.0.3 or later.</string>
+    <string name="roster_limit">Only the first 100 units are shown.</string>
+    <string name="roster_expired">Code expired. Close and create another invitation.</string>
+    <string name="roster_share">Share code</string>
+    <string name="roster_share_help">On the other phone, select the same trusted server and enter the code in device pairing. Share only with someone you trust.</string>
 </resources>

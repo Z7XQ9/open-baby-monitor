@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.45 · prototyp</string>
+    <string name="prototype">Verze 0.0.46 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -166,7 +166,7 @@
     <string name="metered_warning_setting">Upozorňovat před spuštěním na mobilních datech nebo účtovaném připojení</string>
     <string name="fullscreen_enter">Náhled na celou obrazovku</string>
     <string name="fullscreen_exit">Ukončit náhled na celou obrazovku</string>
-    <string name="fullscreen_viewers">Připojené jednotky: %1$d</string>
+    <string name="fullscreen_viewers">Spárované jednotky: %1$d</string>
     <string name="home_child">Dětská chůvička</string>
     <string name="swipe_hint_landscape">Tahem nahoru otevřeš dětskou chůvičku, dolů rodičovskou jednotku.</string>
     <string name="remote_no_data">Bez údajů</string>
@@ -235,4 +235,15 @@
     <string name="pair_denied">Kód nebo přístup odmítnut, vypršel nebo byl odebrán.</string>
     <string name="pair_api_missing">API párování není dostupné. Aktualizuj server a nastavení HTTPS.</string>
     <string name="pair_failed">Párování se nezdařilo. Zkontroluj HTTPS. Pokud už byl kód použit, vytvoř nový.</string>
+    <string name="roster_title">Spárované rodičovské jednotky</string>
+    <string name="roster_add">Přidat rodičovskou jednotku +</string>
+    <string name="roster_enroll_first">Nejprve zaregistruj tento telefon jako dětskou chůvičku.</string>
+    <string name="roster_parent">Rodičovská jednotka · %1$s</string>
+    <string name="roster_authorized">Spárováno · živý stav zatím neznámý</string>
+    <string name="roster_failed">Seznam se nepodařilo načíst. Opakuji pokus…</string>
+    <string name="roster_update_required">Aktualizuj server na verzi 0.0.3 nebo novější.</string>
+    <string name="roster_limit">Zobrazeno pouze prvních 100 jednotek.</string>
+    <string name="roster_expired">Kód vypršel. Zavři okno a vytvoř novou pozvánku.</string>
+    <string name="roster_share">Sdílet kód</string>
+    <string name="roster_share_help">Na druhém telefonu vyber stejný důvěryhodný server a vlož kód do párování zařízení. Sdílej pouze s důvěryhodnou osobou.</string>
 </resources>

@@ -146,16 +146,11 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     var networkDialog by remember { mutableStateOf(false) }
     var meteredDialog by remember { mutableStateOf(false) }
     var skipMeteredWarning by remember { mutableStateOf(prefs.getBoolean("skip_metered_warning", false)) }
-    var demoViewers by remember { mutableStateOf(loadDemoViewers(prefs)) }
     var audioTest by remember { mutableStateOf(false) }
     var bassTest by remember { mutableStateOf(0f) }
     var midTest by remember { mutableStateOf(0f) }
     var trebleTest by remember { mutableStateOf(0f) }
     var missingServerExpanded by remember { mutableStateOf(false) }
-    fun updateViewers(items: List<DemoViewer>) {
-        demoViewers = items
-        saveDemoViewers(prefs, items)
-    }
     val hasRear = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA) }
     val hasFront = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) }
     val hasFlash = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH) }
@@ -291,18 +286,25 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             onTorch = { torchDemo = !torchDemo }
         )
     }
+    val childVisible = page == "home" &&
+        (if (fullScreen) !parentFullScreen else pager.settledPage == 2)
+    val pairing = remember(server, root, page) { readCredential(prefs, server, root) }
+    val roster = rememberParentRoster(server, root, pairing, childVisible, lifecycle, network)
+    var showInvite by remember(server, root, pairing) { mutableStateOf(false) }
     val viewerList: @Composable (Boolean) -> Unit = { compact ->
-        ParentUnitsDemoCard(
-            viewers = demoViewers,
+        RealParentUnitsCard(
+            roster = roster,
+            childEnrolled = pairing?.role == "child",
             landscape = compact,
             translucent = fullScreen,
-            onAllowed = { id, allowed ->
-                updateViewers(demoViewers.map { if (it.id == id) it.copy(allowed = allowed) else it })
-            },
-            onRename = { id, name ->
-                updateViewers(demoViewers.map { if (it.id == id) it.copy(customName = name) else it })
+            onAdd = {
+                if (pairing?.role == "child") showInvite = true
+                else page = "global"
             }
         )
+    }
+    if (showInvite && childVisible && pairing?.role == "child") {
+        ParentInviteDialog(server, root, pairing, onDismiss = { showInvite = false })
     }
     fun startDemo(acceptedMetered: Boolean = false) {
         // Recheck the active connection at the moment of starting, including
@@ -451,7 +453,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                     cameraStatus = cameraStatus,
                     torchPreview = torchDemo,
                     cameraControls = cameraTools,
-                    viewerCount = demoViewers.size,
+                    viewerCount = roster.count,
                     viewersExpanded = fullScreenViewers,
                     onToggleViewers = {
                         if (!fullScreenViewers) {
@@ -649,10 +651,6 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                                     prefs.edit().putBoolean("skip_remote_torch_warning", !enabled).apply()
                                 })
                             }
-                            ParentUnitsManagement(
-                                viewers = demoViewers,
-                                onChange = { updateViewers(it) }
-                            )
                             HorizontalDivider()
                             Text(stringResource(R.string.audio_test_title), style = MaterialTheme.typography.titleMedium)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
