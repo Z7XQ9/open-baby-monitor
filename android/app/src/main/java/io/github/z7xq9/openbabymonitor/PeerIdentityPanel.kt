@@ -93,6 +93,7 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                     if (pins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, pins, lifecycle)
+                        PeerTlsPanel(credential, own, pins, lifecycle)
                     }
                     if (pins.size < limit) {
                         OutlinedTextField(label, { label = it.take(60) },

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.51 · prototype</string>
+    <string name="prototype">Version 0.0.52 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -288,4 +288,17 @@
     <string name="proof_timeout">Test timed out. Start it on both phones again.</string>
     <string name="proof_invalid">Rejected: unexpected key or invalid signature.</string>
     <string name="proof_failed">Identity test failed. Check HTTPS, server version 0.0.6 and access permissions.</string>
+    <string name="tls_peer_title">Direct encrypted channel test</string>
+    <string name="tls_peer_help">A temporary TLS 1.3 diagnostic between the two phones. Both certificates must match locally stored fingerprints. Only random test bytes are exchanged; no server relay, camera or microphone. This does not grant media access.</string>
+    <string name="tls_peer_unsupported">This diagnostic requires Android 10 or later. No weaker TLS fallback is used.</string>
+    <string name="tls_peer_no_wifi">No private IPv4 address on the active Wi-Fi network. Check local network access and VPN settings.</string>
+    <string name="tls_peer_address">Child address: %1$s</string>
+    <string name="tls_peer_refresh">Refresh Wi-Fi address</string>
+    <string name="tls_peer_enter_address">Child Wi-Fi IPv4 address</string>
+    <string name="tls_peer_child_help">Start the test on the child phone first. The listener closes after 60 seconds if no connection arrives.</string>
+    <string name="tls_peer_parent_help">Enter the address shown on the child phone and start the test on the same accessible local network.</string>
+    <string name="tls_peer_start">Test encrypted channel with %1$s</string>
+    <string name="tls_peer_wait">Testing encrypted connection…</string>
+    <string name="tls_peer_pass">Mutually authenticated TLS channel test passed.</string>
+    <string name="tls_peer_failed">TLS channel test failed. Check the pinned identities, local network reachability and whether the child test is running.</string>
 </resources>

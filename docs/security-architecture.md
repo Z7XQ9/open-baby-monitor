@@ -54,6 +54,23 @@ Tests: server/test_pairing.py checks relay scoping, pause/revocation and expiry.
 android/tests/IdentityProofSelfTest.kt is a standalone JVM test for the signature
 verification primitives, replay, role/domain separation and substitution.
 
+## Implemented in Android 0.0.52
+
+Explicit LAN-only mutual TLS 1.3 diagnostic using Android JSSE (Android 10+),
+the existing Keystore EC signing identities and exact independently pinned SPKI
+fingerprints on both sides. A fresh SSLContext is created per attempt; no weaker
+protocol, platform CA fallback, hostname-based trust, or server-supplied pin is
+used. The child listens on a specific private Wi-Fi IPv4 address and TCP port
+38443 for up to 60 seconds; the parent connects to the manually entered address.
+Only a random 32-byte echo is exchanged after mutual certificate authentication.
+This test deliberately bypasses the signaling server, not VPN settings. It is
+not proof that a future relay or WebRTC media transport is secure. It does not
+enforce the server roster or endpoint media authorization and must not be used
+to transmit media. Android 8/9 transport support remains to be designed without
+a security downgrade. Socket cancellation is bounded by the connect/read
+timeouts and accept polling; no background listener is intended.
+The API/server remains unchanged.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

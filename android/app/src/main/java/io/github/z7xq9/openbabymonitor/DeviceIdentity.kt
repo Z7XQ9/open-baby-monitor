@@ -23,6 +23,14 @@ internal object DeviceIdentity {
 
     data class Report(val fingerprint: String, val hardwareBacked: Boolean?)
 
+    // Used only by the explicit TLS diagnostic. The key stays in Keystore.
+    @Synchronized
+    fun tlsKeyEntry(): KeyStore.PrivateKeyEntry {
+        val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
+        return store.getEntry(ALIAS, null) as? KeyStore.PrivateKeyEntry
+            ?: error("Missing identity")
+    }
+
     @Synchronized
     fun proofPublicKey(): ECPublicKey {
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }

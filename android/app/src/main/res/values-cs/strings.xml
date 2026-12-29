@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.51 · prototyp</string>
+    <string name="prototype">Verze 0.0.52 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -288,4 +288,17 @@
     <string name="proof_timeout">Čas testu vypršel. Spusť jej znovu na obou telefonech.</string>
     <string name="proof_invalid">Odmítnuto: neočekávaný klíč nebo neplatný podpis.</string>
     <string name="proof_failed">Test identity selhal. Zkontroluj HTTPS, server 0.0.6 a oprávnění.</string>
+    <string name="tls_peer_title">Test přímého šifrovaného kanálu</string>
+    <string name="tls_peer_help">Dočasný test TLS 1.3 mezi dvěma telefony. Oba certifikáty musí odpovídat místně uloženým otiskům. Přenášejí se jen náhodné testovací bajty, bez serveru, kamery a mikrofonu. Test neuděluje oprávnění k médiím.</string>
+    <string name="tls_peer_unsupported">Tento test vyžaduje Android 10 nebo novější. Slabší TLS se nepoužije.</string>
+    <string name="tls_peer_no_wifi">Aktivní Wi-Fi nemá soukromou IPv4 adresu. Zkontroluj přístup do místní sítě a nastavení VPN.</string>
+    <string name="tls_peer_address">Adresa chůvičky: %1$s</string>
+    <string name="tls_peer_refresh">Obnovit adresu Wi-Fi</string>
+    <string name="tls_peer_enter_address">IPv4 adresa Wi-Fi chůvičky</string>
+    <string name="tls_peer_child_help">Nejprve spusť test na chůvičce. Pokud se nikdo nepřipojí, naslouchání skončí po 60 sekundách.</string>
+    <string name="tls_peer_parent_help">Zadej adresu zobrazenou na chůvičce a spusť test ve stejné dostupné místní síti.</string>
+    <string name="tls_peer_start">Otestovat šifrovaný kanál s %1$s</string>
+    <string name="tls_peer_wait">Testuji šifrované spojení…</string>
+    <string name="tls_peer_pass">Test vzájemně ověřeného TLS kanálu prošel.</string>
+    <string name="tls_peer_failed">Test TLS kanálu selhal. Zkontroluj uložené otisky, dostupnost místní sítě a spuštění testu na chůvičce.</string>
 </resources>

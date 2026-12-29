@@ -1,10 +1,10 @@
-# Open Baby Monitor – Android 0.0.51
+# Open Baby Monitor – Android 0.0.52
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
 Prototyp uživatelského rozhraní a testu HTTPS. Párování přes server je implementováno; živý přenos, vzájemné ověření telefonů ani přístup ke kameře a mikrofonu zatím nejsou implementovány. Nepoužívejte jej k hlídání dítěte.
 
-## Rozhraní 0.0.51
+## Rozhraní 0.0.52
 
 V nastavení aplikace lze zvolit jazyk telefonu, češtinu nebo angličtinu. Úvodní obrazovka je uprostřed tří vodorovně posuvných stránek: vlevo rodičovská a vpravo dětská jednotka. Tlačítka režimů přecházejí na příslušnou stránku animací. Tři nadpisy se při posouvání pohybují a aktivní nadpis se zvětšuje uprostřed; lze na ně i klepnout. Jediné ozubené kolo zůstává vpravo dole na všech třech stránkách a další čtyři ikony se vedle něj vysouvají při přechodu do režimu jednotky. Ozubené kolo otevírá nastavení přenosu (v režimech jednotek), jazyka a serveru. Tah začínejte kousek uvnitř displeje kvůli systémovému gestu Zpět. Mediální ovládání je neaktivní a plánované volby jsou označené. Ikony jsou dočasné vektorové podklady. Čeká na test na telefonu.
 
@@ -68,11 +68,13 @@ Přepínače v seznamu rodičů nyní skutečně vypínají a obnovují individu
 
 Se serverem 0.0.5 je skutečný seznam rodičů také v globálním nastavení registrované chůvičky. Kliknutím na jméno lze přejmenovat, přepínačem dočasně vypnout a odebráním trvale zneplatnit přístup. Rodič se odhlásí v nastavení párování, čímž odvolá vlastní token i při vypnutém přístupu. Stávající párování zůstávají platná. Živý stav a média nejsou implementovány.
 
-Android 0.0.51 vytváří trvalou podpisovou identitu P-256 pro instalaci aplikace v Android Keystore. Nastavení zobrazuje otisk veřejného klíče SHA-256, místní test podpisu a dostupné informace o hardwarové ochraně. Zatím bez změny serveru, registrace klíče v síti a vzájemného ověření. Viz [bezpečnostní architektura](../docs/security-architecture.md).
+Android 0.0.52 vytváří trvalou podpisovou identitu P-256 pro instalaci aplikace v Android Keystore. Nastavení zobrazuje otisk veřejného klíče SHA-256, místní test podpisu a dostupné informace o hardwarové ochraně. Zatím bez změny serveru, registrace klíče v síti a vzájemného ověření. Viz [bezpečnostní architektura](../docs/security-architecture.md).
 
-Android 0.0.51 přidává místní očekávané otisky protějšků do globálního nastavení spárovaných zařízení. Porovnej celý SHA-256 otisk přímo na druhém telefonu, přidej místní jméno a potvrď. Chůvička může uložit více rodičů, rodič jednu chůvičku. Otisky jsou vázané na aktuální přístup a vlastní klíč a mažou se při resetu párování. Server je nedodává; výměna podpisů ani autorizace médií je zatím nepoužívají. Odebrání otisku neodvolává přístup na serveru. Nejde o dokončené ověření protějšku.
+Android 0.0.52 přidává místní očekávané otisky protějšků do globálního nastavení spárovaných zařízení. Porovnej celý SHA-256 otisk přímo na druhém telefonu, přidej místní jméno a potvrď. Chůvička může uložit více rodičů, rodič jednu chůvičku. Otisky jsou vázané na aktuální přístup a vlastní klíč a mažou se při resetu párování. Server je nedodává; výměna podpisů ani autorizace médií je zatím nepoužívají. Odebrání otisku neodvolává přístup na serveru. Nejde o dokončené ověření protějšku.
 
-Android 0.0.51 přidává výslovný test podpisů dvou telefonů se serverem 0.0.6. Oba spustí test v nastavení očekávané identity. Podpisy ECDSA zahrnují čerstvé náhodné výzvy, roli a oba očekávané otisky. Výsledky se neukládají ani nepovolují média; sjednání klíčů zatím není hotové. Viz [bezpečnostní architektura](../docs/security-architecture.md).
+Android 0.0.52 přidává výslovný test podpisů dvou telefonů se serverem 0.0.6. Oba spustí test v nastavení očekávané identity. Podpisy ECDSA zahrnují čerstvé náhodné výzvy, roli a oba očekávané otisky. Výsledky se neukládají ani nepovolují média; sjednání klíčů zatím není hotové. Viz [bezpečnostní architektura](../docs/security-architecture.md).
+
+Android 0.0.52 přidává výslovný test přímého vzájemně autentizovaného TLS 1.3 v LAN (Android 10+). Spusť test na chůvičce, zadej zobrazenou soukromou IPv4 adresu na rodičovském telefonu a spusť jeho test. Oba otisky SPKI musí odpovídat nezávisle uloženým otiskům; přenáší se jen 32 náhodných bajtů s jejich vrácením. Bez změny serveru, bez slabšího TLS, kamery a mikrofonu. Nejde o produkční mediální kanál ani vynucení přístupu. VPN nebo izolace Wi-Fi může test znemožnit.
 
 ## Sestavení aplikace
 
