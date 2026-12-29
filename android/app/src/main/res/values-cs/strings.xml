@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.47 · prototyp</string>
+    <string name="prototype">Verze 0.0.58 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -249,4 +249,9 @@
     <string name="roster_paused">Přístup vypnutý</string>
     <string name="roster_paused_detail">Tato rodičovská jednotka nemá přístup, dokud ji znovu nepovolíš. Nové párování není nutné.</string>
     <string name="roster_access_failed">Změna přístupu se nezdařila. Zkontroluj server a zkus to znovu.</string>
+    <string name="roster_remove">Odebrat rodičovskou jednotku</string>
+    <string name="roster_remove_detail">Trvale odebrat přístup této jednotce? Pro nové spárování bude nutná nová pozvánka.</string>
+    <string name="pair_leave">Odhlásit a zrušit spárování</string>
+    <string name="pair_leave_detail">Odebrat tuto jednotku ze seznamu chůvičky a zneplatnit její přístup na serveru? Pro nové spárování bude nutná nová pozvánka.</string>
+    <string name="pair_left">Odhlášeno. Přístup rodičovské jednotky byl odebrán.</string>
 </resources>

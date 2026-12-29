@@ -63,7 +63,7 @@ class PairingTests(unittest.TestCase):
             db.execute("UPDATE devices SET revoked=1 WHERE id=?", (revoked_id,))
             status = main.device_status(db, "Bearer " + child["token"])
             self.assertEqual(status, {"role": "child", "parents": 1,
-                                      "parent_units": [{"id": parent_id, "allowed": True}]})
+                                      "parent_units": [{"id": parent_id, "allowed": True, "name": None}]})
             self.assertEqual(main.device_status(db, "Bearer " + parent["token"]), {"role": "parent"})
             self.assertEqual(main.device_status(db, "Bearer " + foreign["token"]), {"role": "parent"})
             self.assertEqual(main.device_status(db, "Bearer " + other["token"])["parents"], 1)
@@ -88,7 +88,7 @@ class PairingTests(unittest.TestCase):
             self.assertEqual(exc.exception.status_code, 403)
             main.set_parent_access(db, header, pid, False)
             self.assertEqual(main.device_status(db, header)["parent_units"],
-                             [{"id": pid, "allowed": False}])
+                             [{"id": pid, "allowed": False, "name": None}])
             with self.assertRaises(HTTPException) as exc:
                 main.authenticate(db, ph)
             self.assertEqual(exc.exception.status_code, 401)
@@ -110,6 +110,37 @@ class PairingTests(unittest.TestCase):
         with main.transaction() as db:
             self.assertEqual(main.authenticate(db, "Bearer " + token)[1], "child")
             self.assertEqual(db.execute("SELECT allowed FROM devices").fetchone()[0], 1)
+
+    def test_manage_and_leave(self):
+        with main.transaction() as db:
+            child = main.new_device(db, "child")
+            other = main.new_device(db, "child")
+            header = "Bearer " + child["token"]
+            child_id = main.authenticate(db, header)[0]
+            parent = main.new_device(db, "parent", child_id)
+            second = main.new_device(db, "parent", child_id)
+            ph = "Bearer " + parent["token"]
+            pid = main.authenticate(db, ph)[0]
+            sid = main.authenticate(db, "Bearer " + second["token"])[0]
+            rename = {"id": pid, "action": "rename", "name": "Babička"}
+            with self.assertRaises(HTTPException):
+                main.manage_parent(db, "Bearer " + other["token"], rename)
+            with self.assertRaises(HTTPException):
+                main.manage_parent(db, ph, rename)
+            main.manage_parent(db, header, rename)
+            self.assertEqual(main.device_status(db, header)["parent_units"][0]["name"], "Babička")
+            main.set_parent_access(db, header, pid, False)
+            self.assertTrue(main.leave_parent(db, ph)["revoked"])
+            self.assertTrue(main.leave_parent(db, ph)["revoked"])
+            self.assertEqual(main.device_status(db, header)["parents"], 1)
+            with self.assertRaises(HTTPException):
+                main.authenticate(db, ph)
+            with self.assertRaises(HTTPException):
+                main.leave_parent(db, header)
+            main.manage_parent(db, header, {"id": sid, "action": "remove"})
+            self.assertEqual(main.device_status(db, header)["parents"], 0)
+            with self.assertRaises(HTTPException):
+                main.authenticate(db, "Bearer " + second["token"])
 
 if __name__ == "__main__":
     unittest.main()

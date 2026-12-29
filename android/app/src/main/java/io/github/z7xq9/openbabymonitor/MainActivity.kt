@@ -288,12 +288,21 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     }
     val childVisible = page == "home" &&
         (if (fullScreen) !parentFullScreen else pager.settledPage == 2)
-    val pairing = remember(server, root, page) { readCredential(prefs, server, root) }
+    var credentialVersion by remember { mutableStateOf(0) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == null || changed.startsWith("pair_")) credentialVersion++
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val pairing = remember(server, root, page, credentialVersion) { readCredential(prefs, server, root) }
     var rosterRefresh by remember(server, root, pairing) { mutableStateOf(0) }
     var accessPending by remember(server, root, pairing) { mutableStateOf(false) }
     var accessError by remember(server, root, pairing) { mutableStateOf(false) }
-    val roster = rememberParentRoster(server, root, pairing, childVisible, lifecycle, network, rosterRefresh)
-    fun setAccess(id: String, allowed: Boolean) {
+    val managementVisible = page == "global" && pairing?.role == "child"
+    val roster = rememberParentRoster(server, root, pairing, childVisible || managementVisible, lifecycle, network, rosterRefresh)
+    fun changeParent(action: String, payload: org.json.JSONObject) {
         val auth = pairing ?: return
         if (auth.role != "child" || accessPending) return
         val address = server
@@ -303,10 +312,11 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
         scope.launch {
             try {
                 val response = withContext(Dispatchers.IO) {
-                    requestPairing(address, ca, "parent-access", auth.token,
-                        payload = org.json.JSONObject().put("id", id).put("allowed", allowed))
+                    requestPairing(address, ca, action, auth.token, payload = payload)
                 }
-                require(response.getString("id") == id && response.getBoolean("allowed") == allowed)
+                require(response.getString("id") == payload.getString("id"))
+                if (action == "parent-access") require(response.getBoolean("allowed") == payload.getBoolean("allowed"))
+                else require(response.getBoolean("ok") && response.getString("action") == payload.getString("action"))
                 rosterRefresh++
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -318,6 +328,12 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             }
         }
     }
+    fun setAccess(id: String, allowed: Boolean) = changeParent("parent-access",
+        org.json.JSONObject().put("id", id).put("allowed", allowed))
+    fun renameParent(id: String, name: String) = changeParent("parent-manage",
+        org.json.JSONObject().put("id", id).put("action", "rename").put("name", name))
+    fun removeParent(id: String) = changeParent("parent-manage",
+        org.json.JSONObject().put("id", id).put("action", "remove"))
     var showInvite by remember(server, root, pairing) { mutableStateOf(false) }
     val viewerList: @Composable (Boolean) -> Unit = { compact ->
         RealParentUnitsCard(
@@ -328,13 +344,15 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             pending = accessPending,
             accessError = accessError,
             onAllowed = ::setAccess,
+            onRename = ::renameParent,
+            onRemove = ::removeParent,
             onAdd = {
                 if (pairing?.role == "child") showInvite = true
                 else page = "global"
             }
         )
     }
-    if (showInvite && childVisible && pairing?.role == "child") {
+    if (showInvite && (childVisible || managementVisible) && pairing?.role == "child") {
         ParentInviteDialog(server, root, pairing, onDismiss = { showInvite = false })
     }
     fun startDemo(acceptedMetered: Boolean = false) {
@@ -660,6 +678,14 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                             onServer = { openServerSettings("global") }
                         )
                             PairingPanel(prefs = prefs, server = server, root = root)
+                            if (managementVisible) {
+                                HorizontalDivider()
+                                RealParentUnitsCard(roster = roster, childEnrolled = true,
+                                    landscape = false, translucent = false,
+                                    onAdd = { showInvite = true }, pending = accessPending,
+                                    accessError = accessError, onAllowed = ::setAccess,
+                                    onRename = ::renameParent, onRemove = ::removeParent, management = true)
+                            }
                             HorizontalDivider()
                             DisplayPreferences(
                                 cameraConfirmation = !skipCameraConfirmation,

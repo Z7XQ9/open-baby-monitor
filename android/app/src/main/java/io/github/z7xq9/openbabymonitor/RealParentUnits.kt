@@ -3,6 +3,7 @@ package io.github.z7xq9.openbabymonitor
 import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-internal data class ParentAccess(val id: String, val allowed: Boolean)
+internal data class ParentAccess(val id: String, val allowed: Boolean, val name: String? = null)
 
 internal data class ParentRoster(
     val units: List<ParentAccess> = emptyList(),
@@ -64,7 +65,7 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
                     if (array == null) ParentRoster(error = R.string.roster_update_required)
                     else {
                         require(array.length() <= 100)
-                        if ((0 until array.length()).any { !array.getJSONObject(it).has("allowed") }) {
+                        if ((0 until array.length()).any { !array.getJSONObject(it).has("allowed") || !array.getJSONObject(it).has("name") }) {
                             ParentRoster(error = R.string.roster_update_required)
                         } else {
                             val units = (0 until array.length()).map {
@@ -73,7 +74,8 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
                                 require(id.matches(Regex("[0-9a-f]{32}")))
                                 val allowed = item.get("allowed")
                                 require(allowed is Boolean)
-                                ParentAccess(id, allowed)
+                                val name = if (item.isNull("name")) null else item.getString("name").take(120)
+                                ParentAccess(id, allowed, name)
                             }.distinctBy { it.id }
                             val count = result.getInt("parents")
                             require(count >= units.size)
@@ -98,7 +100,8 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
 @Composable
 internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
     landscape: Boolean, translucent: Boolean, onAdd: () -> Unit,
-    pending: Boolean, accessError: Boolean, onAllowed: (String, Boolean) -> Unit) {
+    pending: Boolean, accessError: Boolean, onAllowed: (String, Boolean) -> Unit,
+    onRename: (String, String) -> Unit, onRemove: (String) -> Unit, management: Boolean = false) {
     OutlinedCard(
         modifier = if (landscape && !translucent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -115,7 +118,7 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
                 style = if (landscape) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
             val contentModifier = when {
                 landscape || translucent -> Modifier.weight(1f, fill = !translucent).fillMaxWidth()
-                else -> Modifier.fillMaxWidth().heightIn(max = 224.dp)
+                else -> Modifier.fillMaxWidth().heightIn(max = if (management) 340.dp else 224.dp)
             }
             LazyColumn(contentModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!childEnrolled) {
@@ -129,8 +132,20 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
                     item { Text(stringResource(R.string.parent_units_empty), style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(roster.units, key = { it.id }) { unit ->
-                        RealParentRow(unit, compact = landscape, pending = pending,
-                            onAllowed = { onAllowed(unit.id, it) })
+                        Column {
+                            RealParentRow(unit, compact = landscape, pending = pending,
+                                onAllowed = { onAllowed(unit.id, it) },
+                                onRename = { onRename(unit.id, it) }, onRemove = { onRemove(unit.id) })
+                            if (management) {
+                                // Same real roster in settings, with a clearly visible removal action.
+                                var confirm by remember { mutableStateOf(false) }
+                                TextButton(onClick = { confirm = true }, enabled = !pending) {
+                                    Text(stringResource(R.string.roster_remove), color = MaterialTheme.colorScheme.error)
+                                }
+                                if (confirm) RemoveParentDialog(onDismiss = { confirm = false },
+                                    onRemove = { confirm = false; onRemove(unit.id) })
+                            }
+                        }
                         HorizontalDivider()
                     }
                 }
@@ -154,9 +169,12 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
 
 @Composable
 private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean,
-    onAllowed: (Boolean) -> Unit) {
+    onAllowed: (Boolean) -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit) {
     var showInfo by remember { mutableStateOf(false) }
-    val name = stringResource(R.string.roster_parent, unit.id.takeLast(8).uppercase(java.util.Locale.ROOT))
+    var rename by remember { mutableStateOf(false) }
+    var remove by remember { mutableStateOf(false) }
+    val defaultName = stringResource(R.string.roster_parent, unit.id.takeLast(8).uppercase(java.util.Locale.ROOT))
+    val name = unit.name ?: defaultName
     val description = stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused)
     val accessLabel = stringResource(R.string.viewer_access, name)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +188,8 @@ private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean
             Modifier.size(if (compact) 16.dp else 20.dp))
         Spacer(Modifier.width(if (compact) 3.dp else 8.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, modifier = Modifier.clickable(enabled = !pending) { rename = true },
+                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(description, style = MaterialTheme.typography.labelSmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -181,9 +200,41 @@ private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean
     if (showInfo) {
         AlertDialog(onDismissRequest = { showInfo = false },
             title = { Text(name) },
-            text = { Text(stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused_detail)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused_detail))
+                    TextButton(enabled = !pending, onClick = { showInfo = false; rename = true }) {
+                        Text(stringResource(R.string.viewer_rename))
+                    }
+                    TextButton(enabled = !pending, onClick = { showInfo = false; remove = true }) {
+                        Text(stringResource(R.string.roster_remove), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) } })
     }
+    if (rename) {
+        var draft by remember { mutableStateOf(name.take(60)) }
+        AlertDialog(onDismissRequest = { rename = false },
+            title = { Text(stringResource(R.string.viewer_rename)) },
+            text = { OutlinedTextField(value = draft, onValueChange = { draft = it.take(60) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.viewer_name_label)) }) },
+            confirmButton = { TextButton(enabled = draft.isNotBlank() && !pending,
+                onClick = { rename = false; onRename(draft.trim()) }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { rename = false }) { Text(stringResource(R.string.close)) } })
+    }
+    if (remove) RemoveParentDialog(onDismiss = { remove = false },
+        onRemove = { remove = false; onRemove() })
+}
+
+@Composable
+private fun RemoveParentDialog(onDismiss: () -> Unit, onRemove: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.roster_remove)) },
+        text = { Text(stringResource(R.string.roster_remove_detail)) },
+        confirmButton = { TextButton(onClick = onRemove) { Text(stringResource(R.string.answer_yes)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.answer_no)) } })
 }
 
 @Composable

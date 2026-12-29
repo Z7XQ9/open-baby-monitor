@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.4
+# Open Baby Monitor server — 0.0.5
 
 **English** | [Čeština](README.cs.md)
 
@@ -51,6 +51,10 @@ GET /api/v1/status now includes up to 100 authorized parent IDs for the owning c
 ## Pause and resume access
 
 Server 0.0.4 adds POST /api/v1/parent-access (JSON id and allowed boolean). Add that exact path to the existing Caddy POST allowlist. Only the owning child can change access. A paused credential is rejected until resumed; revoked credentials cannot be resumed. Existing SQLite databases gain the allowed column automatically (default true). Keep a database backup before upgrading. No live media or end-to-end cryptographic enforcement exists yet.
+
+## Individual management and sign-out
+
+Server 0.0.5 adds POST /api/v1/parent-manage and /api/v1/leave; add both exact paths to the Caddy POST allowlist. Names are stored in SQLite with an additive migration. Only the owning child can rename or permanently remove parents; a parent can revoke only its own token, even if paused or already revoked. Keep a database backup before upgrading. Existing tokens are preserved.
 
 ## Roadmap
 

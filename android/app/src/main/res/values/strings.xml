@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.47 · prototype</string>
+    <string name="prototype">Version 0.0.58 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -249,4 +249,9 @@
     <string name="roster_paused">Access paused</string>
     <string name="roster_paused_detail">This parent cannot access the server until enabled again. No new pairing is required.</string>
     <string name="roster_access_failed">Access change failed. Check the server and try again.</string>
+    <string name="roster_remove">Remove parent unit</string>
+    <string name="roster_remove_detail">Permanently revoke this parent credential? A new invitation is required to pair again.</string>
+    <string name="pair_leave">Sign out and unpair</string>
+    <string name="pair_leave_detail">Remove this parent from the child roster and invalidate its credential on the server? Pair again using a new invitation.</string>
+    <string name="pair_left">Signed out. The parent credential is revoked.</string>
 </resources>

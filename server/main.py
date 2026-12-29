@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.4"
+SERVER_VERSION = "0.0.5"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -39,6 +39,8 @@ def transaction():
             # Upgrade existing databases in the same serialized transaction.
             if "allowed" not in {row[1] for row in db.execute("PRAGMA table_info(devices)")}:
                 db.execute("ALTER TABLE devices ADD COLUMN allowed INTEGER NOT NULL DEFAULT 1 CHECK(allowed IN (0,1))")
+            if "name" not in {row[1] for row in db.execute("PRAGMA table_info(devices)")}:
+                db.execute("ALTER TABLE devices ADD COLUMN name TEXT")
             db.execute("""CREATE TABLE IF NOT EXISTS codes (
                 code_hash TEXT PRIMARY KEY, kind TEXT NOT NULL,
                 child_id TEXT REFERENCES devices(id), expires INTEGER NOT NULL)""")
@@ -143,8 +145,8 @@ def device_status(db, header):
             (device_id,)
         ).fetchone()[0]
         # Only the owning child receives the roster, never tokens or token hashes.
-        result["parent_units"] = [{"id": row[0], "allowed": bool(row[1])} for row in db.execute(
-            "SELECT id,allowed FROM devices WHERE child_id=? AND role='parent' AND revoked=0 "
+        result["parent_units"] = [{"id": row[0], "allowed": bool(row[1]), "name": row[2]} for row in db.execute(
+            "SELECT id,allowed,name FROM devices WHERE child_id=? AND role='parent' AND revoked=0 "
             "ORDER BY rowid LIMIT 100", (device_id,)
         )]
     return result
@@ -182,6 +184,68 @@ async def parent_access(request: Request):
         raise HTTPException(400, "Invalid request")
     with transaction() as db:
         result = set_parent_access(db, request.headers.get("authorization", ""), body["id"], body["allowed"])
+    return reply(result)
+
+def manage_parent(db, header, body):
+    child_id, _, _ = authenticate(db, header, "child")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Invalid request")
+    parent_id = body.get("id")
+    action = body.get("action")
+    if not isinstance(parent_id, str) or not CODE_RE.fullmatch(parent_id):
+        raise HTTPException(400, "Invalid parent ID")
+    if action == "rename" and set(body) == {"id", "action", "name"}:
+        name = body["name"]
+        if not isinstance(name, str):
+            raise HTTPException(400, "Invalid name")
+        name = name.strip()
+        if not 1 <= len(name) <= 60 or any(ord(c) < 32 or 127 <= ord(c) <= 159 or 0xD800 <= ord(c) <= 0xDFFF for c in name):
+            raise HTTPException(400, "Invalid name")
+        updated = db.execute(
+            "UPDATE devices SET name=? WHERE id=? AND child_id=? AND role='parent' AND revoked=0",
+            (name, parent_id, child_id))
+    elif action == "remove" and set(body) == {"id", "action"}:
+        updated = db.execute(
+            "UPDATE devices SET revoked=1,allowed=0 WHERE id=? AND child_id=? AND role='parent' AND revoked=0",
+            (parent_id, child_id))
+    else:
+        raise HTTPException(400, "Invalid request")
+    if updated.rowcount != 1:
+        raise HTTPException(404, "Parent not found")
+    return {"id": parent_id, "action": action, "ok": True}
+
+@app.post("/api/v1/parent-manage")
+async def parent_manage(request: Request):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 1024:
+            raise HTTPException(413, "Request too large")
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid request")
+    with transaction() as db:
+        result = manage_parent(db, request.headers.get("authorization", ""), body)
+    return reply(result)
+
+def leave_parent(db, header):
+    # A paused or already revoked parent can only revoke its own credential.
+    # This operation is idempotent, including retry after a lost response.
+    token = header.removeprefix("Bearer ")
+    if not header.startswith("Bearer ") or not TOKEN_RE.fullmatch(token):
+        raise HTTPException(401, "Invalid credentials")
+    updated = db.execute(
+        "UPDATE devices SET revoked=1,allowed=0 WHERE token_hash=? AND role='parent'",
+        (digest(token),))
+    if updated.rowcount != 1:
+        raise HTTPException(401, "Invalid credentials")
+    return {"revoked": True}
+
+@app.post("/api/v1/leave")
+def leave(request: Request):
+    with transaction() as db:
+        result = leave_parent(db, request.headers.get("authorization", ""))
     return reply(result)
 
 @app.post("/api/v1/revoke-parents")

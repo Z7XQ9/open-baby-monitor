@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.4
+# Open Baby Monitor – server 0.0.5
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -74,6 +74,10 @@ GET /api/v1/status nyní vrací vlastníkovi chůvičky až 100 ID oprávněnýc
 ## Vypnutí a obnovení přístupu
 
 Server 0.0.4 přidává POST /api/v1/parent-access (JSON id a logická hodnota allowed). Přidejte přesně tuto cestu do stávajícího seznamu povolených POST cest Caddy. Přístup mění pouze vlastnící chůvička. Vypnutý token je odmítán až do obnovení, odvolaný token obnovit nelze. SQLite automaticky přidá sloupec allowed (výchozí true). Před aktualizací zálohujte databázi. Živá média ani koncové kryptografické vynucení zatím neexistují.
+
+## Individuální správa a odhlášení
+
+Server 0.0.5 přidává POST /api/v1/parent-manage a /api/v1/leave; obě přesné cesty přidejte do povolených POST cest Caddy. Jména se ukládají do SQLite s doplňující migrací. Pouze vlastnící chůvička může přejmenovat nebo trvale odebrat rodiče; rodič odvolá jen vlastní token i při vypnutí nebo předchozím odvolání. Před aktualizací zálohujte databázi. Stávající tokeny zůstávají zachovány.
 
 ## Plán vývoje
 

@@ -36,7 +36,7 @@ internal fun readCredential(prefs: SharedPreferences, server: String, root: Stri
 
 internal fun requestPairing(server: String, root: String?, action: String,
     token: String? = null, code: String? = null, payload: JSONObject? = null): JSONObject {
-    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents", "parent-access"))
+    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents", "parent-access", "parent-manage", "leave"))
     val connection = secureConnection(server, root, "/api/v1/$action")
     try {
         connection.requestMethod = if (action == "status") "GET" else "POST"
@@ -54,7 +54,7 @@ internal fun requestPairing(server: String, root: String?, action: String,
         }
         val status = connection.responseCode
         if (status != 200) throw PairingHttpError(status)
-        return JSONObject(connection.inputStream.use { it.readBounded(16384) }.toString(Charsets.UTF_8))
+        return JSONObject(connection.inputStream.use { it.readBounded(65536) }.toString(Charsets.UTF_8))
     } finally {
         connection.disconnect()
     }
@@ -71,6 +71,7 @@ internal fun PairingPanel(prefs: SharedPreferences, server: String, root: String
         var message by remember { mutableStateOf<Int?>(null) }
         var count by remember { mutableStateOf<Int?>(null) }
         var confirmRevoke by remember { mutableStateOf(false) }
+        var confirmLeave by remember { mutableStateOf(false) }
 
         fun run(action: String) {
             if (busy || !validServer(server)) return
@@ -106,6 +107,13 @@ internal fun PairingPanel(prefs: SharedPreferences, server: String, root: String
                             require(response.getString("role") == old?.role)
                             if (old?.role == "child") count = response.getInt("parents")
                             message = R.string.pair_verified
+                        }
+                        "leave" -> {
+                            require(response.getBoolean("revoked"))
+                            clearPairing(prefs)
+                            credential = null
+                            code = ""
+                            message = R.string.pair_left
                         }
                         "revoke-parents" -> {
                             require(response.getBoolean("revoked"))
@@ -161,17 +169,35 @@ internal fun PairingPanel(prefs: SharedPreferences, server: String, root: String
                     Text(stringResource(R.string.pair_check))
                 }
                 count?.let { Text(stringResource(R.string.pair_count, it)) }
-                TextButton(onClick = {
-                    clearPairing(prefs)
-                    credential = null
-                    invite = ""
-                    code = ""
-                    count = null
-                    message = null
-                }, enabled = !busy) { Text(stringResource(R.string.pair_forget)) }
+                if (credential?.role == "parent") {
+                    OutlinedButton(onClick = { confirmLeave = true }, enabled = !busy) {
+                        Text(stringResource(R.string.pair_leave))
+                    }
+                } else {
+                    TextButton(onClick = {
+                        clearPairing(prefs)
+                        credential = null
+                        invite = ""
+                        code = ""
+                        count = null
+                        message = null
+                    }, enabled = !busy) { Text(stringResource(R.string.pair_forget)) }
+                }
             }
             if (busy) CircularProgressIndicator(Modifier.size(24.dp))
             message?.let { Text(stringResource(it)) }
+        }
+        if (confirmLeave) {
+            AlertDialog(onDismissRequest = { confirmLeave = false },
+                title = { Text(stringResource(R.string.pair_leave)) },
+                text = { Text(stringResource(R.string.pair_leave_detail)) },
+                confirmButton = { TextButton(onClick = {
+                    confirmLeave = false
+                    run("leave")
+                }) { Text(stringResource(R.string.answer_yes)) } },
+                dismissButton = { TextButton(onClick = { confirmLeave = false }) {
+                    Text(stringResource(R.string.answer_no))
+                } })
         }
         if (confirmRevoke) {
             AlertDialog(onDismissRequest = { confirmRevoke = false },
