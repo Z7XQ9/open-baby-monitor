@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.46 · prototype</string>
+    <string name="prototype">Version 0.0.47 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -241,9 +241,12 @@
     <string name="roster_parent">Parent unit · %1$s</string>
     <string name="roster_authorized">Paired · live status not available</string>
     <string name="roster_failed">Could not load paired units. Retrying…</string>
-    <string name="roster_update_required">Update server to version 0.0.3 or later.</string>
+    <string name="roster_update_required">Update server to version 0.0.4 or later.</string>
     <string name="roster_limit">Only the first 100 units are shown.</string>
     <string name="roster_expired">Code expired. Close and create another invitation.</string>
     <string name="roster_share">Share code</string>
     <string name="roster_share_help">On the other phone, select the same trusted server and enter the code in device pairing. Share only with someone you trust.</string>
+    <string name="roster_paused">Access paused</string>
+    <string name="roster_paused_detail">This parent cannot access the server until enabled again. No new pairing is required.</string>
+    <string name="roster_access_failed">Access change failed. Check the server and try again.</string>
 </resources>

@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.3
+# Open Baby Monitor – server 0.0.4
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -70,6 +70,10 @@ V Caddy zpřístupněte vedle /health pouze GET /api/v1/status a POST /api/v1/en
 ## Seznam rodičů
 
 GET /api/v1/status nyní vrací vlastníkovi chůvičky až 100 ID oprávněných rodičů a celkový počet. Rodič seznam nezíská; odvolané přístupy jsou vynechány. Stávající databáze a tokeny zůstávají platné; nové cesty Caddy nejsou potřeba. Nejde o stav živého připojení.
+
+## Vypnutí a obnovení přístupu
+
+Server 0.0.4 přidává POST /api/v1/parent-access (JSON id a logická hodnota allowed). Přidejte přesně tuto cestu do stávajícího seznamu povolených POST cest Caddy. Přístup mění pouze vlastnící chůvička. Vypnutý token je odmítán až do obnovení, odvolaný token obnovit nelze. SQLite automaticky přidá sloupec allowed (výchozí true). Před aktualizací zálohujte databázi. Živá média ani koncové kryptografické vynucení zatím neexistují.
 
 ## Plán vývoje
 

@@ -289,7 +289,35 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     val childVisible = page == "home" &&
         (if (fullScreen) !parentFullScreen else pager.settledPage == 2)
     val pairing = remember(server, root, page) { readCredential(prefs, server, root) }
-    val roster = rememberParentRoster(server, root, pairing, childVisible, lifecycle, network)
+    var rosterRefresh by remember(server, root, pairing) { mutableStateOf(0) }
+    var accessPending by remember(server, root, pairing) { mutableStateOf(false) }
+    var accessError by remember(server, root, pairing) { mutableStateOf(false) }
+    val roster = rememberParentRoster(server, root, pairing, childVisible, lifecycle, network, rosterRefresh)
+    fun setAccess(id: String, allowed: Boolean) {
+        val auth = pairing ?: return
+        if (auth.role != "child" || accessPending) return
+        val address = server
+        val ca = root
+        accessPending = true
+        accessError = false
+        scope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    requestPairing(address, ca, "parent-access", auth.token,
+                        payload = org.json.JSONObject().put("id", id).put("allowed", allowed))
+                }
+                require(response.getString("id") == id && response.getBoolean("allowed") == allowed)
+                rosterRefresh++
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                accessError = true
+                rosterRefresh++
+            } finally {
+                accessPending = false
+            }
+        }
+    }
     var showInvite by remember(server, root, pairing) { mutableStateOf(false) }
     val viewerList: @Composable (Boolean) -> Unit = { compact ->
         RealParentUnitsCard(
@@ -297,6 +325,9 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             childEnrolled = pairing?.role == "child",
             landscape = compact,
             translucent = fullScreen,
+            pending = accessPending,
+            accessError = accessError,
+            onAllowed = ::setAccess,
             onAdd = {
                 if (pairing?.role == "child") showInvite = true
                 else page = "global"

@@ -63,13 +63,53 @@ class PairingTests(unittest.TestCase):
             db.execute("UPDATE devices SET revoked=1 WHERE id=?", (revoked_id,))
             status = main.device_status(db, "Bearer " + child["token"])
             self.assertEqual(status, {"role": "child", "parents": 1,
-                                      "parent_units": [{"id": parent_id}]})
+                                      "parent_units": [{"id": parent_id, "allowed": True}]})
             self.assertEqual(main.device_status(db, "Bearer " + parent["token"]), {"role": "parent"})
             self.assertEqual(main.device_status(db, "Bearer " + foreign["token"]), {"role": "parent"})
             self.assertEqual(main.device_status(db, "Bearer " + other["token"])["parents"], 1)
         with self.assertRaises(HTTPException):
             with main.transaction() as db:
                 main.device_status(db, "Bearer " + revoked["token"])
+
+    def test_pause_resume_and_ownership(self):
+        with main.transaction() as db:
+            child = main.new_device(db, "child")
+            other = main.new_device(db, "child")
+            header = "Bearer " + child["token"]
+            child_id = main.authenticate(db, header)[0]
+            parent = main.new_device(db, "parent", child_id)
+            ph = "Bearer " + parent["token"]
+            pid = main.authenticate(db, ph)[0]
+            with self.assertRaises(HTTPException) as exc:
+                main.set_parent_access(db, "Bearer " + other["token"], pid, False)
+            self.assertEqual(exc.exception.status_code, 404)
+            with self.assertRaises(HTTPException) as exc:
+                main.set_parent_access(db, ph, pid, False)
+            self.assertEqual(exc.exception.status_code, 403)
+            main.set_parent_access(db, header, pid, False)
+            self.assertEqual(main.device_status(db, header)["parent_units"],
+                             [{"id": pid, "allowed": False}])
+            with self.assertRaises(HTTPException) as exc:
+                main.authenticate(db, ph)
+            self.assertEqual(exc.exception.status_code, 401)
+            main.set_parent_access(db, header, pid, True)
+            self.assertEqual(main.authenticate(db, ph)[0], pid)
+            db.execute("UPDATE devices SET revoked=1 WHERE id=?", (pid,))
+            with self.assertRaises(HTTPException):
+                main.set_parent_access(db, header, pid, True)
+
+    def test_existing_database_migration(self):
+        import sqlite3
+        with sqlite3.connect(main.DB) as db:
+            db.execute("""CREATE TABLE devices (
+                id TEXT PRIMARY KEY, role TEXT NOT NULL, child_id TEXT,
+                token_hash TEXT UNIQUE NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)""")
+            token = "a" * 64
+            db.execute("INSERT INTO devices VALUES (?,?,?,?,?)",
+                       ("b"*32, "child", None, main.digest(token), 0))
+        with main.transaction() as db:
+            self.assertEqual(main.authenticate(db, "Bearer " + token)[1], "child")
+            self.assertEqual(db.execute("SELECT allowed FROM devices").fetchone()[0], 1)
 
 if __name__ == "__main__":
     unittest.main()

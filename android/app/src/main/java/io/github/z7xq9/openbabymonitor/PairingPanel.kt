@@ -35,15 +35,18 @@ internal fun readCredential(prefs: SharedPreferences, server: String, root: Stri
 }
 
 internal fun requestPairing(server: String, root: String?, action: String,
-    token: String? = null, code: String? = null): JSONObject {
-    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents"))
+    token: String? = null, code: String? = null, payload: JSONObject? = null): JSONObject {
+    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents", "parent-access"))
     val connection = secureConnection(server, root, "/api/v1/$action")
     try {
         connection.requestMethod = if (action == "status") "GET" else "POST"
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
         if (action != "status") {
-            val body = if (code == null) byteArrayOf() else
-                JSONObject().put("code", code).toString().toByteArray(Charsets.UTF_8)
+            val body = when {
+                payload != null -> payload.toString().toByteArray(Charsets.UTF_8)
+                code != null -> JSONObject().put("code", code).toString().toByteArray(Charsets.UTF_8)
+                else -> byteArrayOf()
+            }
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setFixedLengthStreamingMode(body.size)

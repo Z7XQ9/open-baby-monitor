@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.3
+# Open Baby Monitor server — 0.0.4
 
 **English** | [Čeština](README.cs.md)
 
@@ -47,6 +47,10 @@ In Caddy expose only GET /api/v1/status and POST /api/v1/enroll, /api/v1/invite,
 ## Parent roster
 
 GET /api/v1/status now includes up to 100 authorized parent IDs for the owning child and the total count. Parents cannot obtain the roster; revoked entries are excluded. Existing databases and tokens remain valid; no new Caddy routes are needed. This is authorization, not online presence.
+
+## Pause and resume access
+
+Server 0.0.4 adds POST /api/v1/parent-access (JSON id and allowed boolean). Add that exact path to the existing Caddy POST allowlist. Only the owning child can change access. A paused credential is rejected until resumed; revoked credentials cannot be resumed. Existing SQLite databases gain the allowed column automatically (default true). Keep a database backup before upgrading. No live media or end-to-end cryptographic enforcement exists yet.
 
 ## Roadmap
 

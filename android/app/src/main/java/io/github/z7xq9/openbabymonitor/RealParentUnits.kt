@@ -12,6 +12,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -25,8 +28,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+internal data class ParentAccess(val id: String, val allowed: Boolean)
+
 internal data class ParentRoster(
-    val ids: List<String> = emptyList(),
+    val units: List<ParentAccess> = emptyList(),
     val count: Int = 0,
     val loaded: Boolean = false,
     val error: Int? = null
@@ -34,7 +39,7 @@ internal data class ParentRoster(
 
 @Composable
 internal fun rememberParentRoster(server: String, root: String?, credential: PairingCredential?,
-    visible: Boolean, lifecycle: Lifecycle, network: DeviceNetwork): ParentRoster {
+    visible: Boolean, lifecycle: Lifecycle, network: DeviceNetwork, refresh: Int): ParentRoster {
     var foreground by remember(lifecycle) {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
@@ -45,10 +50,10 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    var roster by remember(server, root, credential, visible, foreground, network) {
+    var roster by remember(server, root, credential, visible, foreground, network, refresh) {
         mutableStateOf(ParentRoster())
     }
-    LaunchedEffect(server, root, credential, visible, foreground, network) {
+    LaunchedEffect(server, root, credential, visible, foreground, network, refresh) {
         if (!visible || !foreground || credential?.role != "child" || !validServer(server)) return@LaunchedEffect
         while (true) {
             roster = try {
@@ -59,14 +64,21 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
                     if (array == null) ParentRoster(error = R.string.roster_update_required)
                     else {
                         require(array.length() <= 100)
-                        val ids = (0 until array.length()).map {
-                            array.getJSONObject(it).getString("id").also { id ->
+                        if ((0 until array.length()).any { !array.getJSONObject(it).has("allowed") }) {
+                            ParentRoster(error = R.string.roster_update_required)
+                        } else {
+                            val units = (0 until array.length()).map {
+                                val item = array.getJSONObject(it)
+                                val id = item.getString("id")
                                 require(id.matches(Regex("[0-9a-f]{32}")))
-                            }
-                        }.distinct()
-                        val count = result.getInt("parents")
-                        require(count >= ids.size)
-                        ParentRoster(ids, count, loaded = true)
+                                val allowed = item.get("allowed")
+                                require(allowed is Boolean)
+                                ParentAccess(id, allowed)
+                            }.distinctBy { it.id }
+                            val count = result.getInt("parents")
+                            require(count >= units.size)
+                            ParentRoster(units, count, loaded = true)
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -85,7 +97,8 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
 
 @Composable
 internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
-    landscape: Boolean, translucent: Boolean, onAdd: () -> Unit) {
+    landscape: Boolean, translucent: Boolean, onAdd: () -> Unit,
+    pending: Boolean, accessError: Boolean, onAllowed: (String, Boolean) -> Unit) {
     OutlinedCard(
         modifier = if (landscape && !translucent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -112,25 +125,20 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
                         color = MaterialTheme.colorScheme.error) }
                 } else if (!roster.loaded) {
                     item { Text(stringResource(R.string.working), style = MaterialTheme.typography.bodySmall) }
-                } else if (roster.ids.isEmpty()) {
+                } else if (roster.units.isEmpty()) {
                     item { Text(stringResource(R.string.parent_units_empty), style = MaterialTheme.typography.bodySmall) }
                 } else {
-                    items(roster.ids, key = { it }) { id ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(painterResource(R.drawable.ui_viewer_phone), null, Modifier.size(24.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.roster_parent, id.takeLast(8).uppercase(java.util.Locale.ROOT)),
-                                    style = MaterialTheme.typography.bodyMedium)
-                                Text(stringResource(R.string.roster_authorized), style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
+                    items(roster.units, key = { it.id }) { unit ->
+                        RealParentRow(unit, compact = landscape, pending = pending,
+                            onAllowed = { onAllowed(unit.id, it) })
                         HorizontalDivider()
                     }
                 }
-                if (roster.loaded && roster.count > roster.ids.size) {
+                if (accessError) {
+                    item { Text(stringResource(R.string.roster_access_failed),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                }
+                if (roster.loaded && roster.count > roster.units.size) {
                     item { Text(stringResource(R.string.roster_limit), style = MaterialTheme.typography.labelSmall) }
                 }
             }
@@ -141,6 +149,40 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
             if (roster.loaded) Text(stringResource(R.string.pair_count, roster.count),
                 style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+@Composable
+private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean,
+    onAllowed: (Boolean) -> Unit) {
+    var showInfo by remember { mutableStateOf(false) }
+    val name = stringResource(R.string.roster_parent, unit.id.takeLast(8).uppercase(java.util.Locale.ROOT))
+    val description = stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused)
+    val accessLabel = stringResource(R.string.viewer_access, name)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { showInfo = true },
+            modifier = Modifier.size(if (compact) 40.dp else 48.dp)
+                .semantics { contentDescription = description }) {
+            // Gray: presence unknown. Red crossed icon: access paused.
+            SignalIcon(online = false, offline = !unit.allowed)
+        }
+        Icon(painterResource(R.drawable.ui_viewer_phone), null,
+            Modifier.size(if (compact) 16.dp else 20.dp))
+        Spacer(Modifier.width(if (compact) 3.dp else 8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description, style = MaterialTheme.typography.labelSmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = unit.allowed, onCheckedChange = onAllowed, enabled = !pending,
+            modifier = Modifier.semantics { contentDescription = accessLabel })
+    }
+    if (showInfo) {
+        AlertDialog(onDismissRequest = { showInfo = false },
+            title = { Text(name) },
+            text = { Text(stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused_detail)) },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) } })
     }
 }
 

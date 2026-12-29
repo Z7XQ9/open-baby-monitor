@@ -12,7 +12,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.3"
+SERVER_VERSION = "0.0.4"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -34,7 +34,11 @@ def transaction():
             db.execute("""CREATE TABLE IF NOT EXISTS devices (
                 id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('child','parent')),
                 child_id TEXT REFERENCES devices(id), token_hash TEXT UNIQUE NOT NULL,
-                revoked INTEGER NOT NULL DEFAULT 0)""")
+                revoked INTEGER NOT NULL DEFAULT 0,
+                allowed INTEGER NOT NULL DEFAULT 1 CHECK(allowed IN (0,1)))""")
+            # Upgrade existing databases in the same serialized transaction.
+            if "allowed" not in {row[1] for row in db.execute("PRAGMA table_info(devices)")}:
+                db.execute("ALTER TABLE devices ADD COLUMN allowed INTEGER NOT NULL DEFAULT 1 CHECK(allowed IN (0,1))")
             db.execute("""CREATE TABLE IF NOT EXISTS codes (
                 code_hash TEXT PRIMARY KEY, kind TEXT NOT NULL,
                 child_id TEXT REFERENCES devices(id), expires INTEGER NOT NULL)""")
@@ -70,7 +74,7 @@ def authenticate(db, header, role=None):
     token = header.removeprefix("Bearer ")
     if not header.startswith("Bearer ") or not TOKEN_RE.fullmatch(token):
         raise HTTPException(401, "Invalid credentials")
-    row = db.execute("SELECT id,role,child_id FROM devices WHERE token_hash=? AND revoked=0",
+    row = db.execute("SELECT id,role,child_id FROM devices WHERE token_hash=? AND revoked=0 AND allowed=1",
                      (digest(token),)).fetchone()
     if row is None:
         raise HTTPException(401, "Invalid credentials")
@@ -139,8 +143,8 @@ def device_status(db, header):
             (device_id,)
         ).fetchone()[0]
         # Only the owning child receives the roster, never tokens or token hashes.
-        result["parent_units"] = [{"id": row[0]} for row in db.execute(
-            "SELECT id FROM devices WHERE child_id=? AND role='parent' AND revoked=0 "
+        result["parent_units"] = [{"id": row[0], "allowed": bool(row[1])} for row in db.execute(
+            "SELECT id,allowed FROM devices WHERE child_id=? AND role='parent' AND revoked=0 "
             "ORDER BY rowid LIMIT 100", (device_id,)
         )]
     return result
@@ -149,6 +153,35 @@ def device_status(db, header):
 def status(request: Request):
     with transaction() as db:
         result = device_status(db, request.headers.get("authorization", ""))
+    return reply(result)
+
+def set_parent_access(db, header, parent_id, allowed):
+    child_id, _, _ = authenticate(db, header, "child")
+    if not isinstance(parent_id, str) or not CODE_RE.fullmatch(parent_id) or type(allowed) is not bool:
+        raise HTTPException(400, "Invalid access request")
+    updated = db.execute(
+        "UPDATE devices SET allowed=? WHERE id=? AND child_id=? AND role='parent' AND revoked=0",
+        (int(allowed), parent_id, child_id)
+    )
+    if updated.rowcount != 1:
+        raise HTTPException(404, "Parent not found")
+    return {"id": parent_id, "allowed": allowed}
+
+@app.post("/api/v1/parent-access")
+async def parent_access(request: Request):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 1024:
+            raise HTTPException(413, "Request too large")
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid request")
+    if not isinstance(body, dict) or set(body) != {"id", "allowed"}:
+        raise HTTPException(400, "Invalid request")
+    with transaction() as db:
+        result = set_parent_access(db, request.headers.get("authorization", ""), body["id"], body["allowed"])
     return reply(result)
 
 @app.post("/api/v1/revoke-parents")
