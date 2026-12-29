@@ -41,9 +41,13 @@ internal object PeerTlsTest {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Report only a bounded stage and exception class, never messages,
-            // credentials, certificates, payloads, or network stack traces.
-            throw Failure(stage, e.javaClass.simpleName)
+            val causes = generateSequence<Throwable>(e) { it.cause }.take(6).toList()
+            // Class names and locally chosen reason codes only, not remote
+            // error strings, credentials, certificate contents or payloads.
+            val reason = causes.filterIsInstance<CertificateException>().firstOrNull()
+                ?.message?.takeIf { it in setOf("OBM_PIN_MISMATCH", "OBM_CERT_CHAIN", "OBM_CERT_VALIDITY", "OBM_CERT_KEY") }
+            throw Failure(stage, (causes.joinToString(" → ") { it.javaClass.simpleName } +
+                (reason?.let { " · " + it } ?: "")).take(250))
         }
     }
 
@@ -63,6 +67,8 @@ internal object PeerTlsTest {
 
     private fun context(own: String, peer: String): SSLContext {
         require(own.matches(Regex("[0-9A-F]{64}")) && peer.matches(Regex("[0-9A-F]{64}")) && own != peer)
+        val report = DeviceIdentity.loadAndTest()
+        require(report.tlsSigning) { "Local TLS signing not supported by this key" }
         val entry = DeviceIdentity.tlsKeyEntry()
         val certificate = entry.certificate as X509Certificate
         require(IdentityProof.fingerprint(certificate.publicKey.encoded) == own)
@@ -86,16 +92,19 @@ internal object PeerTlsTest {
         }
         val trust = object : X509TrustManager {
             private fun check(certificates: Array<out X509Certificate>?) {
+                if (certificates == null || certificates.size != 1)
+                    throw CertificateException("OBM_CERT_CHAIN")
+                val cert = certificates[0]
+                try { cert.checkValidity() } catch (e: CertificateException) {
+                    throw CertificateException("OBM_CERT_VALIDITY", e)
+                }
+                if (IdentityProof.fingerprint(cert.publicKey.encoded) != peer)
+                    throw CertificateException("OBM_PIN_MISMATCH")
                 try {
-                    require(certificates != null && certificates.size == 1)
-                    val cert = certificates[0]
-                    cert.checkValidity()
-                    // Exact SPKI pin AND matching P-256 parameters. Trust is
-                    // established out of band, not by a CA or server roster.
                     IdentityProof.pinnedKey(IdentityProof.encode(cert.publicKey.encoded),
                         peer, certificate.publicKey as java.security.interfaces.ECPublicKey)
-                } catch (_: Exception) {
-                    throw CertificateException("Peer identity rejected")
+                } catch (e: Exception) {
+                    throw CertificateException("OBM_CERT_KEY", e)
                 }
             }
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)

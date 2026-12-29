@@ -71,6 +71,10 @@ a security downgrade. Socket cancellation is bounded by the connect/read
 timeouts and accept polling; no background listener is intended.
 The API/server remains unchanged.
 
+## Android 0.0.54: Keystore TLS compatibility
+
+Android TLS providers typically sign an already computed digest using opaque EC keys. New keys authorize SHA-256 and NONE, as described in Android KeyGenParameterSpec.Builder.setDigests. Legacy keys remain active until an explicit upgrade creates the v2 alias. No secret export or fallback; local raw ECDSA signing is tested against SHA256withECDSA verification before attempting TLS. A changed own fingerprint invalidates the previous local pin scope; manually verify new fingerprints on both phones. This is diagnostic only. The existing server credentials remain unchanged.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
