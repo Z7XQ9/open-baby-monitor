@@ -14,7 +14,7 @@ import java.security.MessageDigest
 
 // A local expected identity, not proof of possession or permission to stream.
 // Never populate these records from a server response.
-internal data class PeerPin(val fingerprint: String, val label: String)
+internal data class PeerPin(val fingerprint: String, val label: String, val allowed: Boolean = false)
 
 internal fun clearPeerPins(prefs: SharedPreferences) {
     prefs.edit().remove("peer_pin_scope").remove("peer_pins").apply()
@@ -37,19 +37,35 @@ private fun loadPins(prefs: SharedPreferences, scope: String): List<PeerPin> {
         val fingerprint = record.getString("fingerprint")
         val label = record.getString("label")
         require(fingerprint.matches(Regex("[0-9A-F]{64}")) && label.isNotBlank() && label.length <= 60)
-        PeerPin(fingerprint, label)
+        // Legacy pins are identity expectations only, not permission grants.
+        val allowed = if (record.has("allowed")) {
+            val value = record.get("allowed")
+            require(value is Boolean)
+            value
+        } else false
+        PeerPin(fingerprint, label, allowed)
     }.also { require(it.map { pin -> pin.fingerprint }.distinct().size == it.size) }
 }
 
 private fun savePins(prefs: SharedPreferences, scope: String, pins: List<PeerPin>): Boolean {
     val array = JSONArray()
     pins.forEach { pin ->
-        array.put(org.json.JSONObject().put("fingerprint", pin.fingerprint).put("label", pin.label))
+        array.put(org.json.JSONObject().put("fingerprint", pin.fingerprint)
+            .put("label", pin.label).put("allowed", pin.allowed))
     }
     // A user action must not claim persistence if writing to disk fails.
     return prefs.edit().putString("peer_pin_scope", scope)
         .putString("peer_pins", array.toString()).commit()
 }
+
+// Read the current device-local decision, not a server response or a UI
+// snapshot. Missing/invalid state, a changed pairing, or a stale pin scope
+// denies permission. Call from the transport at authentication and data gates.
+internal fun locallyAllowedPeer(prefs: SharedPreferences, server: String, root: String?,
+    credential: PairingCredential, own: String, peer: String): Boolean = try {
+    credential.role == "child" && readCredential(prefs, server, root) == credential &&
+        loadPins(prefs, pinScope(credential, own)).any { it.fingerprint == peer && it.allowed }
+} catch (_: Exception) { false }
 
 @Composable
 internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCredential?,
@@ -70,6 +86,8 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
         var candidate by remember { mutableStateOf<PeerPin?>(null) }
         var remove by remember { mutableStateOf<PeerPin?>(null) }
         var failed by remember { mutableStateOf(initial.isFailure) }
+        val child = credential.role == "child"
+        val permittedPins = if (child) pins.filter { it.allowed } else pins
         val normalized = normalizedFingerprint(draft)
         val limit = if (credential.role == "parent") 1 else 100
         val canAdd = !failed && pins.size < limit && normalized.matches(Regex("[0-9A-F]{64}")) &&
@@ -92,16 +110,33 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                             SelectionContainer { Text(displayFingerprint(pin.fingerprint),
                                 style = MaterialTheme.typography.bodySmall) }
                             Text(stringResource(R.string.peer_pin_saved), style = MaterialTheme.typography.labelSmall)
+                            if (child) {
+                                Row(Modifier.fillMaxWidth(),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    Text(stringResource(if (pin.allowed) R.string.local_peer_allowed
+                                        else R.string.local_peer_blocked), modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium)
+                                    Switch(checked = pin.allowed, onCheckedChange = { allowed ->
+                                        val updated = pins.map {
+                                            if (it.fingerprint == pin.fingerprint) it.copy(allowed = allowed) else it
+                                        }
+                                        if (savePins(prefs, scope, updated)) pins = updated else failed = true
+                                    })
+                                }
+                                Text(stringResource(R.string.local_peer_help), style = MaterialTheme.typography.bodySmall)
+                            }
                             TextButton(onClick = { remove = pin }) { Text(stringResource(R.string.peer_pin_remove)) }
                         }
                     }
-                    if (pins.isNotEmpty()) {
+                    if (permittedPins.isNotEmpty()) {
                         HorizontalDivider()
-                        PeerProofPanel(server, root, credential, own, pins, lifecycle)
+                        PeerProofPanel(server, root, credential, own, permittedPins, lifecycle)
                     }
-                    PeerTlsPanel(credential, own, pins, lifecycle)
+                    PeerTlsPanel(credential, own, permittedPins, lifecycle,
+                        localAllowed = { peer -> !child || locallyAllowedPeer(prefs, server, root, credential, own, peer) })
                     if (pins.isNotEmpty()) {
-                        PeerRelayPanel(server, root, credential, own, pins, lifecycle)
+                        PeerRelayPanel(server, root, credential, own, pins, lifecycle,
+                            localAllowed = { peer -> !child || locallyAllowedPeer(prefs, server, root, credential, own, peer) })
                     }
                     if (pins.size < limit) {
                         OutlinedTextField(label, { label = it.take(60) },

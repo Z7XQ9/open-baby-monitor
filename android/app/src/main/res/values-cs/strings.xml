@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.57 · prototyp</string>
+    <string name="prototype">Verze 0.0.58 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -330,4 +330,9 @@
     <string name="relay_wrong_pin_pass">Negativní test prošel: TLS odmítlo nesprávný očekávaný otisk.</string>
     <string name="relay_corrupt_record_pass">Negativní test prošel: TLS odmítlo pozměněný šifrovaný záznam.</string>
     <string name="relay_negative_unexpected">Negativní test neprošel: diagnostika skončila bez potvrzeného odmítnutí. Tento kanál nepovažuj za bezpečný.</string>
+    <string name="local_peer_allowed">Místně povoleno v chůvičce</string>
+    <string name="local_peer_blocked">Místně zakázáno v chůvičce</string>
+    <string name="local_peer_help">Toto nezávislé oprávnění řídí testovací kanál přímo v chůvičce. Dříve uložené otisky jsou zakázané až do výslovného povolení. Přepínače přístupu na serveru jsou zatím samostatné.</string>
+    <string name="local_peer_test_block">Otestovat místní odmítnutí: %1$s</string>
+    <string name="local_peer_block_pass">Negativní test prošel: chůvička odmítla správný ověřený certifikát, protože místní přístup byl zakázán.</string>
 </resources>

@@ -4,7 +4,7 @@
 
 Open-source chůvička s vlastním serverem. Jedna Android aplikace má sloužit jako dětská i rodičovská jednotka. Pro iPhone, iPad a počítače plánujeme také webovou rodičovskou jednotku.
 
-**Vývojový prototyp (Android 0.0.57, server 0.0.7) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz ani alarm při ztrátě spojení zatím nejsou implementovány. Lokální HTTPS a DNS-SD byly ověřeny na dvou telefonech; párování kódem a seznam rodičů byly ověřeny. Identita zařízení je zatím místní podpisový klíč; vzájemné ověření a E2EE nejsou hotové.
+**Vývojový prototyp (Android 0.0.58, server 0.0.7) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Živý zvuk a obraz ani alarm při ztrátě spojení zatím nejsou implementovány. Lokální HTTPS a DNS-SD byly ověřeny na dvou telefonech; párování kódem a seznam rodičů byly ověřeny. Identita zařízení je zatím místní podpisový klíč; vzájemné ověření a E2EE nejsou hotové.
 
 [Bezpečnostní architektura a podmínky před spuštěním médií (anglicky)](docs/security-architecture.md)
 
@@ -55,7 +55,7 @@ flowchart TD
 - [x] Testovací endpoint FastAPI a skript pro čistou instalaci
 - [x] První test čisté instalace na Raspberry Pi 5 ARM64
 - [x] Ruční test lokálního HTTPS s Caddy a výslovně důvěryhodnou vývojovou certifikační autoritou (není součástí instalátoru)
-- [ ] Android UI 0.0.57: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
+- [ ] Android UI 0.0.58: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
 - [ ] Společné červené/vypnuté a zelené/aktivní tlačítko ukázky, rozbalovací simulované chyby a potvrzení vypnutí (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Přepínání kamery s potvrzením a baterka (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Stav sítě telefonu, systémové nastavení připojení a ukázkový seznam rodičovských jednotek

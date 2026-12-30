@@ -107,6 +107,24 @@ client-side fault simulations, not a full malicious-relay or MITM security audit
 Production endpoint authorization, revocation, replay and media tests remain
 required.
 
+## Android 0.0.58: local authorization diagnostic
+
+A child-side permission flag per pinned fingerprint is stored in the existing
+credential/own-key scoped local pin store. Legacy and new child pins default
+to denied until explicitly allowed. No server response grants local permission.
+A normal relay run checks current local state before network calls, certificate
+acceptance, application exchange and completion. The direct child TLS test
+also checks the policy; the signature diagnostic only lists permitted pins.
+Changing a pin list cancels the Compose diagnostic. The explicit local-block
+diagnostic permits only a handshake attempt and rejects the matching certificate
+in the local trust callback; no application exchange may occur. A pass requires
+that callback and a TLS/certificate exception, not a timeout. Test with server
+access enabled, then re-enable local access and confirm normal TLS succeeds.
+Local and server roster switches remain separate: server IDs are not trusted
+cryptographic identities. Production integration must bind management actions
+to authenticated endpoint fingerprints, stop active media on revocation, and
+test concurrent revocation races. No media or production guarantee yet.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

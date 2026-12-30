@@ -31,7 +31,7 @@ private fun localWifiAddress(context: Context): Inet4Address? {
 
 @Composable
 internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
-    lifecycle: Lifecycle) {
+    lifecycle: Lifecycle, localAllowed: (String) -> Boolean) {
     val context = LocalContext.current
     var foreground by remember(lifecycle) {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -54,7 +54,7 @@ internal fun PeerTlsPanel(credential: PairingCredential, own: String, pins: List
         LaunchedEffect(running) {
             val pin = running ?: return@LaunchedEffect
             try {
-                result = if (child) PeerTlsTest.listen(requireNotNull(wifi), own, pin.fingerprint)
+                result = if (child) PeerTlsTest.listen(requireNotNull(wifi), own, pin.fingerprint) { localAllowed(pin.fingerprint) }
                     else PeerTlsTest.connect(requireNotNull(PeerTlsTest.privateAddress(address)), own, pin.fingerprint)
             } catch (e: CancellationException) {
                 throw e

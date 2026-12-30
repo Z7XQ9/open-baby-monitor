@@ -47,7 +47,7 @@ internal object PeerTlsTest {
             // Class names and locally chosen reason codes only, not remote
             // error strings, credentials, certificate contents or payloads.
             val reason = causes.filterIsInstance<CertificateException>().firstOrNull()
-                ?.message?.takeIf { it in setOf("OBM_PIN_MISMATCH", "OBM_CERT_CHAIN", "OBM_CERT_VALIDITY", "OBM_CERT_KEY") }
+                ?.message?.takeIf { it in setOf("OBM_PIN_MISMATCH", "OBM_CERT_CHAIN", "OBM_CERT_VALIDITY", "OBM_CERT_KEY", "OBM_LOCAL_ACCESS_DENIED") }
             throw Failure(stage, (causes.joinToString(" → ") { it.javaClass.simpleName } +
                 (reason?.let { " · " + it } ?: "")).take(250))
         }
@@ -68,7 +68,9 @@ internal object PeerTlsTest {
     }
 
     internal fun context(own: String, peer: String,
-        onPinRejected: () -> Unit = {}): SSLContext {
+        onPinRejected: () -> Unit = {},
+        localAllowed: () -> Boolean = { true },
+        onAccessRejected: () -> Unit = {}): SSLContext {
         require(own.matches(Regex("[0-9A-F]{64}")) && peer.matches(Regex("[0-9A-F]{64}")) && own != peer)
         val report = DeviceIdentity.loadAndTest()
         require(report.tlsSigning) { "Local TLS signing not supported by this key" }
@@ -115,6 +117,10 @@ internal object PeerTlsTest {
                 } catch (e: Exception) {
                     throw CertificateException("OBM_CERT_KEY", e)
                 }
+                if (!localAllowed()) {
+                    onAccessRejected()
+                    throw CertificateException("OBM_LOCAL_ACCESS_DENIED")
+                }
             }
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)
             override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = check(chain)
@@ -142,9 +148,13 @@ internal object PeerTlsTest {
         return Result(session.protocol, session.cipherSuite)
     }
 
-    suspend fun listen(address: Inet4Address, own: String, peer: String): Result = withContext(Dispatchers.IO) {
+    suspend fun listen(address: Inet4Address, own: String, peer: String,
+        localAllowed: () -> Boolean): Result = withContext(Dispatchers.IO) {
         require(privateAddress(address.hostAddress.orEmpty()) == address)
-        val context = step(Stage.IDENTITY) { context(own, peer) }
+        val context = step(Stage.IDENTITY) {
+            check(localAllowed())
+            context(own, peer, localAllowed = localAllowed)
+        }
         val deadline = SystemClock.elapsedRealtime() + 60_000
         step(Stage.LISTEN) { context.serverSocketFactory.createServerSocket() as SSLServerSocket }.use { listener ->
             step(Stage.LISTEN) {
@@ -156,6 +166,7 @@ internal object PeerTlsTest {
             var accepted: SSLSocket? = null
             while (accepted == null) {
                 ensureActive()
+                check(localAllowed())
                 if (SystemClock.elapsedRealtime() >= deadline) throw Failure(Stage.WAIT, "SocketTimeoutException")
                 try {
                     accepted = listener.accept() as SSLSocket
@@ -173,10 +184,13 @@ internal object PeerTlsTest {
                 ensureActive()
                 step(Stage.ECHO) {
                     // Only 32 random diagnostic bytes inside mutually authenticated TLS.
+                    check(localAllowed())
                     val bytes = ByteArray(32)
                     DataInputStream(socket.inputStream).readFully(bytes)
                     ensureActive()
+                    check(localAllowed())
                     DataOutputStream(socket.outputStream).apply { write(bytes); flush() }
+                    check(localAllowed())
                 }
                 result
             }
