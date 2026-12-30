@@ -77,7 +77,7 @@ internal object PeerTlsTest {
         val chain = arrayOf(certificate)
         // Explicit single EC identity for this connection. No export or copying
         // of the private key. The provider performs CertificateVerify.
-        val keys = object : X509ExtendedKeyManager {
+        val keys = object : X509ExtendedKeyManager() {
             private fun supports(type: String?) = type == "EC" || type?.startsWith("EC_") == true
             override fun getClientAliases(keyType: String?, issuers: Array<out Principal>?): Array<String>? =
                 if (supports(keyType)) arrayOf(ALIAS) else null
