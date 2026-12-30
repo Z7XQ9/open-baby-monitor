@@ -180,5 +180,43 @@ class PairingTests(unittest.TestCase):
             main.leave_parent(db, ph)
             self.assertIsNone(main.identity_exchange(db, ch, c)["peer"])
 
+    def test_tls_relay_scope_bytes_replay_pause_and_expiry(self):
+        main.RELAY.clear()
+        self.addCleanup(main.RELAY.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            other = "Bearer " + main.new_device(db, "child")["token"]
+            oid = main.authenticate(db, other)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            pid = main.authenticate(db, ph)[0]
+            fh = "Bearer " + main.new_device(db, "parent", oid)["token"]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            self.assertIsNone(main.relay_exchange(db, ch, c, 0)["session"])
+            self.assertIsNone(main.relay_exchange(db, fh, p, 0)["session"])
+            session = main.relay_exchange(db, ph, p, 0)["session"]
+            self.assertIsNotNone(session)
+            self.assertEqual(main.relay_exchange(db, ch, c, 0)["session"], session)
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            frame = packet(c["nonce"], 0, "AAEC/w==")
+            self.assertEqual(main.relay_exchange(db, ch, frame, 1)["data"], "")
+            self.assertEqual(main.relay_exchange(db, ph, packet(p["nonce"], 0), 1)["data"], "AAEC/w==")
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, frame, 1)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, fh, packet(p["nonce"], 1), 1)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, packet(c["nonce"], 1, "!"*100), 1)
+            main.set_parent_access(db, ch, pid, False)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ph, packet(p["nonce"], 1), 2)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, packet(c["nonce"], 1), 2)
+            main.set_parent_access(db, ch, pid, True)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, packet(c["nonce"], 1), 121)
+
 if __name__ == "__main__":
     unittest.main()

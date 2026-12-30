@@ -18,7 +18,9 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
-import javax.net.ssl.X509KeyManager
+import javax.net.ssl.X509ExtendedKeyManager
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.SSLSession
 import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -65,7 +67,7 @@ internal object PeerTlsTest {
         return InetAddress.getByAddress(numbers.map { it.toByte() }.toByteArray()) as? Inet4Address
     }
 
-    private fun context(own: String, peer: String): SSLContext {
+    internal fun context(own: String, peer: String): SSLContext {
         require(own.matches(Regex("[0-9A-F]{64}")) && peer.matches(Regex("[0-9A-F]{64}")) && own != peer)
         val report = DeviceIdentity.loadAndTest()
         require(report.tlsSigning) { "Local TLS signing not supported by this key" }
@@ -75,7 +77,7 @@ internal object PeerTlsTest {
         val chain = arrayOf(certificate)
         // Explicit single EC identity for this connection. No export or copying
         // of the private key. The provider performs CertificateVerify.
-        val keys = object : X509KeyManager {
+        val keys = object : X509ExtendedKeyManager {
             private fun supports(type: String?) = type == "EC" || type?.startsWith("EC_") == true
             override fun getClientAliases(keyType: String?, issuers: Array<out Principal>?): Array<String>? =
                 if (supports(keyType)) arrayOf(ALIAS) else null
@@ -85,6 +87,10 @@ internal object PeerTlsTest {
                 socket: Socket?): String? = if (keyType?.any { supports(it) } == true) ALIAS else null
             override fun chooseServerAlias(keyType: String?, issuers: Array<out Principal>?,
                 socket: Socket?): String? = if (supports(keyType)) ALIAS else null
+            override fun chooseEngineClientAlias(keyType: Array<out String>?, issuers: Array<out Principal>?,
+                engine: SSLEngine?): String? = chooseClientAlias(keyType, issuers, null)
+            override fun chooseEngineServerAlias(keyType: String?, issuers: Array<out Principal>?,
+                engine: SSLEngine?): String? = chooseServerAlias(keyType, issuers, null)
             override fun getCertificateChain(alias: String?): Array<X509Certificate>? =
                 if (alias == ALIAS) chain.copyOf() else null
             override fun getPrivateKey(alias: String?): PrivateKey? =
@@ -121,7 +127,10 @@ internal object PeerTlsTest {
     private fun verifySession(socket: SSLSocket, own: String, peer: String): Result {
         socket.soTimeout = 7000
         socket.startHandshake()
-        val session = socket.session
+        return verifySessionIdentity(socket.session, own, peer)
+    }
+
+    internal fun verifySessionIdentity(session: SSLSession, own: String, peer: String): Result {
         require(session.protocol == PROTOCOL)
         require(session.cipherSuite in setOf("TLS_AES_128_GCM_SHA256",
             "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"))

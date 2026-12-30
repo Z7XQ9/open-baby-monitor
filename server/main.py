@@ -1,3 +1,5 @@
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -12,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.6"
+SERVER_VERSION = "0.0.7"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -315,6 +317,109 @@ async def identity_test(request: Request):
         raise HTTPException(400, "Invalid request")
     with transaction() as db:
         result = identity_exchange(db, request.headers.get("authorization", ""), body)
+    return reply(result)
+
+# A bounded, volatile, single-worker diagnostic relay. Routing fingerprints are
+# untrusted labels, never authorization or cryptographic identity verification.
+# Only opaque inner TLS records are forwarded; no TLS termination here.
+RELAY = {}
+RELAY_TTL = 120
+RELAY_LIMIT = 64
+RELAY_CHUNK = 32768
+RELAY_TOTAL = 131072
+
+def relay_exchange(db, header, body, now=None):
+    device, role, owner = authenticate(db, header)
+    now = time.monotonic() if now is None else now
+    for key in list(RELAY):
+        if RELAY[key]["expires"] <= now:
+            del RELAY[key]
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Invalid relay request")
+    op = body.get("op")
+    nonce = body.get("nonce")
+    if not isinstance(nonce, str) or not re.fullmatch(r"[0-9A-F]{64}", nonce):
+        raise HTTPException(400, "Invalid relay nonce")
+    if op == "join":
+        if set(body) != {"op", "nonce", "from", "to"} or any(
+            not isinstance(body[k], str) or not re.fullmatch(r"[0-9A-F]{64}", body[k])
+            for k in ("from", "to")
+        ) or body["from"] == body["to"]:
+            raise HTTPException(400, "Invalid relay join")
+        item = RELAY.get(device)
+        if item is None or item["nonce"] != nonce:
+            if item is None and len(RELAY) >= RELAY_LIMIT:
+                raise HTTPException(503, "Diagnostic relay full")
+            item = {"nonce": nonce, "role": role, "owner": owner,
+                    "from": body["from"], "to": body["to"], "expires": now + RELAY_TTL,
+                    "session": None, "peer": None, "queue": bytearray(),
+                    "seq": 0, "total": 0}
+            RELAY[device] = item
+        if item["from"] != body["from"] or item["to"] != body["to"]:
+            raise HTTPException(409, "Relay attempt changed")
+        if item["session"] is None:
+            candidates = []
+            for other_id, other in RELAY.items():
+                if other_id == device or other["session"] is not None:
+                    continue
+                related = (role == "child" and other["role"] == "parent" and other["owner"] == device
+                           or role == "parent" and other["role"] == "child" and owner == other_id)
+                if (related and other["from"] == item["to"] and other["to"] == item["from"]
+                        and db.execute("SELECT id FROM devices WHERE id=? AND allowed=1 AND revoked=0",
+                                       (other_id,)).fetchone()):
+                    candidates.append((other_id, other))
+            if len(candidates) > 1:
+                raise HTTPException(409, "Ambiguous relay peer")
+            if candidates:
+                other_id, other = candidates[0]
+                session = secrets.token_hex(16)
+                item.update(session=session, peer=other_id)
+                other.update(session=session, peer=device)
+        return {"session": item["session"]}
+    if op != "exchange" or set(body) != {"op", "nonce", "session", "seq", "data"}:
+        raise HTTPException(400, "Invalid relay operation")
+    item = RELAY.get(device)
+    if (item is None or item["nonce"] != nonce or item["session"] is None
+            or item["session"] != body["session"] or type(body["seq"]) is not int
+            or item["seq"] != body["seq"]):
+        raise HTTPException(409, "Invalid relay attempt or sequence")
+    other = RELAY.get(item["peer"])
+    if (other is None or other["session"] != item["session"] or other["peer"] != device
+            or not db.execute("SELECT id FROM devices WHERE id=? AND allowed=1 AND revoked=0",
+                              (item["peer"],)).fetchone()):
+        raise HTTPException(409, "Relay peer unavailable")
+    encoded = body["data"]
+    if not isinstance(encoded, str) or len(encoded) > 43692:
+        raise HTTPException(413, "Relay chunk too large")
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(400, "Invalid relay data")
+    if len(data) > RELAY_CHUNK or base64.b64encode(data).decode("ascii") != encoded:
+        raise HTTPException(400, "Invalid relay data")
+    if item["total"] + len(data) > RELAY_TOTAL or len(other["queue"]) + len(data) > RELAY_TOTAL:
+        raise HTTPException(413, "Relay byte limit reached")
+    other["queue"].extend(data)
+    item["total"] += len(data)
+    item["seq"] += 1
+    incoming = bytes(item["queue"][:RELAY_CHUNK])
+    del item["queue"][:len(incoming)]
+    return {"seq": body["seq"], "data": base64.b64encode(incoming).decode("ascii")}
+
+@app.post("/api/v1/tls-relay-test")
+async def tls_relay_test(request: Request):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 49152:
+            raise HTTPException(413, "Request too large")
+        raw.extend(chunk)
+    try:
+        body = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise HTTPException(400, "Invalid request")
+    # No await while mutating the in-memory relay. One Uvicorn worker only.
+    with transaction() as db:
+        result = relay_exchange(db, request.headers.get("authorization", ""), body)
     return reply(result)
 
 if __name__ == "__main__":

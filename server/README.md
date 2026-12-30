@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.6
+# Open Baby Monitor server — 0.0.7
 
 **English** | [Čeština](README.cs.md)
 
@@ -59,6 +59,10 @@ Server 0.0.5 adds POST /api/v1/parent-manage and /api/v1/leave; add both exact p
 ## Identity diagnostic relay
 
 Server 0.0.6 adds POST /api/v1/identity-test; add this exact path to the Caddy POST allowlist. It relays bounded diagnostic public keys, nonces and signatures between authorized child/parent credentials. One temporary mailbox per device, expires after 120 seconds (cleaned on subsequent DB transactions). The relay cannot establish peer trust. The endpoint does not carry media or decryption keys. The additive table migration preserves existing pairings. Back up the database before upgrading.
+
+## TLS relay diagnostic
+
+Add POST /api/v1/tls-relay-test to the existing Caddy allowlist. One Uvicorn worker only. The relay matches active child/parent credentials and reciprocal routing labels, stores bounded opaque byte queues in RAM (64 attempts, 120-second lifetime, 128 KiB per sender), and rejects invalid sequences. It does not terminate inner TLS or store traffic in SQLite. Queues expire on subsequent requests and are cleared on restart. Not a media transport. No new dependencies.
 
 ## Roadmap
 

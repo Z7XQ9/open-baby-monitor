@@ -75,6 +75,22 @@ The API/server remains unchanged.
 
 Android TLS providers typically sign an already computed digest using opaque EC keys. New keys authorize SHA-256 and NONE, as described in Android KeyGenParameterSpec.Builder.setDigests. Legacy keys remain active until an explicit upgrade creates the v2 alias. No secret export or fallback; local raw ECDSA signing is tested against SHA256withECDSA verification before attempting TLS. A changed own fingerprint invalidates the previous local pin scope; manually verify new fingerprints on both phones. This is diagnostic only. The existing server credentials remain unchanged.
 
+## Android 0.0.55 / server 0.0.7: inner TLS relay diagnostic
+
+The same independently pinned Keystore identities authenticate TLS 1.3 through
+an untrusted HTTPS byte relay. Android JSSE SSLEngine implements TLS; the relay
+has no inner TLS keys. Both endpoints generate independent 32-byte challenges
+and echo the peer challenge only after mutual TLS authentication, requiring
+their own challenge to return. No application media. Relay labels are untrusted
+routing metadata. Server-side credential checks, bounded volatile queues,
+fresh attempt nonces and strict sequence numbers constrain routing and resources;
+TLS itself authenticates and protects records. No persistent payloads, no weaker
+TLS fallback, no automatic trust. Metadata and denial of service remain visible
+to the relay. The finite diagnostic has no production stream authorization,
+transport efficiency guarantees or reviewed media integration. Android 10+.
+The relay is single-worker and is not intended for public deployment.
+Negative MITM and record modification tests remain required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

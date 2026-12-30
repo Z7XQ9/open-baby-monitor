@@ -100,6 +100,9 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                         PeerProofPanel(server, root, credential, own, pins, lifecycle)
                     }
                     PeerTlsPanel(credential, own, pins, lifecycle)
+                    if (pins.isNotEmpty()) {
+                        PeerRelayPanel(server, root, credential, own, pins, lifecycle)
+                    }
                     if (pins.size < limit) {
                         OutlinedTextField(label, { label = it.take(60) },
                             label = { Text(stringResource(R.string.peer_pin_label)) },
