@@ -5,11 +5,18 @@ import java.security.SecureRandom
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult
 import javax.net.ssl.SSLSession
+import javax.net.ssl.SSLException
+
+// Emitted only if the TLS provider rejects a deliberately altered complete
+// ciphertext record in the unwrap call that received it.
+internal class CorruptedTlsRecordRejected(cause: SSLException) : Exception(cause)
 
 // Drives standard JSSE TLS records over a bounded ordered byte relay.
 // This is a finite diagnostic, not a media protocol. No custom cryptography.
 internal class TlsRelayEngine(private val engine: SSLEngine,
+    private val corruptRecord: Boolean = false,
     private val verify: (SSLSession) -> Unit) {
+    private var injected = false
     private val incoming = ByteBuffer.allocate(262144)
     private val packet = ByteBuffer.allocate(32768)
     private val plaintext = ByteBuffer.allocate(65536)
@@ -58,7 +65,27 @@ internal class TlsRelayEngine(private val engine: SSLEngine,
     private fun unwrap(): Progress {
         incoming.flip()
         plaintext.clear()
-        val r = try { engine.unwrap(incoming, plaintext) } finally { incoming.compact() }
+        // Negative diagnostic only: after authentication, flip one byte of
+        // a complete encrypted TLS record, leaving its header intact.
+        // May be encrypted application data or a post-handshake message.
+        var changed = false
+        if (corruptRecord && !injected && authenticated && incoming.remaining() >= 5 &&
+            (incoming.get(0).toInt() and 255) == 23) {
+            val length = ((incoming.get(3).toInt() and 255) shl 8) or
+                (incoming.get(4).toInt() and 255)
+            if (length in 17..16640 && incoming.remaining() >= 5 + length) {
+                val index = 4 + length
+                incoming.put(index, (incoming.get(index).toInt() xor 1).toByte())
+                injected = true
+                changed = true
+            }
+        }
+        val r = try {
+            engine.unwrap(incoming, plaintext)
+        } catch (e: SSLException) {
+            if (changed) throw CorruptedTlsRecordRejected(e)
+            throw e
+        } finally { incoming.compact() }
         checkResult(r)
         plaintext.flip()
         if (plaintext.hasRemaining()) {

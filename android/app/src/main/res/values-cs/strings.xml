@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.56 · prototyp</string>
+    <string name="prototype">Verze 0.0.57 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -324,4 +324,10 @@
     <string name="relay_tls_wait">Čekám na protějšek nebo testuji šifrovaný kanál…</string>
     <string name="relay_tls_pass">Test vzájemně ověřeného TLS kanálu přes server prošel.</string>
     <string name="relay_tls_failed">Test šifrovaného kanálu přes server selhal. Zkontroluj verzi serveru, HTTPS cesty a otisky.</string>
+    <string name="relay_negative_help">Negativní testy: nejprve spusť běžný test přes server na chůvičce. Potom zde vyber jeden test. Časový limit nebo chyba sítě není důkaz odmítnutí. Uložené otisky se nemění.</string>
+    <string name="relay_wrong_pin">Otestovat odmítnutí nesprávného otisku</string>
+    <string name="relay_corrupt_record">Otestovat odmítnutí pozměněných šifrovaných dat</string>
+    <string name="relay_wrong_pin_pass">Negativní test prošel: TLS odmítlo nesprávný očekávaný otisk.</string>
+    <string name="relay_corrupt_record_pass">Negativní test prošel: TLS odmítlo pozměněný šifrovaný záznam.</string>
+    <string name="relay_negative_unexpected">Negativní test neprošel: diagnostika skončila bez potvrzeného odmítnutí. Tento kanál nepovažuj za bezpečný.</string>
 </resources>

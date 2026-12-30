@@ -67,7 +67,8 @@ internal object PeerTlsTest {
         return InetAddress.getByAddress(numbers.map { it.toByte() }.toByteArray()) as? Inet4Address
     }
 
-    internal fun context(own: String, peer: String): SSLContext {
+    internal fun context(own: String, peer: String,
+        onPinRejected: () -> Unit = {}): SSLContext {
         require(own.matches(Regex("[0-9A-F]{64}")) && peer.matches(Regex("[0-9A-F]{64}")) && own != peer)
         val report = DeviceIdentity.loadAndTest()
         require(report.tlsSigning) { "Local TLS signing not supported by this key" }
@@ -104,8 +105,10 @@ internal object PeerTlsTest {
                 try { cert.checkValidity() } catch (e: CertificateException) {
                     throw CertificateException("OBM_CERT_VALIDITY", e)
                 }
-                if (IdentityProof.fingerprint(cert.publicKey.encoded) != peer)
+                if (IdentityProof.fingerprint(cert.publicKey.encoded) != peer) {
+                    onPinRejected()
                     throw CertificateException("OBM_PIN_MISMATCH")
+                }
                 try {
                     IdentityProof.pinnedKey(IdentityProof.encode(cert.publicKey.encoded),
                         peer, certificate.publicKey as java.security.interfaces.ECPublicKey)

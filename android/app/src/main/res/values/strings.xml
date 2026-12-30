@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.56 · prototype</string>
+    <string name="prototype">Version 0.0.57 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -324,4 +324,10 @@
     <string name="relay_tls_wait">Waiting for peer or testing encrypted relay…</string>
     <string name="relay_tls_pass">Mutually authenticated TLS through server passed.</string>
     <string name="relay_tls_failed">Encrypted relay test failed. Check server version, HTTPS routes and peer fingerprints.</string>
+    <string name="relay_negative_help">Negative diagnostics: start the normal relay test on the child first. Then select one test here. A timeout or network failure is not proof of rejection. No saved fingerprints are changed.</string>
+    <string name="relay_wrong_pin">Test rejection of a wrong fingerprint</string>
+    <string name="relay_corrupt_record">Test rejection of altered encrypted data</string>
+    <string name="relay_wrong_pin_pass">Negative test passed: TLS rejected the wrong expected fingerprint.</string>
+    <string name="relay_corrupt_record_pass">Negative test passed: TLS rejected the altered encrypted record.</string>
+    <string name="relay_negative_unexpected">Negative test failed: the diagnostic completed without confirmed rejection. Do not treat this channel as secure.</string>
 </resources>

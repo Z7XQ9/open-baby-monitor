@@ -21,15 +21,30 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.Locale
 
+private enum class RelayMode { NORMAL, WRONG_PIN, CORRUPT_RECORD }
+private data class RelayRun(val pin: PeerPin, val mode: RelayMode)
+private data class RelayOutcome(val result: PeerTlsTest.Result? = null, val rejected: Boolean = false)
+
+private fun wrongPin(own: String, peer: String): String {
+    // Change the expected fingerprint for this run only. Routing still uses
+    // the real peer fingerprint, so the certificate actually reaches TLS.
+    return listOf('0', '1', '2').map { it + peer.drop(1) }
+        .first { it != own && it != peer }
+}
+
 private suspend fun relayTest(server: String, root: String?, auth: PairingCredential,
-    own: String, peer: String): PeerTlsTest.Result = withContext(Dispatchers.IO) {
-    val context = PeerTlsTest.context(own, peer)
+    own: String, peer: String, mode: RelayMode): RelayOutcome = withContext(Dispatchers.IO) {
+    val expected = if (mode == RelayMode.WRONG_PIN) wrongPin(own, peer) else peer
+    var pinRejected = false
+    val context = PeerTlsTest.context(own, expected) { pinRejected = true }
     val engine = context.createSSLEngine()
     engine.useClientMode = auth.role == "parent"
     engine.enabledProtocols = arrayOf("TLSv1.3")
     if (auth.role == "child") engine.needClientAuth = true
     var result: PeerTlsTest.Result? = null
-    val driver = TlsRelayEngine(engine) { result = PeerTlsTest.verifySessionIdentity(it, own, peer) }
+    val driver = TlsRelayEngine(engine, corruptRecord = mode == RelayMode.CORRUPT_RECORD) {
+        result = PeerTlsTest.verifySessionIdentity(it, own, expected)
+    }
     val nonce = ByteArray(32).apply { SecureRandom().nextBytes(this) }
         .joinToString("") { String.format(Locale.ROOT, "%02X", it.toInt() and 0xff) }
     val deadline = SystemClock.elapsedRealtime() + 90_000L
@@ -80,9 +95,23 @@ private suspend fun relayTest(server: String, root: String?, auth: PairingCreden
             ensureActive()
             timeCheck()
             require(++iterations <= 2000)
-            val progress = driver.step()
+            val progress = try {
+                driver.step()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (mode == RelayMode.WRONG_PIN && pinRejected &&
+                    generateSequence<Throwable>(e) { it.cause }.take(8).any {
+                        it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException
+                    }) return@withContext RelayOutcome(rejected = true)
+                if (mode == RelayMode.CORRUPT_RECORD && e is CorruptedTlsRecordRejected)
+                    return@withContext RelayOutcome(rejected = true)
+                throw e
+            }
             if (progress.bytes.isNotEmpty()) exchange(progress.bytes)
-            if (progress.complete) return@withContext requireNotNull(result)
+            if (progress.complete) {
+                return@withContext RelayOutcome(result = requireNotNull(result))
+            }
             if (!progress.advanced) {
                 exchange(byteArrayOf())
                 delay(200)
@@ -109,13 +138,16 @@ internal fun PeerRelayPanel(server: String, root: String?, credential: PairingCr
         onDispose { lifecycle.removeObserver(observer) }
     }
     key(server, root, credential, own, pins, foreground) {
-        var running by remember { mutableStateOf<PeerPin?>(null) }
+        var running by remember { mutableStateOf<RelayRun?>(null) }
         var result by remember { mutableStateOf<PeerTlsTest.Result?>(null) }
+        var negativeResult by remember { mutableStateOf<Pair<RelayMode, Boolean>?>(null) }
         var failure by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(running) {
-            val pin = running ?: return@LaunchedEffect
+            val run = running ?: return@LaunchedEffect
             try {
-                result = relayTest(server, root, credential, own, pin.fingerprint)
+                val outcome = relayTest(server, root, credential, own, run.pin.fingerprint, run.mode)
+                if (run.mode == RelayMode.NORMAL) result = requireNotNull(outcome.result)
+                else negativeResult = run.mode to outcome.rejected
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -134,10 +166,28 @@ internal fun PeerRelayPanel(server: String, root: String?, credential: PairingCr
             OutlinedButton(onClick = {
                 failure = null
                 result = null
-                running = pin
+                negativeResult = null
+                running = RelayRun(pin, RelayMode.NORMAL)
             }, enabled = foreground && running == null && validServer(server),
                 modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.relay_tls_start, pin.label))
+            }
+            // Only the parent injects a fault; the child uses the ordinary
+            // diagnostic. No production transport or saved pin is altered.
+            if (credential.role == "parent") {
+                Text(stringResource(R.string.relay_negative_help), style = MaterialTheme.typography.bodySmall)
+                for (mode in listOf(RelayMode.WRONG_PIN, RelayMode.CORRUPT_RECORD)) {
+                    OutlinedButton(onClick = {
+                        failure = null
+                        result = null
+                        negativeResult = null
+                        running = RelayRun(pin, mode)
+                    }, enabled = foreground && running == null && validServer(server),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (mode == RelayMode.WRONG_PIN)
+                            R.string.relay_wrong_pin else R.string.relay_corrupt_record))
+                    }
+                }
             }
         }
         if (running != null) {
@@ -148,6 +198,12 @@ internal fun PeerRelayPanel(server: String, root: String?, credential: PairingCr
         result?.let {
             Text(stringResource(R.string.relay_tls_pass), color = MaterialTheme.colorScheme.primary)
             Text(it.protocol + " · " + it.cipher, style = MaterialTheme.typography.bodySmall)
+        }
+        negativeResult?.let { (mode, rejected) ->
+            Text(stringResource(if (!rejected) R.string.relay_negative_unexpected
+                else if (mode == RelayMode.WRONG_PIN) R.string.relay_wrong_pin_pass
+                else R.string.relay_corrupt_record_pass),
+                color = if (rejected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         }
         failure?.let {
             Text(stringResource(R.string.relay_tls_failed), color = MaterialTheme.colorScheme.error)

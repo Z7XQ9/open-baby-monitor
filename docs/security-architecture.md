@@ -91,6 +91,22 @@ transport efficiency guarantees or reviewed media integration. Android 10+.
 The relay is single-worker and is not intended for public deployment.
 Negative MITM and record modification tests remain required.
 
+## Android 0.0.57: negative relay diagnostics
+
+Parent-side fault injection exercises the existing TLS implementation, with the
+child running the normal test. Wrong-pin mode changes only the expected TLS pin
+for this attempt, retaining genuine relay routing labels. A pass requires the
+local trust callback to reject a mismatching certificate and the TLS engine to
+raise a certificate/TLS exception. Record-corruption mode flips one bit of a
+complete encrypted type-23 record after mutual TLS authentication, and requires
+an SSLException in that unwrap call. The encrypted record may be application
+data or a post-handshake message. No timeout or HTTP failure is accepted as
+successful rejection. An ordinary positive test must pass before and after the
+negative tests. No saved pin or key changes, no server update. These are targeted
+client-side fault simulations, not a full malicious-relay or MITM security audit.
+Production endpoint authorization, revocation, replay and media tests remain
+required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
