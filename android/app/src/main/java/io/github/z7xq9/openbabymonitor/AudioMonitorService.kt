@@ -72,7 +72,7 @@ class AudioMonitorService : Service() {
         internal fun isBusy() = state.value.busy
 
         private fun manager(context: Context) =
-            context.getSystemService(NotificationManager::class.java)
+            requireNotNull(context.getSystemService(NotificationManager::class.java))
 
         private fun createChannels(context: Context) {
             manager(context).createNotificationChannel(NotificationChannel(
@@ -90,14 +90,14 @@ class AudioMonitorService : Service() {
             })
         }
 
-        internal fun notificationsReady(context: Context): Boolean {
-            createChannels(context)
+        internal fun notificationsReady(context: Context, initialize: Boolean = true): Boolean {
+            if (initialize) createChannels(context)
             val manager = manager(context)
             return (Build.VERSION.SDK_INT < 33 ||
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
                 manager.areNotificationsEnabled() &&
-                manager.getNotificationChannel(ACTIVE_CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE &&
-                manager.getNotificationChannel(ALARM_CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+                (manager.getNotificationChannel(ACTIVE_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_NONE) != NotificationManager.IMPORTANCE_NONE &&
+                (manager.getNotificationChannel(ALARM_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_NONE) != NotificationManager.IMPORTANCE_NONE
         }
 
         // Must be called by a visible Activity after explicit user action.
@@ -193,19 +193,19 @@ class AudioMonitorService : Service() {
                 startForeground(ACTIVE_ID, initial, if (active.child)
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                     else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-            } else if (Build.VERSION.SDK_INT >= 29 && !active.child) {
-                startForeground(ACTIVE_ID, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(ACTIVE_ID, initial, if (active.child) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else startForeground(ACTIVE_ID, initial)
             // Scope CPU wakefulness strictly to the user-started monitor.
             // No screen lock or battery-optimization exemption is requested.
-            wakeLock = getSystemService(PowerManager::class.java)
+            wakeLock = requireNotNull(getSystemService(PowerManager::class.java))
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenBabyMonitor:audio")
                 .apply { setReferenceCounted(false); acquire() }
             publish(active, AudioPhase.WAITING)
             worker = scope.launch { execute(active) }
             watchdog = scope.launch {
                 while (run === active && !active.halted.get()) {
-                    if (!allowed(active) || !notificationsReady(this@AudioMonitorService)) {
+                    if (!allowed(active) || !notificationsReady(this@AudioMonitorService, initialize = false)) {
                         active.halted.set(true)
                         worker?.cancel()
                         break
