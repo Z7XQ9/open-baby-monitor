@@ -198,6 +198,7 @@ internal object AudioTrial {
     }
 
     internal suspend fun play(frameCount: Int?, allowed: () -> Boolean,
+        audible: () -> Boolean = { true },
         receive: suspend (ByteArray) -> Unit) = coroutineScope {
         require(frameCount == null || frameCount in 1..3000)
         val minimum = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -218,6 +219,8 @@ internal object AudioTrial {
             check(track.state == AudioTrack.STATE_INITIALIZED)
             ensureActive()
             check(allowed())
+            var volume = if (audible()) 1f else 0f
+            check(track.setVolume(volume) == AudioTrack.SUCCESS)
             track.play()
             var remaining = frameCount
             while (remaining == null || remaining > 0) {
@@ -225,8 +228,13 @@ internal object AudioTrial {
                 ensureActive()
                 check(allowed())
                 receive(bytes)
+                val desired = if (audible()) 1f else 0f
+                if (volume != desired) {
+                    check(track.setVolume(desired) == AudioTrack.SUCCESS)
+                    volume = desired
+                }
                 for (i in samples.indices) {
-                    samples[i] = ((bytes[i * 2].toInt() and 255) or
+                    samples[i] = if (volume == 0f) 0 else ((bytes[i * 2].toInt() and 255) or
                         (bytes[i * 2 + 1].toInt() shl 8)).toShort()
                 }
                 var written = 0

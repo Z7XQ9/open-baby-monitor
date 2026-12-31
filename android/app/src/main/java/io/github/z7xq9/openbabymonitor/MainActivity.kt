@@ -738,7 +738,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                             },
                             onServer = { openServerSettings("global") }
                         )
-                            BackgroundAudioStatus()
+                            BackgroundAudioStatus(parentConfigured = pairing?.role == "parent")
                             PairingPanel(prefs = prefs, server = server, root = root)
                             DeviceIdentityPanel(identityState, onTest = { identityAttempt++ })
                             PeerIdentityPanel(prefs, pairing, identityState, server, root, lifecycle,

@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.67 · prototyp</string>
+    <string name="prototype">Verze 0.0.68 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -389,4 +389,16 @@
     <string name="bg_audio_failed">Zvuková služba skončila nebo se nepodařila spustit. Zkontroluj oprávnění, oznámení a spojení. Spusť ji znovu ručně.</string>
     <string name="bg_audio_notifications_required">Před spuštěním zvuku na pozadí povol oznámení aplikace a oba kanály chůvičky.</string>
     <string name="bg_audio_notifications">Povolit oznámení</string>
+    <string name="noise_channel">Zvýšený hluk u chůvičky</string>
+    <string name="noise_settings">Zvuková upozornění rodiče</string>
+    <string name="noise_only">Upozorňovat pouze při zvýšeném hluku</string>
+    <string name="noise_help">Ztlumí průběžný poslech, nikoli šifrované spojení. Hluk se vyhodnocuje místně v tomto telefonu. Varování při výpadku zůstává aktivní. Jde o úroveň zvukového signálu, nikoli rozpoznání pláče nebo kalibrovaný hluk.</string>
+    <string name="noise_threshold">Práh citlivosti: %1$d dBFS</string>
+    <string name="noise_sensitive">Citlivější</string>
+    <string name="noise_less_sensitive">Méně citlivé</string>
+    <string name="noise_reset">Obnovit citlivost</string>
+    <string name="noise_detected">Zvýšený hluk u chůvičky</string>
+    <string name="noise_detected_detail">Zvuk překročil nastavenou hranici. Otevři aplikaci pro poslech. Experimentální upozornění.</string>
+    <string name="noise_notification_warning">Před režimem pouze upozornění povol zvuková oznámení. Zkontroluj hlasitost a režim Nerušit.</string>
+    <string name="noise_parent_live">Přijímám ověřený zvuk · režim poslechu výše</string>
 </resources>

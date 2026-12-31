@@ -172,7 +172,9 @@ internal object RelayAudioTrial {
     suspend fun run(server: String, root: String?, auth: PairingCredential, own: String,
         peer: String, allowed: () -> Boolean, onLive: suspend () -> Unit,
         onProgress: () -> Unit, stopRequested: () -> Boolean,
-        joinTimeoutMs: Long = 40_000L): RelayAudioOutcome =
+        joinTimeoutMs: Long = 40_000L,
+        audible: () -> Boolean = { true },
+        onAudioBatch: (ByteArray) -> Unit = {}): RelayAudioOutcome =
         withContext(Dispatchers.IO) {
             require(auth.role == "child" || auth.role == "parent")
             val child = auth.role == "child"
@@ -306,7 +308,7 @@ internal object RelayAudioTrial {
                             }
                         }
                     } else {
-                        AudioTrial.play(null, ::permitted) { frame ->
+                        AudioTrial.play(null, ::permitted, audible = audible) { frame ->
                             gate()
                             require(frame.size == FRAME_BYTES)
                             if (index == 0) {
@@ -319,6 +321,8 @@ internal object RelayAudioTrial {
                                     1 -> link.receive(batch)
                                     else -> error("Invalid audio frame")
                                 }
+                                gate()
+                                onAudioBatch(batch)
                                 batches++
                                 progress()
                                 if (batches % ACK_BATCHES == 0L) {

@@ -60,6 +60,8 @@ class AudioMonitorService : Service() {
     companion object {
         private const val ACTIVE_CHANNEL = "obm_audio_active_v1"
         private const val ALARM_CHANNEL = "obm_audio_alarm_v1"
+        internal const val NOISE_CHANNEL = "obm_audio_noise_v1"
+        private const val NOISE_ID = 38447
         private const val ACTIVE_ID = 38445
         private const val ALARM_ID = 38446
         private const val ACTION_START = "obm.audio.START"
@@ -88,6 +90,24 @@ class AudioMonitorService : Service() {
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             })
+            manager(context).createNotificationChannel(NotificationChannel(
+                NOISE_CHANNEL, context.getString(R.string.noise_channel),
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(android.provider.Settings.System.DEFAULT_NOTIFICATION_URI,
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            })
+        }
+
+        internal fun noiseNotificationsReady(context: Context): Boolean {
+            createChannels(context)
+            val manager = manager(context)
+            val channel = manager.getNotificationChannel(NOISE_CHANNEL)
+            return manager.areNotificationsEnabled() &&
+                (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                    PackageManager.PERMISSION_GRANTED) &&
+                channel != null && channel.importance >= NotificationManager.IMPORTANCE_DEFAULT &&
+                channel.sound != null
         }
 
         internal fun notificationsReady(context: Context, initialize: Boolean = true): Boolean {
@@ -186,6 +206,7 @@ class AudioMonitorService : Service() {
         try {
             createChannels(this)
             manager(this).cancel(ALARM_ID)
+            manager(this).cancel(NOISE_ID)
             check(notificationsReady(this))
             check(allowed(active))
             val initial = notification(active, AudioPhase.WAITING)
@@ -307,7 +328,24 @@ class AudioMonitorService : Service() {
             (stalled || (retrying && SystemClock.elapsedRealtime() >= deadline))
     }
 
+    private fun noiseOnly(): Boolean = prefs.getBoolean(NOISE_ONLY_PREF, false)
+
+    private fun postNoise(active: MonitorRun) {
+        if (destroyed || run !== active || active.child || active.stop.get() ||
+            active.stalled.get() || !allowed(active) || !noiseOnly()) return
+        val text = getString(R.string.noise_detected)
+        runCatching {
+            manager(this).notify(NOISE_ID, Notification.Builder(this, NOISE_CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle(text)
+                .setContentText(getString(R.string.noise_detected_detail))
+                .setContentIntent(openApp()).setAutoCancel(true)
+                .setVisibility(Notification.VISIBILITY_PRIVATE).build())
+        }
+    }
+
     private suspend fun execute(active: MonitorRun) {
+        val detector = NoiseDetector()
         var phase = AudioPhase.FAILED
         var error: String? = null
         var hadAuthenticatedMode = false
@@ -318,6 +356,7 @@ class AudioMonitorService : Service() {
                 val timeout = if (retrying) 12_000L else 40_000L
                 val deadline = SystemClock.elapsedRealtime() + timeout
                 active.reset()
+                detector.resetEpisode()
                 try {
                     val result = RelayAudioTrial.run(active.server, active.root, active.auth, active.own, active.peer,
                         allowed = { allowed(active) && !active.stalled.get() },
@@ -332,7 +371,17 @@ class AudioMonitorService : Service() {
                             active.confirmed.set(true)
                         },
                         stopRequested = { active.stop.get() },
-                        joinTimeoutMs = timeout)
+                        joinTimeoutMs = timeout,
+                        audible = { !noiseOnly() },
+                        onAudioBatch = { batch ->
+                            if (!active.child && noiseOnly()) {
+                                val threshold = prefs.getInt(NOISE_THRESHOLD_PREF, NOISE_DEFAULT)
+                                    .coerceIn(NOISE_MIN, NOISE_MAX)
+                                if (detector.accept(batch, threshold, SystemClock.elapsedRealtime())) {
+                                    scope.launch { postNoise(active) }
+                                }
+                            } else detector.resetEpisode()
+                        })
                     phase = if (result.stopped) AudioPhase.STOPPED else AudioPhase.FAILED
                     break
                 } catch (e: CancellationException) { throw e }
@@ -373,6 +422,7 @@ class AudioMonitorService : Service() {
         wakeLock = null
         mutableState.value = BackgroundAudioState(phase, active.child, error = error)
         stopForeground(STOP_FOREGROUND_REMOVE)
+        runCatching { manager(this).cancel(NOISE_ID) }
         if (phase == AudioPhase.FAILED && !active.child) {
             // Terminal failure cannot look like healthy playback. System
             // notification persists after service exit, subject to OS policy.

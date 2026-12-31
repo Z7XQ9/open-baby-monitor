@@ -289,6 +289,20 @@ muted listening, notification-only mode, and a trusted web client with
 privacy-preserving push notifications are future work. Do not rely on this
 prototype for child supervision.
 
+## Android 0.0.68: parent-local sound alerts
+
+Alert-only mode silences the parent AudioTrack and writes zero samples while
+continuing authenticated V4 audio exchange and independent outage monitoring.
+The parent calculates RMS dBFS over each decrypted 100 ms PCM batch, with
+a configurable local threshold, five-batch onset, 4 dB hysteresis, ten-batch
+quiet rearm and 15-second minimum alert spacing. No acoustic calibration or
+cry classification. Only a generic local Android notification is emitted; the
+relay receives no additional audio metadata or decryption keys. A separate
+notification channel allows user-controlled sound. System policy, permission
+changes, process death and network delay can suppress or delay alerts. No
+protocol, server or Caddy change. No browser alerting or production guarantee.
+Audio jitter and transport efficiency remain separate work.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
