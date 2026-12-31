@@ -372,7 +372,10 @@ class AudioMonitorService : Service() {
                         },
                         stopRequested = { active.stop.get() },
                         joinTimeoutMs = timeout,
-                        audible = { !noiseOnly() },
+                        // Both callbacks run on the same relay worker.
+                        // Open the audio gate on the triggering batch, not
+                        // only when the notification is posted or tapped.
+                        audible = { !noiseOnly() || detector.isListening(SystemClock.elapsedRealtime()) },
                         onAudioBatch = { batch ->
                             if (!active.child && noiseOnly()) {
                                 val threshold = prefs.getInt(NOISE_THRESHOLD_PREF, NOISE_DEFAULT)

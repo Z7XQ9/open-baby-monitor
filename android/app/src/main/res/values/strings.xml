@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.68 · prototype</string>
+    <string name="prototype">Version 0.0.69 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -391,14 +391,14 @@
     <string name="bg_audio_notifications">Enable notifications</string>
     <string name="noise_channel">Increased sound at the child monitor</string>
     <string name="noise_settings">Parent audio alerts</string>
-    <string name="noise_only">Notify only when sound increases</string>
-    <string name="noise_help">Mutes continuous playback, not the encrypted connection. Sound is analyzed locally on this phone. Connection loss warnings remain active. This detects sound level, not crying or a calibrated noise level.</string>
+    <string name="noise_only">Listen automatically when sound increases</string>
+    <string name="noise_help">Continuous playback stays quiet until sound exceeds the threshold for five consecutive audio batches (0.5 seconds of audio). An alert appears and live listening starts automatically. Playback stays on for 10 seconds after the sound settles. Turn this option off for continuous listening. The encrypted connection and connection loss warnings remain active. Sound is analyzed locally; this is not cry recognition or a calibrated noise level.</string>
     <string name="noise_threshold">Sensitivity threshold: %1$d dBFS</string>
     <string name="noise_sensitive">More sensitive</string>
     <string name="noise_less_sensitive">Less sensitive</string>
     <string name="noise_reset">Reset sensitivity</string>
     <string name="noise_detected">Increased sound at the child monitor</string>
-    <string name="noise_detected_detail">Sound exceeded the selected threshold. Open the app to listen. Experimental notification.</string>
-    <string name="noise_notification_warning">Enable audible sound notifications before selecting alert-only mode. Check system volume and Do Not Disturb.</string>
-    <string name="noise_parent_live">Receiving authenticated audio · see listening mode above</string>
+    <string name="noise_detected_detail">Sound exceeded the selected threshold. Live listening turns on automatically. Experimental notification.</string>
+    <string name="noise_notification_warning">Enable audible sound notifications before selecting sound-activated listening. Check system volume and Do Not Disturb.</string>
+    <string name="noise_parent_live">Receiving authenticated audio · listening follows your settings</string>
 </resources>

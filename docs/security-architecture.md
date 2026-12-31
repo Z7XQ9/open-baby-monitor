@@ -303,6 +303,18 @@ changes, process death and network delay can suppress or delay alerts. No
 protocol, server or Caddy change. No browser alerting or production guarantee.
 Audio jitter and transport efficiency remain separate work.
 
+## Android 0.0.69: sound-triggered listening
+
+The previous notification-only mode now also opens local playback after five
+consecutive loud batches, with a ten-second hold after the last batch above
+the episode hysteresis threshold. Playback is independent of notification
+cooldown and starts on the triggering batch; earlier muted samples are not
+retained or replayed. A new connection or sensitivity change clears the gate.
+Continuous listening remains available by disabling the option. Both the
+detector and playback callback run on the same worker. No server or protocol
+change, no additional metadata, and no new recording. Android audio routing,
+volume, DND and scheduling can still affect audibility; not a safety guarantee.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

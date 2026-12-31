@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.68 · prototyp</string>
+    <string name="prototype">Verze 0.0.69 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -391,14 +391,14 @@
     <string name="bg_audio_notifications">Povolit oznámení</string>
     <string name="noise_channel">Zvýšený hluk u chůvičky</string>
     <string name="noise_settings">Zvuková upozornění rodiče</string>
-    <string name="noise_only">Upozorňovat pouze při zvýšeném hluku</string>
-    <string name="noise_help">Ztlumí průběžný poslech, nikoli šifrované spojení. Hluk se vyhodnocuje místně v tomto telefonu. Varování při výpadku zůstává aktivní. Jde o úroveň zvukového signálu, nikoli rozpoznání pláče nebo kalibrovaný hluk.</string>
+    <string name="noise_only">Automaticky poslouchat při zvýšeném hluku</string>
+    <string name="noise_help">Průběžný poslech je ztlumený, dokud zvuk nepřekročí práh v pěti po sobě jdoucích dávkách (0,5 sekundy zvuku). Zobrazí se upozornění a automaticky se zapne živý poslech. Po zklidnění zůstane zvuk zapnutý ještě 10 sekund. Vypnutím této volby zapneš nepřetržitý poslech. Šifrované spojení a alarm při výpadku zůstávají aktivní. Vyhodnocení probíhá místně; nejde o rozpoznávání pláče ani kalibrovaný hluk.</string>
     <string name="noise_threshold">Práh citlivosti: %1$d dBFS</string>
     <string name="noise_sensitive">Citlivější</string>
     <string name="noise_less_sensitive">Méně citlivé</string>
     <string name="noise_reset">Obnovit citlivost</string>
     <string name="noise_detected">Zvýšený hluk u chůvičky</string>
-    <string name="noise_detected_detail">Zvuk překročil nastavenou hranici. Otevři aplikaci pro poslech. Experimentální upozornění.</string>
-    <string name="noise_notification_warning">Před režimem pouze upozornění povol zvuková oznámení. Zkontroluj hlasitost a režim Nerušit.</string>
-    <string name="noise_parent_live">Přijímám ověřený zvuk · režim poslechu výše</string>
+    <string name="noise_detected_detail">Zvuk překročil nastavenou hranici. Živý poslech se zapíná automaticky. Experimentální upozornění.</string>
+    <string name="noise_notification_warning">Před režimem poslechu při hluku povol zvuková oznámení. Zkontroluj hlasitost a režim Nerušit.</string>
+    <string name="noise_parent_live">Přijímám ověřený zvuk · poslech podle nastavení</string>
 </resources>

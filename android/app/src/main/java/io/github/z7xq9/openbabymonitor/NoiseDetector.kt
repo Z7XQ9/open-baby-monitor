@@ -17,12 +17,18 @@ internal class NoiseDetector {
     private var episode = false
     private var thresholdBefore: Int? = null
     private var lastAlert: Long? = null
+    private var listenUntil: Long = 0L
+
+    // Notification cooldown and playback are independent: a new loud
+    // episode may open listening even if its notification is suppressed.
+    fun isListening(now: Long): Boolean = now < listenUntil
 
     fun resetEpisode() {
         loud = 0
         quiet = 0
         episode = false
         thresholdBefore = null
+        listenUntil = 0L
     }
 
     fun accept(pcm: ByteArray, threshold: Int, now: Long): Boolean {
@@ -38,6 +44,7 @@ internal class NoiseDetector {
         }
         val level = 10.0 * log10((sum / (pcm.size / 2)).coerceAtLeast(1e-12))
         if (episode) {
+            if (level >= threshold - 4) listenUntil = now + 10_000L
             quiet = if (level < threshold - 4) quiet + 1 else 0
             if (quiet >= 10) {
                 episode = false
@@ -50,6 +57,7 @@ internal class NoiseDetector {
         if (loud < 5) return false
         loud = 0
         episode = true
+        listenUntil = now + 10_000L
         val last = lastAlert
         if (last != null && now - last < 15_000L) return false
         lastAlert = now
