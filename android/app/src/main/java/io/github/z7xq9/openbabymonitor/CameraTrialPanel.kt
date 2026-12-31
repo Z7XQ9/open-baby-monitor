@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,6 +75,12 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         }
                     } })
                 if (running === active) passed = true
+            } catch (e: TimeoutCancellationException) {
+                if (running === active) {
+                    bitmap = null
+                    count = 0
+                    failure = e.javaClass.simpleName
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

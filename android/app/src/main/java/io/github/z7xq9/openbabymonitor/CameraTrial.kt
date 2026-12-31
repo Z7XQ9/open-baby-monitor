@@ -119,7 +119,7 @@ internal object CameraTrial {
                         .apply { useClientMode = true }
                 }
                 socket.enabledProtocols = arrayOf("TLSv1.3")
-                socket.soTimeout = 10_000
+                socket.soTimeout = 20_000
                 socket.startHandshake()
                 val result = PeerTlsTest.verifySessionIdentity(socket.session, own, peer)
                 ensureActive()
