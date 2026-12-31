@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.59 · prototype</string>
+    <string name="prototype">Version 0.0.60 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -346,4 +346,15 @@
     <string name="roster_link">Link verified fingerprint</string>
     <string name="roster_link_help">Choose the fingerprint you independently compared with this parent phone. Do not trust a server-supplied identity.</string>
     <string name="roster_link_confirm">Confirm that these refer to the same parent phone. Linking starts with local access blocked. Enable it explicitly using the roster switch.</string>
+    <string name="audio_trial_title">Experimental live audio · local Wi-Fi</string>
+    <string name="audio_trial_help">Start on the child first and connect from the parent using the displayed IP address. Keep both settings screens open. After mutual TLS authentication, the child sends up to 15 seconds of microphone audio. No recording or server relay. Not for real supervision. Keep phones apart to avoid feedback.</string>
+    <string name="audio_trial_no_peer">A verified peer is required. On the child, link the parent roster entry to its fingerprint and enable local access.</string>
+    <string name="audio_trial_permission">Allow microphone for audio test</string>
+    <string name="audio_trial_start">Start audio test with %1$s</string>
+    <string name="audio_trial_wait">Waiting for authenticated audio connection…</string>
+    <string name="audio_trial_sending">Microphone active · sending encrypted audio</string>
+    <string name="audio_trial_receiving">Playing authenticated audio</string>
+    <string name="audio_trial_stop">Stop audio test</string>
+    <string name="audio_trial_done">Encrypted audio test completed.</string>
+    <string name="audio_trial_failed">Audio test stopped or failed. Check local access, Wi-Fi, microphone permission and peer test.</string>
 </resources>

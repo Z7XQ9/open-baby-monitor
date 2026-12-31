@@ -141,6 +141,24 @@ pin switch can still change local permission without server synchronization.
 No media. Production pairing, offline management of all identities, and
 concurrent revocation tests remain required.
 
+## Android 0.0.60: finite direct-LAN audio experiment
+
+An explicitly started foreground-only experiment uses the previously tested
+mutually pinned TLS 1.3 transport on a separate private Wi-Fi TCP port 38444.
+Both roles must agree on the application mode inside authenticated TLS before
+capture. The child requires a locally permitted fingerprint linked to a roster
+entry, and current microphone permission; the parent checks its local child
+pin. Fixed 16 kHz mono PCM, 320 samples/frame, 750 frames maximum. No file
+recording, server payloads, background service or plaintext fallback. Local
+policy is checked before TLS, capture, each frame and playback. A coroutine
+watchdog closes sockets on cancellation, permission loss, Wi-Fi address change
+or deadline. Previously delivered audio cannot be revoked. Cancellation and
+revocation races, malicious endpoint behavior, negative media-path tests,
+latency, reconnect, alarm and production relay integration remain to be tested.
+Use only non-sensitive test audio, not real child supervision. Android 10+.
+The API/server remains unchanged. This experiment is not a production security
+claim and does not complete the gates below.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

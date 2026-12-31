@@ -18,7 +18,7 @@ import kotlinx.coroutines.CancellationException
 import java.net.Inet4Address
 
 // Do not change VPN configuration or select a different network behind the user's back.
-private fun localWifiAddress(context: Context): Inet4Address? {
+internal fun localWifiAddress(context: Context): Inet4Address? {
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val network = cm.activeNetwork ?: return null
     val caps = cm.getNetworkCapabilities(network) ?: return null

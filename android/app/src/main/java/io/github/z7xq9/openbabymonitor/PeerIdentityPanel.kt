@@ -99,6 +99,16 @@ internal fun locallyAllowedPeer(prefs: SharedPreferences, server: String, root: 
         loadPins(prefs, pinScope(credential, own)).any { it.fingerprint == peer && it.allowed }
 } catch (_: Exception) { false }
 
+// Audio trial is more restrictive than the older identity-only diagnostics.
+internal fun audioPeerAllowed(prefs: SharedPreferences, server: String, root: String?,
+    credential: PairingCredential, own: String, peer: String): Boolean = try {
+    readCredential(prefs, server, root) == credential &&
+        loadPins(prefs, pinScope(credential, own)).any {
+            it.fingerprint == peer && (credential.role == "parent" ||
+                (credential.role == "child" && it.allowed && it.parentId != null))
+        }
+} catch (_: Exception) { false }
+
 @Composable
 internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCredential?,
     identity: IdentityState, server: String, root: String?, lifecycle: Lifecycle) {
@@ -172,6 +182,11 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                             TextButton(onClick = { remove = pin }) { Text(stringResource(R.string.peer_pin_remove)) }
                         }
                     }
+                    AudioTrialPanel(credential, own,
+                        if (child) permittedPins.filter { it.parentId != null } else pins, lifecycle,
+                        localAllowed = { peer ->
+                            audioPeerAllowed(prefs, server, root, credential, own, peer)
+                        })
                     if (permittedPins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, permittedPins, lifecycle)

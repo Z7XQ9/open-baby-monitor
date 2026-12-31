@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.59 · prototyp</string>
+    <string name="prototype">Verze 0.0.60 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -346,4 +346,15 @@
     <string name="roster_link">Přiřadit ověřený otisk</string>
     <string name="roster_link_help">Vyber otisk, který jsi nezávisle porovnal s tímto rodičovským telefonem. Nedůvěřuj identitě dodané serverem.</string>
     <string name="roster_link_confirm">Potvrď, že jde o stejný rodičovský telefon. Po přiřazení je místní přístup zakázaný. Výslovně jej povol přepínačem v seznamu.</string>
+    <string name="audio_trial_title">Zkušební živý zvuk · místní Wi-Fi</string>
+    <string name="audio_trial_help">Nejprve spusť test na chůvičce a na rodičovském telefonu zadej zobrazenou IP adresu. Nech obě obrazovky nastavení otevřené. Po vzájemném ověření TLS chůvička odešle nejvýše 15 sekund zvuku z mikrofonu. Bez záznamu a bez přenosu přes server. Zatím nepoužívej k hlídání dítěte. Telefony dej dál od sebe kvůli zpětné vazbě.</string>
+    <string name="audio_trial_no_peer">Je nutný ověřený protějšek. Na chůvičce přiřaď rodičovskou jednotku k jejímu otisku a povol místní přístup.</string>
+    <string name="audio_trial_permission">Povolit mikrofon pro test zvuku</string>
+    <string name="audio_trial_start">Spustit test zvuku s %1$s</string>
+    <string name="audio_trial_wait">Čekám na ověřené spojení pro zvuk…</string>
+    <string name="audio_trial_sending">Mikrofon aktivní · odesílám šifrovaný zvuk</string>
+    <string name="audio_trial_receiving">Přehrávám ověřený zvuk</string>
+    <string name="audio_trial_stop">Ukončit test zvuku</string>
+    <string name="audio_trial_done">Test šifrovaného zvuku dokončen.</string>
+    <string name="audio_trial_failed">Test zvuku byl ukončen nebo selhal. Zkontroluj místní přístup, Wi-Fi, oprávnění mikrofonu a spuštění testu na protějšku.</string>
 </resources>
