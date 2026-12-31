@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.69 · prototyp</string>
+    <string name="prototype">Verze 0.0.70 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -401,4 +401,14 @@
     <string name="noise_detected_detail">Zvuk překročil nastavenou hranici. Živý poslech se zapíná automaticky. Experimentální upozornění.</string>
     <string name="noise_notification_warning">Před režimem poslechu při hluku povol zvuková oznámení. Zkontroluj hlasitost a režim Nerušit.</string>
     <string name="noise_parent_live">Přijímám ověřený zvuk · poslech podle nastavení</string>
+    <string name="camera_trial_title">Šifrovaný obraz z kamery · místní Wi-Fi</string>
+    <string name="camera_trial_help">Nejprve ukonči zvuk přes server. Spusť test na chůvičce, na rodiči zadej její IPv4 adresu Wi-Fi a spusť test. Pět JPEG snímků ze zadní kamery se přenese přes vzájemně ověřené TLS 1.3, bez zvuku, ukládání na disk a serveru. Obě obrazovky nastavení nech otevřené a kameru namiř na necitlivou testovací scénu. Zatím nejde o plynulé video.</string>
+    <string name="camera_trial_stop_audio">Před samostatným testem obrazu ukonči aktivní zvukovou službu.</string>
+    <string name="camera_trial_permission">Povolit kameru pro test obrazu</string>
+    <string name="camera_trial_start">Otestovat šifrovaný obraz s %1$s</string>
+    <string name="camera_trial_live">Ověřené spojení · přenáším snímky kamery</string>
+    <string name="camera_trial_stop">Ukončit test obrazu</string>
+    <string name="camera_trial_count">Snímek %1$d z %2$d</string>
+    <string name="camera_trial_pass">Test šifrovaného obrazu dokončen.</string>
+    <string name="camera_trial_fail">Test obrazu byl ukončen nebo selhal. Zkontroluj oprávnění, zadní kameru, Wi-Fi a test protějšku.</string>
 </resources>

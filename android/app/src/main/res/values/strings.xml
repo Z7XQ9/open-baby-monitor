@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.69 · prototype</string>
+    <string name="prototype">Version 0.0.70 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -401,4 +401,14 @@
     <string name="noise_detected_detail">Sound exceeded the selected threshold. Live listening turns on automatically. Experimental notification.</string>
     <string name="noise_notification_warning">Enable audible sound notifications before selecting sound-activated listening. Check system volume and Do Not Disturb.</string>
     <string name="noise_parent_live">Receiving authenticated audio · listening follows your settings</string>
+    <string name="camera_trial_title">Encrypted camera frames · local Wi-Fi</string>
+    <string name="camera_trial_help">Stop server audio first. Start on the child phone, enter its Wi-Fi IPv4 address on the parent and start there. Five rear-camera JPEG frames are sent over mutually authenticated TLS 1.3, without audio, disk recording or server relay. Keep both settings screens open and point the camera at a non-sensitive test scene. This is not live video yet.</string>
+    <string name="camera_trial_stop_audio">Stop the active audio service before this separate camera test.</string>
+    <string name="camera_trial_permission">Allow camera for image test</string>
+    <string name="camera_trial_start">Test encrypted image with %1$s</string>
+    <string name="camera_trial_live">Authenticated connection · transferring camera frames</string>
+    <string name="camera_trial_stop">Stop image test</string>
+    <string name="camera_trial_count">Frame %1$d of %2$d</string>
+    <string name="camera_trial_pass">Encrypted camera frame test completed.</string>
+    <string name="camera_trial_fail">Camera test stopped or failed. Check permission, rear camera, Wi-Fi and peer test.</string>
 </resources>

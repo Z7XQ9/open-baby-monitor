@@ -315,6 +315,22 @@ detector and playback callback run on the same worker. No server or protocol
 change, no additional metadata, and no new recording. Android audio routing,
 volume, DND and scheduling can still affect audibility; not a safety guarantee.
 
+## Android 0.0.70: finite direct camera experiment
+
+A separate private-LAN mutual TLS 1.3 socket and exact camera mode marker
+allow five rear-camera JPEG frames only after independent pin verification
+and current local media permission. Camera2 uses a supported bounded JPEG
+size; the receiver validates byte length, MIME and decoded dimensions before
+display. Per-frame authenticated acknowledgements, explicit camera permission,
+foreground lifecycle and a socket/resource watchdog constrain the experiment.
+No camera access on the parent, no audio, no server relay or application disk
+recording. Displayed image memory is not a secure-erasure guarantee and OS
+screenshots/recents or camera HAL buffers are outside this experiment.
+No background video, continuous media, adaptive encoding or production claim.
+Audio service must be stopped before the camera experiment. Camera capture,
+cancellation, local revocation and malformed-frame handling require practical
+device testing. Test non-sensitive scenes only.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

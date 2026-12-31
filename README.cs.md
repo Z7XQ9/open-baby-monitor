@@ -4,7 +4,7 @@
 
 Open-source chůvička s vlastním serverem. Jedna Android aplikace má sloužit jako dětská i rodičovská jednotka. Pro iPhone, iPad a počítače plánujeme také webovou rodičovskou jednotku.
 
-**Vývojový prototyp (Android 0.0.69, server 0.0.10) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Šifrovaný zvuk, vzájemné ověření telefonů, detekce výpadku, obnova spojení a služba Androidu na pozadí jsou experimentální. Obraz a produkční bezpečnostní alarmy zatím nejsou dostupné. Předchozí verze HTTPS, objevování, párování, vzájemného TLS, zvuku, obnovy a ověřeného ukončení byly vyzkoušeny na dvou telefonech; nepřetržitý režim v popředí byl také vyzkoušen; zamknutý displej čeká na test.
+**Vývojový prototyp (Android 0.0.70, server 0.0.10) – zatím nejde o funkční chůvičku. Nepoužívejte jej k hlídání dítěte.** Šifrovaný zvuk, vzájemné ověření telefonů, detekce výpadku, obnova spojení a služba Androidu na pozadí jsou experimentální. Obraz a produkční bezpečnostní alarmy zatím nejsou dostupné. Předchozí verze HTTPS, objevování, párování, vzájemného TLS, zvuku, obnovy a ověřeného ukončení byly vyzkoušeny na dvou telefonech; nepřetržitý režim v popředí byl také vyzkoušen; zamknutý displej čeká na test.
 
 [Bezpečnostní architektura a podmínky před spuštěním médií (anglicky)](docs/security-architecture.md)
 
@@ -55,7 +55,7 @@ flowchart TD
 - [x] Testovací endpoint FastAPI a skript pro čistou instalaci
 - [x] První test čisté instalace na Raspberry Pi 5 ARM64
 - [x] Ruční test lokálního HTTPS s Caddy a výslovně důvěryhodnou vývojovou certifikační autoritou (není součástí instalátoru)
-- [ ] Android UI 0.0.69: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
+- [ ] Android UI 0.0.70: ruční volba jazyka, posouvání mezi režimy, animované nadpisy, pevné ozubené kolo a vysouvací spodní ikony (čeká na test telefonu)
 - [ ] Společné červené/vypnuté a zelené/aktivní tlačítko ukázky, rozbalovací simulované chyby a potvrzení vypnutí (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Přepínání kamery s potvrzením a baterka (pouze grafická ukázka, čeká na test telefonu)
 - [ ] Stav sítě telefonu, systémové nastavení připojení a ukázkový seznam rodičovských jednotek
