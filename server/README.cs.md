@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.8
+# Open Baby Monitor – server 0.0.9
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -89,7 +89,7 @@ Přidejte POST /api/v1/tls-relay-test do povolených cest Caddy. Pouze jeden pro
 
 ## Experiment přenosu zvuku
 
-Přidejte POST /api/v1/audio-relay-test do povolených cest Caddy. Oddělený relay v RAM, nejvýše 16 pokusů, platnost 120 sekund, 512 KiB na odesílatele a 64 KiB ve frontě příjemce. Limity původní diagnostiky TLS se nemění. Server předává neprůhledné TLS záznamy, nedešifruje, neinterpretuje a nenahrává zvuk. Jeden proces. Bez nových závislostí a migrace databáze. Nejde o produkční přenosový server.
+Přidejte POST /api/v1/audio-relay-test do povolených cest Caddy. Oddělený relay v RAM, nejvýše 16 pokusů, platnost 120 sekund, 2 MiB na odesílatele a 64 KiB ve frontě příjemce. Limity původní diagnostiky TLS se nemění. Server předává neprůhledné TLS záznamy, nedešifruje, neinterpretuje a nenahrává zvuk. Jeden proces. Bez nových závislostí a migrace databáze. Nejde o produkční přenosový server.
 
 ## Plán vývoje
 

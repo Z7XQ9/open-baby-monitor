@@ -3,6 +3,10 @@ package io.github.z7xq9.openbabymonitor
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
+import android.media.AudioManager
+import android.media.ToneGenerator
+import java.util.concurrent.atomic.AtomicLong
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -18,9 +22,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private class AudioRun(val pin: PeerPin, val viaServer: Boolean = false)
+private class AudioRun(val pin: PeerPin, val viaServer: Boolean = false) {
+    val progress = AtomicLong(0L)
+}
 
 @Composable
 internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
@@ -53,6 +60,34 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         var live by remember { mutableStateOf(false) }
         var result by remember { mutableStateOf<PeerTlsTest.Result?>(null) }
         var failure by remember { mutableStateOf<String?>(null) }
+        var interrupted by remember { mutableStateOf(false) }
+        // Audible alert is a foreground diagnostic only. System volume and
+        // device policy may suppress it. The on-screen warning stays visible.
+        LaunchedEffect(interrupted) {
+            if (interrupted && !child) {
+                val tone = runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 80) }.getOrNull()
+                try {
+                    repeat(3) {
+                        runCatching { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 450) }
+                        delay(650)
+                    }
+                } finally { runCatching { tone?.release() } }
+            }
+        }
+        LaunchedEffect(running, live) {
+            val active = running ?: return@LaunchedEffect
+            if (!active.viaServer || !live) return@LaunchedEffect
+            while (running === active) {
+                val last = active.progress.get()
+                if (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS) {
+                    interrupted = true
+                    running = null
+                    live = false
+                    break
+                }
+                delay(100)
+            }
+        }
         var setupPin by remember { mutableStateOf<PeerPin?>(null) }
         var setupUnit by remember { mutableStateOf<ParentAccess?>(null) }
         var setupFailed by remember { mutableStateOf(false) }
@@ -68,21 +103,30 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 val permitted = {
                     localAllowed(active.pin.fingerprint) && (!child || microphoneGranted())
                 }
-                val onLive: suspend () -> Unit = { withContext(Dispatchers.Main) { live = true } }
-                result = if (active.viaServer) {
+                val onLive: suspend () -> Unit = {
+                    withContext(Dispatchers.Main) {
+                        if (running === active) live = true
+                    }
+                }
+                val completed = if (active.viaServer) {
                     RelayAudioTrial.run(server, root, credential, own, active.pin.fingerprint,
-                        allowed = permitted, onLive = onLive)
+                        allowed = permitted, onLive = onLive,
+                        onProgress = { active.progress.set(SystemClock.elapsedRealtime()) })
                 } else {
                     val target = if (child) requireNotNull(wifi)
                         else requireNotNull(PeerTlsTest.privateAddress(address))
                     AudioTrial.run(child, target, own, active.pin.fingerprint,
                         allowed = { permitted() && localWifiAddress(context) == wifi }, onLive = onLive)
                 }
+                if (running === active) result = completed
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                failure = generateSequence<Throwable>(e) { it.cause }.take(5)
-                    .joinToString(" → ") { it.javaClass.simpleName }
+                if (running === active) {
+                    if (active.viaServer && live) interrupted = true
+                    failure = generateSequence<Throwable>(e) { it.cause }.take(5)
+                        .joinToString(" → ") { it.javaClass.simpleName }
+                }
             } finally {
                 if (running === active) {
                     running = null
@@ -149,6 +193,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     live = false
                     result = null
                     failure = null
+                    interrupted = false
                     running = AudioRun(pin)
                 }, enabled = foreground && running == null && wifi != null &&
                     (if (child) granted else PeerTlsTest.privateAddress(address) != null),
@@ -159,6 +204,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     live = false
                     result = null
                     failure = null
+                    interrupted = false
                     running = AudioRun(pin, viaServer = true)
                 }, enabled = foreground && running == null && validServer(server) && (!child || granted),
                     modifier = Modifier.fillMaxWidth()) {
@@ -174,6 +220,15 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     else if (child) R.string.audio_trial_sending else R.string.audio_trial_receiving))
                 OutlinedButton(onClick = { running = null; live = false }) {
                     Text(stringResource(R.string.audio_trial_stop))
+                }
+            }
+            if (interrupted) {
+                Text(stringResource(R.string.audio_relay_interrupted),
+                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.audio_relay_interrupted_help),
+                    style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { interrupted = false }) {
+                    Text(stringResource(R.string.close))
                 }
             }
             result?.let {

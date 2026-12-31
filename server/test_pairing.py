@@ -258,5 +258,27 @@ class PairingTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 main.relay_exchange(db, ch, packet(c["nonce"], 3), 121, audio=True)
 
+    def test_audio_relay_longer_total_is_still_bounded(self):
+        import base64
+        main.AUDIO_RELAY.clear()
+        self.addCleanup(main.AUDIO_RELAY.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            main.relay_exchange(db, ch, c, 0, audio=True)
+            session = main.relay_exchange(db, ph, p, 0, audio=True)["session"]
+            block = base64.b64encode(b"x" * main.RELAY_CHUNK).decode("ascii")
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            for i in range(main.AUDIO_RELAY_TOTAL // main.RELAY_CHUNK):
+                main.relay_exchange(db, ch, packet(c["nonce"], i, block), 1, audio=True)
+                self.assertEqual(main.relay_exchange(db, ph, packet(p["nonce"], i), 1, audio=True)["data"], block)
+            with self.assertRaises(HTTPException) as exc:
+                main.relay_exchange(db, ch, packet(c["nonce"], main.AUDIO_RELAY_TOTAL // main.RELAY_CHUNK, block), 1, audio=True)
+            self.assertEqual(exc.exception.status_code, 413)
+
 if __name__ == "__main__":
     unittest.main()

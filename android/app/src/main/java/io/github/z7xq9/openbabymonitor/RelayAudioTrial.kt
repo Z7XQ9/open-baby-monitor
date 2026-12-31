@@ -31,7 +31,7 @@ private class AudioRelayChannel(
     private suspend fun gate() {
         currentCoroutineContext().ensureActive()
         check(permitted())
-        check(++steps <= 12000)
+        check(++steps <= 24000)
     }
 
     private fun authenticate() {
@@ -158,22 +158,34 @@ private class AudioRelayChannel(
 }
 
 internal object RelayAudioTrial {
-    private const val FRAMES = 250 // Five seconds of 16 kHz mono PCM.
+    private const val FRAMES = 1500 // Thirty seconds of 16 kHz mono PCM.
+    private const val ACK_BATCHES = 5 // Authenticated receipt every 500 ms of audio.
+    const val STALL_MS = 3000L
     private const val FRAME_BYTES = 640
     private const val BATCH_FRAMES = 5
-    private const val TOTAL_LIMIT = 524288
-    private val marker = "OBM-RELAY-AUDIO-V1".toByteArray(Charsets.US_ASCII)
-    private val ack = "OBM-RELAY-READY-V1".toByteArray(Charsets.US_ASCII)
-    private val done = "OBM-RELAY-DONE-V1".toByteArray(Charsets.US_ASCII)
+    private const val TOTAL_LIMIT = 2097152
+    private val marker = "OBM-RELAY-AUDIO-V2".toByteArray(Charsets.US_ASCII)
+    private val ack = "OBM-RELAY-READY-V2".toByteArray(Charsets.US_ASCII)
+    private val done = "OBM-RELAY-DONE-V2".toByteArray(Charsets.US_ASCII)
 
     suspend fun run(server: String, root: String?, auth: PairingCredential, own: String,
-        peer: String, allowed: () -> Boolean, onLive: suspend () -> Unit): PeerTlsTest.Result =
+        peer: String, allowed: () -> Boolean, onLive: suspend () -> Unit,
+        onProgress: () -> Unit): PeerTlsTest.Result =
         withContext(Dispatchers.IO) {
             require(auth.role == "child" || auth.role == "parent")
             val child = auth.role == "child"
             val start = SystemClock.elapsedRealtime()
-            var deadline = start + 75_000L
-            fun permitted() = allowed() && SystemClock.elapsedRealtime() < deadline
+            var deadline = start + 60_000L
+            var lastProgress = 0L
+            fun progress() {
+                lastProgress = SystemClock.elapsedRealtime()
+                onProgress()
+            }
+            fun permitted(): Boolean {
+                val now = SystemClock.elapsedRealtime()
+                return allowed() && now < deadline &&
+                    (lastProgress == 0L || now - lastProgress < STALL_MS)
+            }
             suspend fun gate() {
                 currentCoroutineContext().ensureActive()
                 check(permitted())
@@ -213,7 +225,7 @@ internal object RelayAudioTrial {
                 val link = AudioRelayChannel(engine, exchange = { bytes ->
                     require(bytes.size <= 32768)
                     sent += bytes.size
-                    require(sent <= TOTAL_LIMIT && seq < 1500)
+                    require(sent <= TOTAL_LIMIT && seq < 4000)
                     val response = call(JSONObject().put("op", "exchange").put("nonce", nonce)
                         .put("session", matched).put("seq", seq)
                         .put("data", encoder.encodeToString(bytes)))
@@ -243,12 +255,14 @@ internal object RelayAudioTrial {
                     require(response.contentEquals(marker))
                     link.send(ack)
                 }
-                deadline = minOf(start + 90_000L, SystemClock.elapsedRealtime() + 18_000L)
+                deadline = minOf(start + 110_000L, SystemClock.elapsedRealtime() + 45_000L)
                 gate()
+                progress()
                 onLive()
                 val batch = ByteArray(FRAME_BYTES * BATCH_FRAMES)
                 try {
                     var index = 0
+                    var batches = 0
                     if (child) {
                         AudioTrial.capture(FRAMES, ::permitted) { frame ->
                             gate()
@@ -259,6 +273,13 @@ internal object RelayAudioTrial {
                                 link.send(batch)
                                 batch.fill(0)
                                 index = 0
+                                batches++
+                                if (batches % ACK_BATCHES == 0) {
+                                    val receipt = ByteArray(4)
+                                    link.receive(receipt)
+                                    require(ByteBuffer.wrap(receipt).int == batches)
+                                    progress()
+                                }
                             }
                         }
                         check(index == 0)
@@ -269,13 +290,21 @@ internal object RelayAudioTrial {
                         AudioTrial.play(FRAMES, ::permitted) { frame ->
                             gate()
                             require(frame.size == FRAME_BYTES)
-                            if (index == 0) link.receive(batch)
+                            if (index == 0) {
+                                link.receive(batch)
+                                batches++
+                                progress()
+                                if (batches % ACK_BATCHES == 0) {
+                                    link.send(ByteBuffer.allocate(4).putInt(batches).array())
+                                }
+                            }
                             batch.copyInto(frame, 0, index * FRAME_BYTES, (index + 1) * FRAME_BYTES)
                             index = (index + 1) % BATCH_FRAMES
                         }
                         link.send(done)
                     }
                     gate()
+                    check(batches == FRAMES / BATCH_FRAMES)
                     result
                 } finally {
                     batch.fill(0)

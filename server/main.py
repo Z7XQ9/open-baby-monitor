@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.8"
+SERVER_VERSION = "0.0.9"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -331,7 +331,7 @@ RELAY_TOTAL = 131072
 # Separate namespace and resource limits: old identity diagnostics cannot
 # join an audio trial. The relay has no inner TLS keys or audio parser.
 AUDIO_RELAY = {}
-AUDIO_RELAY_TOTAL = 524288
+AUDIO_RELAY_TOTAL = 2097152
 AUDIO_RELAY_QUEUE = 65536
 AUDIO_RELAY_LIMIT = 16
 

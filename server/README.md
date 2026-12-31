@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.8
+# Open Baby Monitor server — 0.0.9
 
 **English** | [Čeština](README.cs.md)
 
@@ -66,7 +66,7 @@ Add POST /api/v1/tls-relay-test to the existing Caddy allowlist. One Uvicorn wor
 
 ## Audio relay experiment
 
-Add POST /api/v1/audio-relay-test to the existing Caddy allowlist. It uses a separate in-memory relay namespace, up to 16 attempts, 120-second expiry, 512 KiB per sender and 64 KiB queued per recipient. Existing TLS diagnostic limits remain unchanged. The server forwards opaque TLS records and does not decrypt, parse or record audio. Single worker. No new dependencies or database migration. Not a production streaming server.
+Add POST /api/v1/audio-relay-test to the existing Caddy allowlist. It uses a separate in-memory relay namespace, up to 16 attempts, 120-second expiry, 2 MiB per sender and 64 KiB queued per recipient. Existing TLS diagnostic limits remain unchanged. The server forwards opaque TLS records and does not decrypt, parse or record audio. Single worker. No new dependencies or database migration. Not a production streaming server.
 
 ## Roadmap
 

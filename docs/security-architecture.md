@@ -195,6 +195,24 @@ Production peers must reject unsupported/insecure protocol modes without
 fallback. A signed release identifies its published artifact, not a remote
 running server. Do not trust release provenance as a substitute for E2EE.
 
+## Android 0.0.63 / server 0.0.9: extended audio and progress watchdog
+
+The foreground-only relay experiment sends 30 seconds of PCM (1500 frames).
+Encrypted mode V2 is mandatory at both endpoints before microphone access.
+Every five batches (500 ms of audio) the parent returns an encrypted sequential
+receipt; the child checks the expected count before proceeding. The parent's
+progress clock is refreshed only by authenticated decrypted audio batches, and
+the child's by matching receipts. A three-second local monotonic stall deadline
+is checked at worker gates and by the foreground UI watchdog. An interruption
+stops the experiment; the parent attempts a short alarm tone, subject to device
+volume/policy. A blocked HTTPS call can still take its bounded network timeout
+to unwind; this is not a hard real-time safety guarantee. The receipt is flow
+control, not proof that audio was heard or that its capture time is fresh
+against a malicious delaying relay. No background alarm or automatic reconnect.
+The relay byte cap is 2 MiB per sender, with the same 64 KiB queue and 120 s
+expiry. No Caddy or database changes. Direct audio remains 15 seconds. Test only
+with non-sensitive audio and never as the sole means of child supervision.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
