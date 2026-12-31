@@ -170,12 +170,14 @@ internal object RelayAudioTrial {
 
     suspend fun run(server: String, root: String?, auth: PairingCredential, own: String,
         peer: String, allowed: () -> Boolean, onLive: suspend () -> Unit,
-        onProgress: () -> Unit): PeerTlsTest.Result =
+        onProgress: () -> Unit, joinTimeoutMs: Long = 60_000L,
+        overallDeadline: Long = Long.MAX_VALUE): PeerTlsTest.Result =
         withContext(Dispatchers.IO) {
             require(auth.role == "child" || auth.role == "parent")
             val child = auth.role == "child"
             val start = SystemClock.elapsedRealtime()
-            var deadline = start + 60_000L
+            require(joinTimeoutMs in 1..60_000L)
+            var deadline = minOf(start + joinTimeoutMs, overallDeadline)
             var lastProgress = 0L
             fun progress() {
                 lastProgress = SystemClock.elapsedRealtime()
@@ -255,9 +257,11 @@ internal object RelayAudioTrial {
                     require(response.contentEquals(marker))
                     link.send(ack)
                 }
-                deadline = minOf(start + 110_000L, SystemClock.elapsedRealtime() + 45_000L)
+                deadline = minOf(overallDeadline, start + 110_000L, SystemClock.elapsedRealtime() + 45_000L)
                 gate()
-                progress()
+                // Arm the stall deadline at authenticated mode agreement, but
+                // report progress to the UI only for actual audio/receipts.
+                lastProgress = SystemClock.elapsedRealtime()
                 onLive()
                 val batch = ByteArray(FRAME_BYTES * BATCH_FRAMES)
                 try {

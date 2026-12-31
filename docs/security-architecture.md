@@ -213,6 +213,23 @@ The relay byte cap is 2 MiB per sender, with the same 64 KiB queue and 120 s
 expiry. No Caddy or database changes. Direct audio remains 15 seconds. Test only
 with non-sensitive audio and never as the sole means of child supervision.
 
+## Android 0.0.64: bounded audio recovery diagnostic
+
+After an authenticated audio mode has been established, transient transport
+failure or stall can trigger a new attempt with a fresh nonce and TLS context.
+The former attempt must unwind first; it is not resumed or replayed. A new
+session authenticates the same independent pins and checks local permission
+and mode V2 again before capture. The parent only clears its outage warning
+on actual authenticated audio data, the child on authenticated receipts.
+TLS/certificate/security errors and credential refusal are terminal, not
+fallback triggers. Up to eight retries, a 90-second recovery window and a
+180-second total limit; a blocking HTTPS call may take its timeout to unwind.
+A successful restart sends a new 30-second sample. Manual local stop and
+foreground lifecycle cancellation stop the local test; the other endpoint
+may retry until its limit because a reliable authenticated remote stop has
+not yet been implemented. Server 0.0.9 unchanged. No background guarantee,
+continuous monitoring, or production alarm. Test only with non-sensitive audio.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
