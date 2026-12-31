@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.9
+# Open Baby Monitor – server 0.0.10
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -25,13 +25,13 @@ sudo bash server/install.sh
 
 Instalátor odmítne přepsat existující instalaci nebo účet, používá samostatný systémový účet bez možnosti přihlášení, adresář aplikace vlastněný uživatelem root a izolované virtuální prostředí Pythonu. Vytvoří službu systemd, zkontroluje dostupnost API a teprve poté povolí automatické spuštění po startu.
 
-Nenastavuje Caddy, firewall ani router. API naslouchá pouze na 127.0.0.3:3200. Žádné domény ani přihlašovací údaje nejsou pevně zadané v kódu.
+Nenastavuje Caddy, firewall ani router. API naslouchá pouze na 127.0.0.1:3200. Žádné domény ani přihlašovací údaje nejsou pevně zadané v kódu.
 
 ## Ověření funkčnosti
 
 ```bash
 systemctl status chuvicka-server.service --no-pager
-curl -q -fsS http://127.0.0.3:3200/health; echo
+curl -q -fsS http://127.0.0.1:3200/health; echo
 sudo ss -ltnp 'sport = :3200'
 ```
 
@@ -90,6 +90,10 @@ Přidejte POST /api/v1/tls-relay-test do povolených cest Caddy. Pouze jeden pro
 ## Experiment přenosu zvuku
 
 Přidejte POST /api/v1/audio-relay-test do povolených cest Caddy. Oddělený relay v RAM, nejvýše 16 pokusů, platnost 120 sekund, 2 MiB na odesílatele a 64 KiB ve frontě příjemce. Limity původní diagnostiky TLS se nemění. Server předává neprůhledné TLS záznamy, nedešifruje, neinterpretuje a nenahrává zvuk. Jeden proces. Bez nových závislostí a migrace databáze. Nejde o produkční přenosový server.
+
+## Nepřetržitý zvuk – experiment
+
+Přidejte POST /api/v1/audio-stream-test do seznamu povolených cest Caddy. Odděleno od předchozích testů a diagnostiky identity. Nejvýše 16 pokusů, 64 KiB ve frontě příjemce, 20 sekund neaktivity s obnovou přijatými požadavky. Limit přijatých výměn na pokus: 128 KiB/s a 80 požadavků/s s omezenou rezervou. Bez celkového limitu dat relace. Jeden proces. Jde o omezení zdrojů, nikoli úplnou ochranu proti zneužití. Bez zpracování médií, klíčů, souborů a změny databáze. Prošlé fronty se mažou při dalším požadavku nebo restartu. Nevystavujte veřejně.
 
 ## Plán vývoje
 

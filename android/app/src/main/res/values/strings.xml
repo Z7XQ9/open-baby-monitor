@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.65 · prototype</string>
+    <string name="prototype">Version 0.0.66 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -372,10 +372,10 @@
     <string name="audio_setup_allow">Link and allow audio</string>
     <string name="audio_relay_title">Encrypted audio through server</string>
     <string name="audio_relay_start">Test audio through server with %1$s</string>
-    <string name="audio_relay_help">For the server test, start the matching button on both phones. No peer IP address is required. Sixty seconds of audio are sent inside a separate mutually authenticated TLS 1.3 channel. Experimental; latency or connection errors may occur. Do not use for child supervision.</string>
+    <string name="audio_relay_help">For the server test, start the matching button on both phones. No peer IP address is required. Audio continues until stopped, inside a separate mutually authenticated TLS 1.3 channel. Keep both screens open. Experimental; latency or connection errors may occur. Do not use for child supervision.</string>
     <string name="audio_relay_interrupted">Warning: audio connection interrupted</string>
     <string name="audio_relay_interrupted_help">No reliable authenticated audio exchange. The test stopped. Check both phones and start again manually. This foreground alert is not a production safety alarm.</string>
-    <string name="audio_relay_retry">Reconnecting automatically · attempt %1$d of 8</string>
+    <string name="audio_relay_retry">Reconnecting automatically · attempt %1$d</string>
     <string name="audio_relay_recovering_help">Waiting for a new mutually authenticated TLS connection and verified audio. You can stop the test at any time.</string>
     <string name="audio_relay_restored">Connection restored · verified audio is flowing again</string>
     <string name="audio_relay_stopping">Ending audio · waiting for authenticated stop exchange…</string>

@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.9
+# Open Baby Monitor server — 0.0.10
 
 **English** | [Čeština](README.cs.md)
 
@@ -12,12 +12,12 @@ From the repository root, review server/install.sh, server/requirements.txt and 
 
     sudo bash server/install.sh
 
-The installer refuses to overwrite an existing installation or account, uses a dedicated non-login service account, a root-owned application directory and isolated Python virtual environment. It creates a systemd unit and checks health before enabling startup at boot. It does not configure Caddy, the firewall or router, and binds only to 127.0.0.3:3200. No domain or credentials are hard-coded.
+The installer refuses to overwrite an existing installation or account, uses a dedicated non-login service account, a root-owned application directory and isolated Python virtual environment. It creates a systemd unit and checks health before enabling startup at boot. It does not configure Caddy, the firewall or router, and binds only to 127.0.0.1:3200. No domain or credentials are hard-coded.
 
 ## Verify
 
     systemctl status chuvicka-server.service --no-pager
-    curl -q -fsS http://127.0.0.3:3200/health; echo
+    curl -q -fsS http://127.0.0.1:3200/health; echo
     sudo ss -ltnp 'sport = :3200'
 
 ## Optional local discovery (HTTPS already configured)
@@ -67,6 +67,10 @@ Add POST /api/v1/tls-relay-test to the existing Caddy allowlist. One Uvicorn wor
 ## Audio relay experiment
 
 Add POST /api/v1/audio-relay-test to the existing Caddy allowlist. It uses a separate in-memory relay namespace, up to 16 attempts, 120-second expiry, 2 MiB per sender and 64 KiB queued per recipient. Existing TLS diagnostic limits remain unchanged. The server forwards opaque TLS records and does not decrypt, parse or record audio. Single worker. No new dependencies or database migration. Not a production streaming server.
+
+## Continuous audio experiment
+
+Add POST /api/v1/audio-stream-test to the existing Caddy allowlist. It is separate from previous sample and identity endpoints. Up to 16 attempts, 64 KiB queued per recipient, 20-second idle expiry renewed by accepted requests. Per-attempt accepted exchange rate limits: 128 KiB/s and 80 requests/s, with bounded bursts. No cumulative session byte limit. Single worker. These are resource bounds, not a complete abuse defense. No media parsing, keys, files or database changes. Expired queues are removed on subsequent stream requests or restart. Not for public deployment.
 
 ## Roadmap
 

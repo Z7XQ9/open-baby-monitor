@@ -117,9 +117,12 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
             if (interrupted && !child) {
                 val tone = runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 80) }.getOrNull()
                 try {
-                    repeat(3) {
-                        runCatching { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 450) }
-                        delay(650)
+                    while (true) {
+                        repeat(3) {
+                            runCatching { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 450) }
+                            delay(650)
+                        }
+                        delay(8000)
                     }
                 } finally { runCatching { tone?.release() } }
             }
@@ -164,18 +167,12 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 if (active.viaServer) {
                     // One sequential worker: a previous blocking HTTP request
                     // must unwind before a new attempt can replace its nonce.
-                    val hardDeadline = SystemClock.elapsedRealtime() + 240_000L
                     var hadAuthenticatedMode = false
-                    var recoveryDeadline = 0L
                     var retries = 0
                     while (running === active && permitted()) {
                         val now = SystemClock.elapsedRealtime()
-                        if (now >= hardDeadline || (recoveryDeadline != 0L && now >= recoveryDeadline))
-                            error("Audio recovery deadline")
                         val retrying = retries > 0
-                        val joinTimeout = minOf(if (retrying) 12_000L else 40_000L,
-                            hardDeadline - now,
-                            if (recoveryDeadline != 0L) recoveryDeadline - now else Long.MAX_VALUE)
+                        val joinTimeout = if (retrying) 12_000L else 40_000L
                         val attemptDeadline = now + joinTimeout
                         active.resetAttempt()
                         live = false
@@ -196,8 +193,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                                     active.confirmed.set(true)
                                 },
                                 stopRequested = { active.stopRequested.get() },
-                                joinTimeoutMs = joinTimeout,
-                                overallDeadline = hardDeadline)
+                                joinTimeoutMs = joinTimeout)
                             if (running === active) {
                                 if (completed.stopped) confirmedStop = true
                                 else result = completed.result
@@ -213,14 +209,9 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                             val last = active.progress.get()
                             val stalled = active.stalled.get() ||
                                 (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS)
-                            // If actual authenticated data resumed, this is a
-                            // new outage, but never extend the hard run limit.
-                            if (active.confirmed.get()) recoveryDeadline = 0L
+                            if (active.confirmed.get()) retries = 0
                             if (!hadAuthenticatedMode ||
-                                !retryableAudioFailure(e, stalled, retrying, attemptDeadline) ||
-                                retries >= 8) throw e
-                            if (recoveryDeadline == 0L)
-                                recoveryDeadline = minOf(hardDeadline, SystemClock.elapsedRealtime() + 90_000L)
+                                !retryableAudioFailure(e, stalled, retrying, attemptDeadline)) throw e
                             active.stalled.set(true)
                             active.progress.set(0L)
                             active.confirmed.set(false)
@@ -228,9 +219,9 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                             reconnecting = true
                             restored = false
                             live = false
-                            retries++
+                            retries = (retries + 1).coerceAtMost(1_000_000)
                             retryCount = retries
-                            delay(if (retries == 1) 750L else 1500L)
+                            delay(minOf(10_000L, 750L * (1L shl minOf(retries - 1, 4))))
                         }
                     }
                 } else {

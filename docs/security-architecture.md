@@ -250,6 +250,25 @@ deadline is at most 115 seconds within the 120-second relay lifetime.
 Total experiment limit is 240 seconds. No server update, background
 monitoring or production safety guarantee. Test only with non-sensitive audio.
 
+## Android 0.0.66 / server 0.0.10: continuous foreground audio
+
+Mode V4 runs on a separate stream endpoint. Healthy audio has no application
+duration or cumulative byte cap. Audio capture/playback loops are cancellable
+and retain bounded buffers. Receipt and relay sequence counters are 64-bit.
+Mutual TLS and independently pinned identities, local grants, progress checks
+and authenticated stop remain mandatory. The relay has 16 attempt slots,
+64 KiB per-recipient queues, renewable 20-second idle leases, and per-attempt
+exchange rate/burst bounds. Old diagnostic endpoints keep their original limits.
+The server never processes plaintext audio. Recovery after an authenticated
+connection retries transient failures with bounded backoff until stopped or
+a terminal policy/security/protocol error. Fresh contexts and nonces on every
+attempt. An alarm tone repeats while the parent warning is active; OS policy
+may suppress it. First connection still has a 40-second deadline. An undelivered
+stop can leave the other phone retrying until the operator stops it. No durable
+remote-stop guarantee, independent capture-freshness guarantee, background
+monitoring, real-time guarantees or public deployment. Long-duration resource,
+TLS lifecycle and active revocation tests remain required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

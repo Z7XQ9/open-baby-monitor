@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.9"
+SERVER_VERSION = "0.0.10"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -335,11 +335,22 @@ AUDIO_RELAY_TOTAL = 2097152
 AUDIO_RELAY_QUEUE = 65536
 AUDIO_RELAY_LIMIT = 16
 
-def relay_exchange(db, header, body, now=None, *, audio=False):
-    relay = AUDIO_RELAY if audio else RELAY
+# Continuous audio has its own namespace. Expiring idle attempts and a
+# bounded queue replace the cumulative byte cap. Token buckets bound accepted
+# exchange traffic per attempt (not a general HTTP abuse defense).
+STREAM_RELAY = {}
+STREAM_TTL = 20
+STREAM_BYTE_RATE = 131072
+STREAM_BYTE_BURST = 262144
+STREAM_REQUEST_RATE = 80
+STREAM_REQUEST_BURST = 160
+
+def relay_exchange(db, header, body, now=None, *, audio=False, continuous=False):
+    relay = STREAM_RELAY if continuous else AUDIO_RELAY if audio else RELAY
     total_limit = AUDIO_RELAY_TOTAL if audio else RELAY_TOTAL
-    queue_limit = AUDIO_RELAY_QUEUE if audio else RELAY_TOTAL
-    limit = AUDIO_RELAY_LIMIT if audio else RELAY_LIMIT
+    queue_limit = AUDIO_RELAY_QUEUE if audio or continuous else RELAY_TOTAL
+    limit = AUDIO_RELAY_LIMIT if audio or continuous else RELAY_LIMIT
+    ttl = STREAM_TTL if continuous else RELAY_TTL
     device, role, owner = authenticate(db, header)
     now = time.monotonic() if now is None else now
     for key in list(relay):
@@ -362,9 +373,12 @@ def relay_exchange(db, header, body, now=None, *, audio=False):
             if item is None and len(relay) >= limit:
                 raise HTTPException(503, "Diagnostic relay full")
             item = {"nonce": nonce, "role": role, "owner": owner,
-                    "from": body["from"], "to": body["to"], "expires": now + RELAY_TTL,
+                    "from": body["from"], "to": body["to"], "expires": now + ttl,
                     "session": None, "peer": None, "queue": bytearray(),
                     "seq": 0, "total": 0}
+            if continuous:
+                item.update(rate_time=now, byte_credit=STREAM_BYTE_BURST,
+                            request_credit=STREAM_REQUEST_BURST)
             relay[device] = item
         if item["from"] != body["from"] or item["to"] != body["to"]:
             raise HTTPException(409, "Relay attempt changed")
@@ -386,6 +400,8 @@ def relay_exchange(db, header, body, now=None, *, audio=False):
                 session = secrets.token_hex(16)
                 item.update(session=session, peer=other_id)
                 other.update(session=session, peer=device)
+        if continuous:
+            item["expires"] = now + ttl
         return {"session": item["session"]}
     if op != "exchange" or set(body) != {"op", "nonce", "session", "seq", "data"}:
         raise HTTPException(400, "Invalid relay operation")
@@ -408,10 +424,21 @@ def relay_exchange(db, header, body, now=None, *, audio=False):
         raise HTTPException(400, "Invalid relay data")
     if len(data) > RELAY_CHUNK or base64.b64encode(data).decode("ascii") != encoded:
         raise HTTPException(400, "Invalid relay data")
-    if item["total"] + len(data) > total_limit or len(other["queue"]) + len(data) > queue_limit:
-        raise HTTPException(413, "Relay byte limit reached")
+    if len(other["queue"]) + len(data) > queue_limit:
+        raise HTTPException(413, "Relay queue limit reached")
+    if continuous:
+        elapsed = max(0, now - item["rate_time"])
+        byte_credit = min(STREAM_BYTE_BURST, item["byte_credit"] + elapsed * STREAM_BYTE_RATE)
+        request_credit = min(STREAM_REQUEST_BURST, item["request_credit"] + elapsed * STREAM_REQUEST_RATE)
+        if len(data) > byte_credit or request_credit < 1:
+            raise HTTPException(429, "Relay rate limit reached")
+        item.update(rate_time=now, byte_credit=byte_credit - len(data),
+                    request_credit=request_credit - 1, expires=now + ttl)
+    else:
+        if item["total"] + len(data) > total_limit:
+            raise HTTPException(413, "Relay byte limit reached")
+        item["total"] += len(data)
     other["queue"].extend(data)
-    item["total"] += len(data)
     item["seq"] += 1
     incoming = bytes(item["queue"][:RELAY_CHUNK])
     del item["queue"][:len(incoming)]
@@ -425,7 +452,11 @@ async def tls_relay_test(request: Request):
 async def audio_relay_test(request: Request):
     return await relay_request(request, audio=True)
 
-async def relay_request(request: Request, *, audio):
+@app.post("/api/v1/audio-stream-test")
+async def audio_stream_test(request: Request):
+    return await relay_request(request, audio=True, continuous=True)
+
+async def relay_request(request: Request, *, audio, continuous=False):
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > 49152:
@@ -437,7 +468,8 @@ async def relay_request(request: Request, *, audio):
         raise HTTPException(400, "Invalid request")
     # No await while mutating the in-memory relay. One Uvicorn worker only.
     with transaction() as db:
-        result = relay_exchange(db, request.headers.get("authorization", ""), body, audio=audio)
+        result = relay_exchange(db, request.headers.get("authorization", ""), body,
+                                audio=audio, continuous=continuous)
     return reply(result)
 
 if __name__ == "__main__":

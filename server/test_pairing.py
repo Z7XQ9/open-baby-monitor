@@ -280,5 +280,84 @@ class PairingTests(unittest.TestCase):
                 main.relay_exchange(db, ch, packet(c["nonce"], main.AUDIO_RELAY_TOTAL // main.RELAY_CHUNK, block), 1, audio=True)
             self.assertEqual(exc.exception.status_code, 413)
 
+    def test_continuous_relay_survives_old_limits_and_expires_when_idle(self):
+        import base64
+        main.STREAM_RELAY.clear()
+        main.AUDIO_RELAY.clear()
+        self.addCleanup(main.STREAM_RELAY.clear)
+        self.addCleanup(main.AUDIO_RELAY.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            pid = main.authenticate(db, ph)[0]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            def call(header, packet, now):
+                return main.relay_exchange(db, header, packet, now, audio=True, continuous=True)
+            self.assertIsNone(call(ch, c, 0)["session"])
+            self.assertIsNone(main.relay_exchange(db, ph, p, 0, audio=True)["session"])
+            session = call(ph, p, 0)["session"]
+            self.assertIsNotNone(session)
+            self.assertEqual(call(ch, c, 0)["session"], session)
+            block = base64.b64encode(b"x" * main.RELAY_CHUNK).decode("ascii")
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            # More than 2 MiB and 120 seconds, while keeping both leases alive.
+            for i in range(150):
+                call(ch, packet(c["nonce"], i, block), i)
+                self.assertEqual(call(ph, packet(p["nonce"], i), i)["data"], block)
+            self.assertEqual(len(main.STREAM_RELAY[cid]["queue"]), 0)
+            with self.assertRaises(HTTPException):
+                call(ch, packet(c["nonce"], 149, block), 150)
+            main.set_parent_access(db, ch, pid, False)
+            with self.assertRaises(HTTPException):
+                call(ph, packet(p["nonce"], 150), 150)
+            with self.assertRaises(HTTPException):
+                call(ch, packet(c["nonce"], 150, block), 150)
+            main.set_parent_access(db, ch, pid, True)
+            with self.assertRaises(HTTPException):
+                call(ch, packet(c["nonce"], 150), 149 + main.STREAM_TTL)
+            self.assertFalse(main.STREAM_RELAY)
+
+    def test_continuous_relay_queue_and_rate_limits(self):
+        import base64
+        main.STREAM_RELAY.clear()
+        self.addCleanup(main.STREAM_RELAY.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            def call(header, packet, now=0):
+                return main.relay_exchange(db, header, packet, now, audio=True, continuous=True)
+            call(ch, c)
+            session = call(ph, p)["session"]
+            block = base64.b64encode(b"x" * main.RELAY_CHUNK).decode("ascii")
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            call(ch, packet(c["nonce"], 0, block))
+            call(ch, packet(c["nonce"], 1, block))
+            with self.assertRaises(HTTPException) as exc:
+                call(ch, packet(c["nonce"], 2, block))
+            self.assertEqual(exc.exception.status_code, 413)
+            call(ph, packet(p["nonce"], 0))
+            call(ph, packet(p["nonce"], 1))
+            for i in range(2, main.STREAM_BYTE_BURST // main.RELAY_CHUNK):
+                call(ch, packet(c["nonce"], i, block))
+                call(ph, packet(p["nonce"], i))
+            i = main.STREAM_BYTE_BURST // main.RELAY_CHUNK
+            with self.assertRaises(HTTPException) as exc:
+                call(ch, packet(c["nonce"], i, block))
+            self.assertEqual(exc.exception.status_code, 429)
+            call(ch, packet(c["nonce"], i, block), 1)
+            call(ph, packet(p["nonce"], i), 1)
+            for j in range(i + 1, i + main.STREAM_REQUEST_BURST):
+                call(ch, packet(c["nonce"], j), 1)
+            with self.assertRaises(HTTPException) as exc:
+                call(ch, packet(c["nonce"], i + main.STREAM_REQUEST_BURST), 1)
+            self.assertEqual(exc.exception.status_code, 429)
+
 if __name__ == "__main__":
     unittest.main()

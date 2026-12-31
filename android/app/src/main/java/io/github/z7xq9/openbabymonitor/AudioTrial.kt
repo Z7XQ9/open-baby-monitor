@@ -148,9 +148,9 @@ internal object AudioTrial {
         }
 
     @SuppressLint("MissingPermission")
-    internal suspend fun capture(frameCount: Int, allowed: () -> Boolean,
+    internal suspend fun capture(frameCount: Int?, allowed: () -> Boolean,
         send: suspend (ByteArray) -> Unit) = coroutineScope {
-        require(frameCount in 1..3000)
+        require(frameCount == null || frameCount in 1..3000)
         val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())
@@ -169,7 +169,9 @@ internal object AudioTrial {
             check(allowed())
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-            repeat(frameCount) {
+            var remaining = frameCount
+            while (remaining == null || remaining > 0) {
+                remaining = remaining?.minus(1)
                 var filled = 0
                 while (filled < SAMPLES) {
                     ensureActive()
@@ -195,9 +197,9 @@ internal object AudioTrial {
         }
     }
 
-    internal suspend fun play(frameCount: Int, allowed: () -> Boolean,
+    internal suspend fun play(frameCount: Int?, allowed: () -> Boolean,
         receive: suspend (ByteArray) -> Unit) = coroutineScope {
-        require(frameCount in 1..3000)
+        require(frameCount == null || frameCount in 1..3000)
         val minimum = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())
@@ -217,7 +219,9 @@ internal object AudioTrial {
             ensureActive()
             check(allowed())
             track.play()
-            repeat(frameCount) {
+            var remaining = frameCount
+            while (remaining == null || remaining > 0) {
+                remaining = remaining?.minus(1)
                 ensureActive()
                 check(allowed())
                 receive(bytes)
@@ -235,7 +239,7 @@ internal object AudioTrial {
                 }
             }
             val drainUntil = SystemClock.elapsedRealtime() + 2000L
-            while (track.playbackHeadPosition < frameCount * SAMPLES) {
+            while (frameCount != null && track.playbackHeadPosition < frameCount * SAMPLES) {
                 ensureActive()
                 check(allowed() && SystemClock.elapsedRealtime() < drainUntil)
                 delay(10)
