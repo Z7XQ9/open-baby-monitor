@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.58 · prototype</string>
+    <string name="prototype">Version 0.0.59 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -335,4 +335,15 @@
     <string name="local_peer_help">This independent permission controls the test channel on the child phone. Old fingerprints are blocked until explicitly enabled. Server access switches are separate for now.</string>
     <string name="local_peer_test_block">Test local rejection of %1$s</string>
     <string name="local_peer_block_pass">Negative test passed: the child rejected the correct pinned certificate because local access was disabled.</string>
+    <string name="local_peer_linked_help">Linked to a roster entry. The roster switch and this local switch use the same local permission. Server synchronization can fail independently.</string>
+    <string name="roster_local_on">Locally allowed</string>
+    <string name="roster_local_off">Locally blocked</string>
+    <string name="roster_server_only_on">Server only · allowed</string>
+    <string name="roster_server_only_off">Server only · blocked</string>
+    <string name="roster_local_detail">This switch changes the pinned identity permission on the child first and then requests the server change. Local blocking remains effective if the server refuses or is offline. Live presence is not known.</string>
+    <string name="roster_local_offline">The server entry is not currently available. Local permission can still be changed.</string>
+    <string name="roster_unlinked_detail">This entry controls server access only. To control the cryptographic identity, manually link an independently confirmed fingerprint. Do not rely on the server name alone.</string>
+    <string name="roster_link">Link verified fingerprint</string>
+    <string name="roster_link_help">Choose the fingerprint you independently compared with this parent phone. Do not trust a server-supplied identity.</string>
+    <string name="roster_link_confirm">Confirm that these refer to the same parent phone. Linking starts with local access blocked. Enable it explicitly using the roster switch.</string>
 </resources>

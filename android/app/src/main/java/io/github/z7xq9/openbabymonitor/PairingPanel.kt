@@ -77,6 +77,10 @@ internal fun PairingPanel(prefs: SharedPreferences, server: String, root: String
         fun run(action: String) {
             if (busy || !validServer(server)) return
             val old = credential
+            if (action == "revoke-parents" && !revokeAllLocalPeers(prefs)) {
+                message = R.string.peer_pin_storage_failed
+                return
+            }
             val submitted = code.trim().lowercase(java.util.Locale.ROOT)
             busy = true
             message = null

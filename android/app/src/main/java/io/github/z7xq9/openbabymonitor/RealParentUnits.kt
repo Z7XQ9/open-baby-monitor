@@ -29,7 +29,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-internal data class ParentAccess(val id: String, val allowed: Boolean, val name: String? = null)
+internal data class ParentAccess(val id: String, val allowed: Boolean, val name: String? = null,
+    val localPin: PeerPin? = null, val serverPresent: Boolean = true)
+
+// Locally linked rows remain visible even if the relay hides them or is offline.
+// Their switch is always derived from local permission, never a server reply.
+internal fun rosterWithLocalPins(roster: ParentRoster, pins: List<PeerPin>): ParentRoster {
+    val linked = pins.filter { it.parentId != null }.associateBy { requireNotNull(it.parentId) }
+    val units = roster.units.map { unit ->
+        linked[unit.id]?.let { pin ->
+            unit.copy(allowed = pin.allowed, name = pin.label, localPin = pin)
+        } ?: unit
+    }.toMutableList()
+    linked.forEach { (id, pin) ->
+        if (units.none { it.id == id })
+            units.add(ParentAccess(id, pin.allowed, pin.label, pin, serverPresent = false))
+    }
+    return roster.copy(units = units)
+}
 
 internal data class ParentRoster(
     val units: List<ParentAccess> = emptyList(),
@@ -101,7 +118,10 @@ internal fun rememberParentRoster(server: String, root: String?, credential: Pai
 internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
     landscape: Boolean, translucent: Boolean, onAdd: () -> Unit,
     pending: Boolean, accessError: Boolean, onAllowed: (String, Boolean) -> Unit,
-    onRename: (String, String) -> Unit, onRemove: (String) -> Unit, management: Boolean = false) {
+    onRename: (String, String) -> Unit, onRemove: (String) -> Unit,
+    availablePins: List<PeerPin> = emptyList(),
+    onLink: (String, String) -> Unit = { _, _ -> },
+    management: Boolean = false) {
     OutlinedCard(
         modifier = if (landscape && !translucent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -123,19 +143,23 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
             LazyColumn(contentModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (!childEnrolled) {
                     item { Text(stringResource(R.string.roster_enroll_first), style = MaterialTheme.typography.bodySmall) }
-                } else if (roster.error != null) {
+                }
+                if (childEnrolled && roster.error != null) {
                     item { Text(stringResource(roster.error), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error) }
-                } else if (!roster.loaded) {
+                } else if (childEnrolled && !roster.loaded) {
                     item { Text(stringResource(R.string.working), style = MaterialTheme.typography.bodySmall) }
-                } else if (roster.units.isEmpty()) {
+                }
+                if (childEnrolled && roster.loaded && roster.units.isEmpty()) {
                     item { Text(stringResource(R.string.parent_units_empty), style = MaterialTheme.typography.bodySmall) }
-                } else {
+                }
+                if (childEnrolled) {
                     items(roster.units, key = { it.id }) { unit ->
                         Column {
                             RealParentRow(unit, compact = landscape, pending = pending,
                                 onAllowed = { onAllowed(unit.id, it) },
-                                onRename = { onRename(unit.id, it) }, onRemove = { onRemove(unit.id) })
+                                onRename = { onRename(unit.id, it) }, onRemove = { onRemove(unit.id) },
+                                availablePins = availablePins, onLink = { onLink(unit.id, it) })
                             if (management) {
                                 // Same real roster in settings, with a clearly visible removal action.
                                 var confirm by remember { mutableStateOf(false) }
@@ -169,13 +193,21 @@ internal fun RealParentUnitsCard(roster: ParentRoster, childEnrolled: Boolean,
 
 @Composable
 private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean,
-    onAllowed: (Boolean) -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit) {
+    onAllowed: (Boolean) -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit,
+    availablePins: List<PeerPin>, onLink: (String) -> Unit) {
     var showInfo by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf(false) }
+    var choosePin by remember { mutableStateOf(false) }
+    var candidate by remember { mutableStateOf<PeerPin?>(null) }
     val defaultName = stringResource(R.string.roster_parent, unit.id.takeLast(8).uppercase(java.util.Locale.ROOT))
     val name = unit.name ?: defaultName
-    val description = stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused)
+    val description = stringResource(when {
+        unit.localPin != null && unit.allowed -> R.string.roster_local_on
+        unit.localPin != null -> R.string.roster_local_off
+        unit.allowed -> R.string.roster_server_only_on
+        else -> R.string.roster_server_only_off
+    })
     val accessLabel = stringResource(R.string.viewer_access, name)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { showInfo = true },
@@ -202,7 +234,19 @@ private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean
             title = { Text(name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(if (unit.allowed) R.string.roster_authorized else R.string.roster_paused_detail))
+                    Text(description)
+                    if (unit.localPin != null) {
+                        SelectionContainer { Text(unit.localPin.fingerprint.chunked(2).joinToString(":"),
+                            style = MaterialTheme.typography.bodySmall) }
+                        Text(stringResource(R.string.roster_local_detail))
+                        if (!unit.serverPresent) Text(stringResource(R.string.roster_local_offline))
+                    } else {
+                        Text(stringResource(R.string.roster_unlinked_detail))
+                        TextButton(enabled = !pending && unit.serverPresent && availablePins.isNotEmpty(),
+                            onClick = { showInfo = false; choosePin = true }) {
+                            Text(stringResource(R.string.roster_link))
+                        }
+                    }
                     TextButton(enabled = !pending, onClick = { showInfo = false; rename = true }) {
                         Text(stringResource(R.string.viewer_rename))
                     }
@@ -212,6 +256,43 @@ private fun RealParentRow(unit: ParentAccess, compact: Boolean, pending: Boolean
                 }
             },
             confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) } })
+    }
+    if (choosePin) {
+        AlertDialog(onDismissRequest = { choosePin = false },
+            title = { Text(stringResource(R.string.roster_link)) },
+            text = {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.roster_link_help))
+                    availablePins.forEach { pin ->
+                        TextButton(onClick = { choosePin = false; candidate = pin }) {
+                            Column {
+                                Text(pin.label)
+                                Text(pin.fingerprint.chunked(2).joinToString(":"),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosePin = false }) { Text(stringResource(R.string.close)) } })
+    }
+    candidate?.let { pin ->
+        AlertDialog(onDismissRequest = { candidate = null },
+            title = { Text(stringResource(R.string.roster_link)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name)
+                    Text(pin.label)
+                    SelectionContainer { Text(pin.fingerprint.chunked(2).joinToString(":")) }
+                    Text(stringResource(R.string.roster_link_confirm))
+                }
+            },
+            confirmButton = { TextButton(enabled = !pending, onClick = {
+                candidate = null
+                onLink(pin.fingerprint)
+            }) { Text(stringResource(R.string.answer_yes)) } },
+            dismissButton = { TextButton(onClick = { candidate = null }) { Text(stringResource(R.string.answer_no)) } })
     }
     if (rename) {
         var draft by remember { mutableStateOf(name.take(60)) }

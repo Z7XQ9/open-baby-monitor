@@ -14,7 +14,8 @@ import java.security.MessageDigest
 
 // A local expected identity, not proof of possession or permission to stream.
 // Never populate these records from a server response.
-internal data class PeerPin(val fingerprint: String, val label: String, val allowed: Boolean = false)
+internal data class PeerPin(val fingerprint: String, val label: String, val allowed: Boolean = false,
+    val parentId: String? = null)
 
 internal fun clearPeerPins(prefs: SharedPreferences) {
     prefs.edit().remove("peer_pin_scope").remove("peer_pins").apply()
@@ -43,20 +44,51 @@ private fun loadPins(prefs: SharedPreferences, scope: String): List<PeerPin> {
             require(value is Boolean)
             value
         } else false
-        PeerPin(fingerprint, label, allowed)
-    }.also { require(it.map { pin -> pin.fingerprint }.distinct().size == it.size) }
+        val parentId = if (record.isNull("parent_id")) null else record.getString("parent_id")
+        require(parentId == null || parentId.matches(Regex("[0-9a-f]{32}")))
+        PeerPin(fingerprint, label, allowed, parentId)
+    }.also {
+        require(it.map { pin -> pin.fingerprint }.distinct().size == it.size)
+        val linked = it.mapNotNull { pin -> pin.parentId }
+        require(linked.distinct().size == linked.size)
+    }
 }
 
 private fun savePins(prefs: SharedPreferences, scope: String, pins: List<PeerPin>): Boolean {
     val array = JSONArray()
     pins.forEach { pin ->
         array.put(org.json.JSONObject().put("fingerprint", pin.fingerprint)
-            .put("label", pin.label).put("allowed", pin.allowed))
+            .put("label", pin.label).put("allowed", pin.allowed)
+            .put("parent_id", pin.parentId ?: org.json.JSONObject.NULL))
     }
     // A user action must not claim persistence if writing to disk fails.
     return prefs.edit().putString("peer_pin_scope", scope)
         .putString("peer_pins", array.toString()).commit()
 }
+
+// Roster links are user-confirmed local associations, not server assertions.
+internal fun currentChildPins(prefs: SharedPreferences, server: String, root: String?,
+    credential: PairingCredential?, own: String?): List<PeerPin> {
+    if (credential?.role != "child" || own == null ||
+        readCredential(prefs, server, root) != credential) return emptyList()
+    return loadPins(prefs, pinScope(credential, own))
+}
+
+internal fun editChildPins(prefs: SharedPreferences, server: String, root: String?,
+    credential: PairingCredential?, own: String?, change: (List<PeerPin>) -> List<PeerPin>): Boolean {
+    return try {
+        require(credential?.role == "child" && own != null)
+        require(readCredential(prefs, server, root) == credential)
+        val scope = pinScope(requireNotNull(credential), requireNotNull(own))
+        val updated = change(loadPins(prefs, scope))
+        savePins(prefs, scope, updated)
+    } catch (_: Exception) { false }
+}
+
+// Block all identities before asking the server to revoke all parents.
+// Clearing the pins also removes any local roster links.
+internal fun revokeAllLocalPeers(prefs: SharedPreferences): Boolean =
+    prefs.edit().remove("peer_pin_scope").remove("peer_pins").commit()
 
 // Read the current device-local decision, not a server response or a UI
 // snapshot. Missing/invalid state, a changed pairing, or a stale pin scope
@@ -86,6 +118,17 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
         var candidate by remember { mutableStateOf<PeerPin?>(null) }
         var remove by remember { mutableStateOf<PeerPin?>(null) }
         var failed by remember { mutableStateOf(initial.isFailure) }
+        DisposableEffect(prefs, scope) {
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+                if (changed == null || changed == "peer_pins" || changed == "peer_pin_scope") {
+                    val updated = runCatching { loadPins(prefs, scope) }
+                    pins = updated.getOrDefault(emptyList())
+                    failed = updated.isFailure
+                }
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }
         val child = credential.role == "child"
         val permittedPins = if (child) pins.filter { it.allowed } else pins
         val normalized = normalizedFingerprint(draft)
@@ -123,7 +166,8 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                                         if (savePins(prefs, scope, updated)) pins = updated else failed = true
                                     })
                                 }
-                                Text(stringResource(R.string.local_peer_help), style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(if (pin.parentId == null) R.string.local_peer_help
+                                    else R.string.local_peer_linked_help), style = MaterialTheme.typography.bodySmall)
                             }
                             TextButton(onClick = { remove = pin }) { Text(stringResource(R.string.peer_pin_remove)) }
                         }

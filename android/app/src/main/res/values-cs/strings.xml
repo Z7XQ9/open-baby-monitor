@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.58 · prototyp</string>
+    <string name="prototype">Verze 0.0.59 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -335,4 +335,15 @@
     <string name="local_peer_help">Toto nezávislé oprávnění řídí testovací kanál přímo v chůvičce. Dříve uložené otisky jsou zakázané až do výslovného povolení. Přepínače přístupu na serveru jsou zatím samostatné.</string>
     <string name="local_peer_test_block">Otestovat místní odmítnutí: %1$s</string>
     <string name="local_peer_block_pass">Negativní test prošel: chůvička odmítla správný ověřený certifikát, protože místní přístup byl zakázán.</string>
+    <string name="local_peer_linked_help">Propojeno se seznamem jednotek. Přepínač v seznamu i tento místní přepínač používají stejné místní oprávnění. Synchronizace se serverem může selhat nezávisle.</string>
+    <string name="roster_local_on">Místně povoleno</string>
+    <string name="roster_local_off">Místně zakázáno</string>
+    <string name="roster_server_only_on">Jen server · povoleno</string>
+    <string name="roster_server_only_off">Jen server · zakázáno</string>
+    <string name="roster_local_detail">Přepínač nejprve změní oprávnění ověřeného otisku přímo v chůvičce a potom požádá server o změnu. Místní zákaz platí i při odmítnutí nebo výpadku serveru. Živý stav zatím neznáme.</string>
+    <string name="roster_local_offline">Položka serveru nyní není dostupná. Místní oprávnění lze přesto změnit.</string>
+    <string name="roster_unlinked_detail">Tato položka ovládá pouze přístup na serveru. Pro řízení kryptografické identity ručně přiřaď nezávisle potvrzený otisk. Nespoléhej jen na název ze serveru.</string>
+    <string name="roster_link">Přiřadit ověřený otisk</string>
+    <string name="roster_link_help">Vyber otisk, který jsi nezávisle porovnal s tímto rodičovským telefonem. Nedůvěřuj identitě dodané serverem.</string>
+    <string name="roster_link_confirm">Potvrď, že jde o stejný rodičovský telefon. Po přiřazení je místní přístup zakázaný. Výslovně jej povol přepínačem v seznamu.</string>
 </resources>

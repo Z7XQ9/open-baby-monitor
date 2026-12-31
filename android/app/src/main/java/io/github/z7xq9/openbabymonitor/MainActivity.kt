@@ -291,9 +291,11 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     val childVisible = page == "home" &&
         (if (fullScreen) !parentFullScreen else pager.settledPage == 2)
     var credentialVersion by remember { mutableStateOf(0) }
+    var pinVersion by remember { mutableStateOf(0) }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
             if (changed == null || changed.startsWith("pair_")) credentialVersion++
+            if (changed == null || changed.startsWith("peer_")) pinVersion++
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -303,7 +305,28 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
     var accessPending by remember(server, root, pairing) { mutableStateOf(false) }
     var accessError by remember(server, root, pairing) { mutableStateOf(false) }
     val managementVisible = page == "global" && pairing?.role == "child"
-    val roster = rememberParentRoster(server, root, pairing, childVisible || managementVisible, lifecycle, network, rosterRefresh)
+    val serverRoster = rememberParentRoster(server, root, pairing, childVisible || managementVisible, lifecycle, network, rosterRefresh)
+    val ownFingerprint = identityState.report?.fingerprint?.let(::normalizedFingerprint)
+    val localPins = remember(server, root, pairing, ownFingerprint, pinVersion) {
+        runCatching { currentChildPins(prefs, server, root, pairing, ownFingerprint) }.getOrDefault(emptyList())
+    }
+    val roster = rosterWithLocalPins(serverRoster, localPins)
+    val availablePins = localPins.filter { it.parentId == null }
+    fun changeLocal(change: (List<PeerPin>) -> List<PeerPin>): Boolean {
+        val ok = editChildPins(prefs, server, root, pairing, ownFingerprint, change)
+        if (!ok) accessError = true
+        return ok
+    }
+    fun linkParent(id: String, fingerprint: String) {
+        if (accessPending || !serverRoster.loaded || serverRoster.units.none { it.id == id }) return
+        accessError = false
+        changeLocal { pins ->
+            require(pins.none { it.parentId == id })
+            require(pins.any { it.fingerprint == fingerprint && it.parentId == null })
+            // Linking is not an implicit authorization grant.
+            pins.map { if (it.fingerprint == fingerprint) it.copy(parentId = id, allowed = false) else it }
+        }
+    }
     fun changeParent(action: String, payload: org.json.JSONObject) {
         val auth = pairing ?: return
         if (auth.role != "child" || accessPending) return
@@ -330,12 +353,27 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             }
         }
     }
-    fun setAccess(id: String, allowed: Boolean) = changeParent("parent-access",
-        org.json.JSONObject().put("id", id).put("allowed", allowed))
-    fun renameParent(id: String, name: String) = changeParent("parent-manage",
-        org.json.JSONObject().put("id", id).put("action", "rename").put("name", name))
-    fun removeParent(id: String) = changeParent("parent-manage",
-        org.json.JSONObject().put("id", id).put("action", "remove"))
+    fun setAccess(id: String, allowed: Boolean) {
+        if (accessPending) return
+        if (localPins.any { it.parentId == id } &&
+            !changeLocal { pins ->
+                require(pins.any { it.parentId == id })
+                pins.map { if (it.parentId == id) it.copy(allowed = allowed) else it }
+            }) return
+        changeParent("parent-access", org.json.JSONObject().put("id", id).put("allowed", allowed))
+    }
+    fun renameParent(id: String, name: String) {
+        if (accessPending) return
+        if (localPins.any { it.parentId == id } &&
+            !changeLocal { pins -> pins.map { if (it.parentId == id) it.copy(label = name) else it } }) return
+        changeParent("parent-manage", org.json.JSONObject().put("id", id).put("action", "rename").put("name", name))
+    }
+    fun removeParent(id: String) {
+        if (accessPending) return
+        if (localPins.any { it.parentId == id } &&
+            !changeLocal { pins -> pins.filterNot { it.parentId == id } }) return
+        changeParent("parent-manage", org.json.JSONObject().put("id", id).put("action", "remove"))
+    }
     var showInvite by remember(server, root, pairing) { mutableStateOf(false) }
     val viewerList: @Composable (Boolean) -> Unit = { compact ->
         RealParentUnitsCard(
@@ -348,6 +386,7 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             onAllowed = ::setAccess,
             onRename = ::renameParent,
             onRemove = ::removeParent,
+            availablePins = availablePins, onLink = ::linkParent,
             onAdd = {
                 if (pairing?.role == "child") showInvite = true
                 else page = "global"
@@ -688,7 +727,8 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                                     landscape = false, translucent = false,
                                     onAdd = { showInvite = true }, pending = accessPending,
                                     accessError = accessError, onAllowed = ::setAccess,
-                                    onRename = ::renameParent, onRemove = ::removeParent, management = true)
+                                    onRename = ::renameParent, onRemove = ::removeParent,
+                                    availablePins = availablePins, onLink = ::linkParent, management = true)
                             }
                             HorizontalDivider()
                             DisplayPreferences(

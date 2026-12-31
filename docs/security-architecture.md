@@ -125,6 +125,22 @@ cryptographic identities. Production integration must bind management actions
 to authenticated endpoint fingerprints, stop active media on revocation, and
 test concurrent revocation races. No media or production guarantee yet.
 
+## Android 0.0.59: user-confirmed roster links
+
+A local pin can be associated with one server roster ID by explicit user
+selection and confirmation of an independently compared fingerprint. A new
+association starts denied. A linked row uses the local pin name and permission,
+even when the server omits that row or is unreachable. The roster switch
+writes the local decision first, then requests server synchronization;
+server replies cannot grant local permission. Linked removal deletes the
+pin before contacting the server; revoke-all clears local pins first.
+The server-only rows remain labeled as such. Existing unlinked pins retain
+their diagnostic permissions. This manual association is not a cryptographic
+proof of the server ID and is not the final pairing UX. The separate diagnostic
+pin switch can still change local permission without server synchronization.
+No media. Production pairing, offline management of all identities, and
+concurrent revocation tests remain required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified
