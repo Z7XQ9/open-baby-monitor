@@ -159,6 +159,15 @@ Use only non-sensitive test audio, not real child supervision. Android 10+.
 The API/server remains unchanged. This experiment is not a production security
 claim and does not complete the gates below.
 
+## Android 0.0.61: explicit audio setup
+
+The audio panel exposes missing roster association or local permission separately.
+A user can select an existing unclaimed server row (or the current link) and
+explicitly confirm its association with an independently pinned fingerprint and
+local permission for the audio experiment. The saved local grant precedes
+server synchronization; a server response never supplies or grants a pin.
+No change to the audio transport, identity checks, or foreground-only limit.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

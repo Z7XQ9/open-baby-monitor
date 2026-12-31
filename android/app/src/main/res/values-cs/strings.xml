@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.60 · prototyp</string>
+    <string name="prototype">Verze 0.0.61 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -357,4 +357,17 @@
     <string name="audio_trial_stop">Ukončit test zvuku</string>
     <string name="audio_trial_done">Test šifrovaného zvuku dokončen.</string>
     <string name="audio_trial_failed">Test zvuku byl ukončen nebo selhal. Zkontroluj místní přístup, Wi-Fi, oprávnění mikrofonu a spuštění testu na protějšku.</string>
+    <string name="audio_setup_no_pin">Nejprve ulož otisk druhého telefonu v sekci Očekávaná identita protějšku.</string>
+    <string name="audio_setup_unlinked">Zvuk zatím není povolen: chybí přiřazení k rodičovské jednotce.</string>
+    <string name="audio_setup_blocked">Zvuk zatím není povolen: místní přístup je vypnutý.</string>
+    <string name="audio_setup_ready">Připraveno pro šifrovaný zvuk</string>
+    <string name="audio_setup_action">Připravit zvuk pro %1$s</string>
+    <string name="audio_setup_loading">Čekám na seznam rodičovských jednotek ze serveru…</string>
+    <string name="audio_setup_no_unit">Není dostupná vhodná nepřiřazená jednotka. Zkontroluj seznam spárovaných jednotek níže.</string>
+    <string name="audio_setup_failed">Místní přiřazení se nepodařilo uložit. Zkus to znovu po načtení seznamu rodičů.</string>
+    <string name="audio_setup_choose">Vyber rodičovskou jednotku</string>
+    <string name="audio_setup_choose_help">Která položka v seznamu patří telefonu %1$s s nezávisle potvrzeným otiskem?</string>
+    <string name="audio_setup_confirm">Povolit zvuk pro tento telefon?</string>
+    <string name="audio_setup_confirm_help">Potvrď, že vybraná jednotka a tento otisk patří stejnému telefonu. Tím povolíš místní přístup ke zvuku a požádáš server o povolení. Kontrola identity TLS zůstává povinná.</string>
+    <string name="audio_setup_allow">Přiřadit a povolit zvuk</string>
 </resources>

@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,7 +24,8 @@ private class AudioRun(val pin: PeerPin)
 
 @Composable
 internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
-    lifecycle: Lifecycle, localAllowed: (String) -> Boolean) {
+    lifecycle: Lifecycle, localAllowed: (String) -> Boolean,
+    roster: ParentRoster, accessPending: Boolean, onPrepareAudio: (String, String) -> Boolean) {
     val context = LocalContext.current
     val child = credential.role == "child"
     fun microphoneGranted() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
@@ -50,6 +52,13 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         var live by remember { mutableStateOf(false) }
         var result by remember { mutableStateOf<PeerTlsTest.Result?>(null) }
         var failure by remember { mutableStateOf<String?>(null) }
+        var setupPin by remember { mutableStateOf<PeerPin?>(null) }
+        var setupUnit by remember { mutableStateOf<ParentAccess?>(null) }
+        var setupFailed by remember { mutableStateOf(false) }
+        val readyPins = if (child) pins.filter { it.allowed && it.parentId != null } else pins
+        // Keep the dialog open across ordinary server roster refreshes, but
+        // revalidate the selected association at the actual commit.
+        val claimedIds = pins.mapNotNull { it.parentId }.toSet()
 
         LaunchedEffect(running) {
             val active = running ?: return@LaunchedEffect
@@ -81,8 +90,39 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         Text(stringResource(R.string.audio_trial_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.audio_trial_help), style = MaterialTheme.typography.bodySmall)
         if (Build.VERSION.SDK_INT < 29) Text(stringResource(R.string.tls_peer_unsupported))
-        else if (pins.isEmpty()) Text(stringResource(R.string.audio_trial_no_peer))
+        else if (pins.isEmpty()) Text(stringResource(R.string.audio_setup_no_pin))
         else {
+            if (child) {
+                pins.forEach { pin ->
+                    key(pin.fingerprint) {
+                        val ready = pin in readyPins
+                        Text(pin.label, style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(when {
+                            pin.parentId == null -> R.string.audio_setup_unlinked
+                            !pin.allowed -> R.string.audio_setup_blocked
+                            else -> R.string.audio_setup_ready
+                        }), color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall)
+                        if (!ready) {
+                            OutlinedButton(onClick = {
+                                setupFailed = false
+                                setupUnit = null
+                                setupPin = pin
+                            }, enabled = foreground && running == null && !accessPending && roster.loaded &&
+                                roster.units.any { it.id == pin.parentId || it.id !in claimedIds },
+                                modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.audio_setup_action, pin.label))
+                            }
+                            if (!roster.loaded) Text(stringResource(R.string.audio_setup_loading),
+                                style = MaterialTheme.typography.bodySmall)
+                            else if (roster.units.none { it.id == pin.parentId || it.id !in claimedIds })
+                                Text(stringResource(R.string.audio_setup_no_unit), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                if (setupFailed) Text(stringResource(R.string.audio_setup_failed),
+                    color = MaterialTheme.colorScheme.error)
+            }
             if (wifi == null) Text(stringResource(R.string.tls_peer_no_wifi))
             if (child && wifi != null) SelectionContainer {
                 Text(stringResource(R.string.tls_peer_address, wifi?.hostAddress.orEmpty()))
@@ -99,7 +139,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     Text(stringResource(R.string.audio_trial_permission))
                 }
             }
-            pins.forEach { pin ->
+            readyPins.forEach { pin ->
                 OutlinedButton(onClick = {
                     live = false
                     result = null
@@ -126,6 +166,47 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
             failure?.let {
                 Text(stringResource(R.string.audio_trial_failed), color = MaterialTheme.colorScheme.error)
                 SelectionContainer { Text(it, style = MaterialTheme.typography.labelSmall) }
+            }
+        }
+        setupPin?.let { pin ->
+            if (setupUnit == null) {
+                AlertDialog(onDismissRequest = { setupPin = null },
+                    title = { Text(stringResource(R.string.audio_setup_choose)) },
+                    text = {
+                        Column(Modifier.heightIn(max = 320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.audio_setup_choose_help, pin.label))
+                            roster.units.filter { it.id == pin.parentId || it.id !in claimedIds }.forEach { unit ->
+                                TextButton(onClick = { setupUnit = unit }, enabled = roster.loaded && !accessPending,
+                                    modifier = Modifier.fillMaxWidth()) {
+                                    Text(unit.name ?: stringResource(R.string.roster_parent,
+                                        unit.id.takeLast(8).uppercase(java.util.Locale.ROOT)))
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { setupPin = null }) { Text(stringResource(R.string.close)) } })
+            } else {
+                val unit = requireNotNull(setupUnit)
+                AlertDialog(onDismissRequest = { setupUnit = null; setupPin = null },
+                    title = { Text(stringResource(R.string.audio_setup_confirm)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(unit.name ?: stringResource(R.string.roster_parent,
+                                unit.id.takeLast(8).uppercase(java.util.Locale.ROOT)))
+                            Text(pin.label)
+                            SelectionContainer { Text(pin.fingerprint.chunked(2).joinToString(":")) }
+                            Text(stringResource(R.string.audio_setup_confirm_help))
+                        }
+                    },
+                    confirmButton = { TextButton(enabled = !accessPending && roster.loaded, onClick = {
+                        setupFailed = !onPrepareAudio(unit.id, pin.fingerprint)
+                        setupUnit = null
+                        setupPin = null
+                    }) { Text(stringResource(R.string.audio_setup_allow)) } },
+                    dismissButton = { TextButton(onClick = { setupUnit = null; setupPin = null }) {
+                        Text(stringResource(R.string.close))
+                    } })
             }
         }
     }

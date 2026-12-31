@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.60 · prototype</string>
+    <string name="prototype">Version 0.0.61 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -357,4 +357,17 @@
     <string name="audio_trial_stop">Stop audio test</string>
     <string name="audio_trial_done">Encrypted audio test completed.</string>
     <string name="audio_trial_failed">Audio test stopped or failed. Check local access, Wi-Fi, microphone permission and peer test.</string>
+    <string name="audio_setup_no_pin">Save the other phone fingerprint in Expected peer identity first.</string>
+    <string name="audio_setup_unlinked">Audio unavailable: fingerprint not linked to a parent entry.</string>
+    <string name="audio_setup_blocked">Audio unavailable: local access is disabled.</string>
+    <string name="audio_setup_ready">Ready for encrypted audio</string>
+    <string name="audio_setup_action">Prepare audio for %1$s</string>
+    <string name="audio_setup_loading">Waiting for the server parent list…</string>
+    <string name="audio_setup_no_unit">No matching unassigned parent entry is available. Check the pairing list below.</string>
+    <string name="audio_setup_failed">Could not save the local association. Try again after the parent list loads.</string>
+    <string name="audio_setup_choose">Select the parent unit</string>
+    <string name="audio_setup_choose_help">Which parent entry belongs to the independently confirmed phone %1$s?</string>
+    <string name="audio_setup_confirm">Allow audio for this phone?</string>
+    <string name="audio_setup_confirm_help">Confirm that the selected parent and this fingerprint belong to the same phone. This grants local audio permission and requests server access. The TLS identity check remains mandatory.</string>
+    <string name="audio_setup_allow">Link and allow audio</string>
 </resources>

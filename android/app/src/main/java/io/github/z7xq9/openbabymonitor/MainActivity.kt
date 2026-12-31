@@ -353,6 +353,26 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
             }
         }
     }
+    // Explicit, user-confirmed association from the audio setup. Neither a
+    // server ID nor a server response may select a fingerprint or grant it.
+    fun prepareAudioPeer(id: String, fingerprint: String): Boolean {
+        if (accessPending || !serverRoster.loaded || serverRoster.units.none { it.id == id }) {
+            accessError = true
+            return false
+        }
+        accessError = false
+        if (!changeLocal { pins ->
+                require(pins.any { it.fingerprint == fingerprint })
+                require(pins.none { it.parentId == id && it.fingerprint != fingerprint })
+                pins.map {
+                    if (it.fingerprint == fingerprint) it.copy(parentId = id, allowed = true) else it
+                }
+            }) return false
+        // Same local-first policy as the roster switch. A server failure
+        // cannot undo the explicit local decision or silently grant access.
+        changeParent("parent-access", org.json.JSONObject().put("id", id).put("allowed", true))
+        return true
+    }
     fun setAccess(id: String, allowed: Boolean) {
         if (accessPending) return
         if (localPins.any { it.parentId == id } &&
@@ -720,7 +740,9 @@ private fun MonitorApp(prefs: SharedPreferences, window: Window, lifecycle: Life
                         )
                             PairingPanel(prefs = prefs, server = server, root = root)
                             DeviceIdentityPanel(identityState, onTest = { identityAttempt++ })
-                            PeerIdentityPanel(prefs, pairing, identityState, server, root, lifecycle)
+                            PeerIdentityPanel(prefs, pairing, identityState, server, root, lifecycle,
+                                audioRoster = serverRoster, audioAccessPending = accessPending,
+                                onPrepareAudio = ::prepareAudioPeer)
                             if (managementVisible) {
                                 HorizontalDivider()
                                 RealParentUnitsCard(roster = roster, childEnrolled = true,

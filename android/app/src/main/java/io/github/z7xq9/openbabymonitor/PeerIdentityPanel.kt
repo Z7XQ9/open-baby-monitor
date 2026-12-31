@@ -111,7 +111,9 @@ internal fun audioPeerAllowed(prefs: SharedPreferences, server: String, root: St
 
 @Composable
 internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCredential?,
-    identity: IdentityState, server: String, root: String?, lifecycle: Lifecycle) {
+    identity: IdentityState, server: String, root: String?, lifecycle: Lifecycle,
+    audioRoster: ParentRoster, audioAccessPending: Boolean,
+    onPrepareAudio: (String, String) -> Boolean) {
     val own = identity.report?.fingerprint?.let(::normalizedFingerprint)
     if (credential == null || own == null || identity.failed || identity.checking) {
         Text(stringResource(R.string.tls_peer_title), style = MaterialTheme.typography.titleMedium)
@@ -182,11 +184,11 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                             TextButton(onClick = { remove = pin }) { Text(stringResource(R.string.peer_pin_remove)) }
                         }
                     }
-                    AudioTrialPanel(credential, own,
-                        if (child) permittedPins.filter { it.parentId != null } else pins, lifecycle,
+                    AudioTrialPanel(credential, own, pins, lifecycle,
                         localAllowed = { peer ->
                             audioPeerAllowed(prefs, server, root, credential, own, peer)
-                        })
+                        }, roster = audioRoster, accessPending = audioAccessPending,
+                        onPrepareAudio = onPrepareAudio)
                     if (permittedPins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, permittedPins, lifecycle)
