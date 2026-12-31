@@ -41,6 +41,7 @@ internal object DeviceIdentity {
     // silently rotate a pinned identity, and never export private material.
     @Synchronized
     fun upgradeForTls() {
+        check(!AudioMonitorService.isBusy())
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
         if (!store.containsAlias(TLS_ALIAS)) {
             require(store.containsAlias(LEGACY_ALIAS))

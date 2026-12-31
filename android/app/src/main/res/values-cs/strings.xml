@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.66 · prototyp</string>
+    <string name="prototype">Verze 0.0.67 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -372,7 +372,7 @@
     <string name="audio_setup_allow">Přiřadit a povolit zvuk</string>
     <string name="audio_relay_title">Šifrovaný zvuk přes server</string>
     <string name="audio_relay_start">Otestovat zvuk přes server s %1$s</string>
-    <string name="audio_relay_help">Pro test přes server spusť odpovídající tlačítko na obou telefonech. IP adresu protějšku nezadávej. Zvuk se přenáší bez časového limitu až do ukončení ve vzájemně ověřeném TLS 1.3 kanálu. Obě obrazovky nech otevřené. Jde o experiment, může nastat zpoždění nebo chyba spojení. Nepoužívej k hlídání dítěte.</string>
+    <string name="audio_relay_help">Pro test přes server spusť odpovídající tlačítko na obou telefonech. IP adresu protějšku nezadávej. Zvuk se přenáší bez časového limitu až do ukončení ve vzájemně ověřeném TLS 1.3 kanálu. Zvuk přes server může pokračovat i při zamknutém displeji. Jde o experiment, může nastat zpoždění nebo chyba spojení. Nepoužívej k hlídání dítěte.</string>
     <string name="audio_relay_interrupted">Pozor: přenos zvuku přerušen</string>
     <string name="audio_relay_interrupted_help">Spolehlivá výměna ověřeného zvuku byla přerušena. Test skončil. Zkontroluj oba telefony a spusť test znovu ručně. Toto upozornění v popředí ještě není produkční bezpečnostní alarm.</string>
     <string name="audio_relay_retry">Automaticky obnovuji spojení · pokus %1$d</string>
@@ -381,4 +381,12 @@
     <string name="audio_relay_stopping">Ukončuji zvuk · čekám na ověřenou výměnu potvrzení…</string>
     <string name="audio_relay_stop_confirmed">Zvuk ukončen ověřenou výměnou potvrzení.</string>
     <string name="audio_relay_stop_unconfirmed">Zvuk ukončen místně. Druhý telefon nemusel ukončení obdržet a může varovat nebo se znovu připojovat.</string>
+    <string name="bg_audio_channel">Aktivní zvuk chůvičky</string>
+    <string name="bg_audio_alarm_channel">Varování při výpadku chůvičky</string>
+    <string name="bg_audio_child">Dětská chůvička · zvuková služba</string>
+    <string name="bg_audio_parent">Rodičovská jednotka · zvuková služba</string>
+    <string name="bg_audio_lock_help">Zvuk může pokračovat se zamčeným displejem. Ukonči jej zde nebo v trvalém oznámení. Zatím experimentální režim.</string>
+    <string name="bg_audio_failed">Zvuková služba skončila nebo se nepodařila spustit. Zkontroluj oprávnění, oznámení a spojení. Spusť ji znovu ručně.</string>
+    <string name="bg_audio_notifications_required">Před spuštěním zvuku na pozadí povol oznámení aplikace a oba kanály chůvičky.</string>
+    <string name="bg_audio_notifications">Povolit oznámení</string>
 </resources>

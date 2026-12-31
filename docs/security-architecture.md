@@ -269,6 +269,26 @@ remote-stop guarantee, independent capture-freshness guarantee, background
 monitoring, real-time guarantees or public deployment. Long-duration resource,
 TLS lifecycle and active revocation tests remain required.
 
+## Android 0.0.67: explicit background audio service
+
+The continuous V4 stream is owned by a non-exported Android foreground service,
+not a Compose lifecycle effect. Explicit visible user action and notification
+permission/channels are required; child microphone permission is checked before
+start and at transport gates. Role-specific foreground service types and a
+service-scoped partial wake lock support screen-off operation. The service
+uses the existing independent pin and live local grant checks, fresh TLS on
+recovery, authenticated stop, and progress watchdog. No pairing secrets in
+intents or notifications. No sticky restart, boot start or silent capture.
+Identity upgrades are refused while the service is active. The parent repeats
+outage tones during recovery and posts a terminal failure notification.
+OS policy, Doze, force-stop, process death, audio focus and device restrictions
+can still interrupt operation; no guaranteed alarm after process death. Direct
+LAN diagnostic remains foreground-only. Test both roles with screen locked,
+other apps visible, and relay outages; no server changes. Noise detection,
+muted listening, notification-only mode, and a trusted web client with
+privacy-preserving push notifications are future work. Do not rely on this
+prototype for child supervision.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

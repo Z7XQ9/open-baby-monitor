@@ -3,14 +3,6 @@ package io.github.z7xq9.openbabymonitor
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.SystemClock
-import android.media.AudioManager
-import android.media.ToneGenerator
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicBoolean
-import java.io.IOException
-import javax.net.ssl.SSLException
-import java.security.cert.CertificateException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -26,35 +18,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private class AudioRun(val pin: PeerPin, val viaServer: Boolean = false) {
-    val progress = AtomicLong(0L)
-    val confirmed = AtomicBoolean(false)
-    val stalled = AtomicBoolean(false)
-    val stopped = AtomicBoolean(false)
-    val stopRequested = AtomicBoolean(false)
-    fun resetAttempt() {
-        progress.set(0L)
-        confirmed.set(false)
-        stalled.set(false)
-    }
-}
-
-// Never downgrade TLS, accept a different identity, or retry a refusal of
-// credentials. Retry transport failures with a completely new TLS session.
-private fun retryableAudioFailure(error: Exception, stalled: Boolean,
-    reconnecting: Boolean, attemptDeadline: Long): Boolean {
-    val causes = generateSequence<Throwable>(error) { it.cause }.take(8).toList()
-    if (causes.any { it is SSLException || it is CertificateException || it is SecurityException })
-        return false
-    val http = causes.filterIsInstance<PairingHttpError>().firstOrNull()
-    if (http != null) return http.status in setOf(409, 502, 503, 504)
-    if (causes.any { it is IOException }) return true
-    return error is IllegalStateException &&
-        (stalled || (reconnecting && SystemClock.elapsedRealtime() >= attemptDeadline))
-}
+private class AudioRun(val pin: PeerPin)
 
 @Composable
 internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
@@ -80,6 +46,18 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val serviceState by AudioMonitorService.state.collectAsState()
+    var notificationReady by remember { mutableStateOf(AudioMonitorService.notificationsReady(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationReady = AudioMonitorService.notificationsReady(context)
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            notificationReady = AudioMonitorService.notificationsReady(context)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     key(server, root, credential, own, pins, foreground, granted) {
         var address by remember { mutableStateOf("") }
         var wifi by remember { mutableStateOf(localWifiAddress(context)) }
@@ -87,67 +65,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         var live by remember { mutableStateOf(false) }
         var result by remember { mutableStateOf<PeerTlsTest.Result?>(null) }
         var failure by remember { mutableStateOf<String?>(null) }
-        var interrupted by remember { mutableStateOf(false) }
-        var reconnecting by remember { mutableStateOf(false) }
-        var restored by remember { mutableStateOf(false) }
-        var retryCount by remember { mutableStateOf(0) }
-        var stopping by remember { mutableStateOf(false) }
-        var confirmedStop by remember { mutableStateOf(false) }
-        var unconfirmedStop by remember { mutableStateOf(false) }
-        // A graceful stop is bounded. If the relay or peer is unresponsive,
-        // cancel locally and explicitly report that remote delivery is unknown.
-        LaunchedEffect(running, stopping) {
-            val active = running ?: return@LaunchedEffect
-            if (!stopping) return@LaunchedEffect
-            delay(4000)
-            if (running === active) {
-                active.stopped.set(true)
-                unconfirmedStop = true
-                running = null
-                stopping = false
-                live = false
-                reconnecting = false
-                interrupted = false
-                restored = false
-            }
-        }
-        // Audible alert is a foreground diagnostic only. System volume and
-        // device policy may suppress it. The on-screen warning stays visible.
-        LaunchedEffect(interrupted) {
-            if (interrupted && !child) {
-                val tone = runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 80) }.getOrNull()
-                try {
-                    while (true) {
-                        repeat(3) {
-                            runCatching { tone?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 450) }
-                            delay(650)
-                        }
-                        delay(8000)
-                    }
-                } finally { runCatching { tone?.release() } }
-            }
-        }
-        LaunchedEffect(running) {
-            val active = running ?: return@LaunchedEffect
-            if (!active.viaServer) return@LaunchedEffect
-            while (running === active) {
-                val last = active.progress.get()
-                if (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS) {
-                    active.stalled.set(true)
-                    if (!active.stopRequested.get()) interrupted = true
-                    live = false
-                    restored = false
-                } else if (active.confirmed.get() && !active.stalled.get()) {
-                    if (!active.stopRequested.get()) {
-                        if (interrupted || reconnecting) restored = true
-                        live = true
-                        interrupted = false
-                        reconnecting = false
-                    }
-                }
-                delay(100)
-            }
-        }
+        var startFailed by remember { mutableStateOf(false) }
         var setupPin by remember { mutableStateOf<PeerPin?>(null) }
         var setupUnit by remember { mutableStateOf<ParentAccess?>(null) }
         var setupFailed by remember { mutableStateOf(false) }
@@ -158,103 +76,22 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
 
         LaunchedEffect(running) {
             val active = running ?: return@LaunchedEffect
-            val permitted = {
-                !active.stopped.get() && localAllowed(active.pin.fingerprint) &&
-                    (!child || microphoneGranted())
-            }
             try {
-                check(permitted())
-                if (active.viaServer) {
-                    // One sequential worker: a previous blocking HTTP request
-                    // must unwind before a new attempt can replace its nonce.
-                    var hadAuthenticatedMode = false
-                    var retries = 0
-                    while (running === active && permitted()) {
-                        val now = SystemClock.elapsedRealtime()
-                        val retrying = retries > 0
-                        val joinTimeout = if (retrying) 12_000L else 40_000L
-                        val attemptDeadline = now + joinTimeout
-                        active.resetAttempt()
-                        live = false
-                        try {
-                            val completed = RelayAudioTrial.run(server, root, credential, own,
-                                active.pin.fingerprint,
-                                allowed = { permitted() && !active.stalled.get() },
-                                onLive = {
-                                    withContext(Dispatchers.Main) {
-                                        if (running === active) {
-                                            hadAuthenticatedMode = true
-                                            active.progress.set(SystemClock.elapsedRealtime())
-                                        }
-                                    }
-                                },
-                                onProgress = {
-                                    active.progress.set(SystemClock.elapsedRealtime())
-                                    active.confirmed.set(true)
-                                },
-                                stopRequested = { active.stopRequested.get() },
-                                joinTimeoutMs = joinTimeout)
-                            if (running === active) {
-                                if (completed.stopped) confirmedStop = true
-                                else result = completed.result
-                                interrupted = false
-                                reconnecting = false
-                                restored = false
-                            }
-                            break
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            if (!permitted() || running !== active || active.stopRequested.get()) throw e
-                            val last = active.progress.get()
-                            val stalled = active.stalled.get() ||
-                                (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS)
-                            if (active.confirmed.get()) retries = 0
-                            if (!hadAuthenticatedMode ||
-                                !retryableAudioFailure(e, stalled, retrying, attemptDeadline)) throw e
-                            active.stalled.set(true)
-                            active.progress.set(0L)
-                            active.confirmed.set(false)
-                            interrupted = true
-                            reconnecting = true
-                            restored = false
-                            live = false
-                            retries = (retries + 1).coerceAtMost(1_000_000)
-                            retryCount = retries
-                            delay(minOf(10_000L, 750L * (1L shl minOf(retries - 1, 4))))
-                        }
-                    }
-                } else {
-                    val target = if (child) requireNotNull(wifi)
-                        else requireNotNull(PeerTlsTest.privateAddress(address))
-                    val completed = AudioTrial.run(child, target, own, active.pin.fingerprint,
-                        allowed = { permitted() && localWifiAddress(context) == wifi },
-                        onLive = { withContext(Dispatchers.Main) {
-                            if (running === active) live = true
-                        } })
-                    if (running === active) result = completed
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (running === active) {
-                    if (active.stopRequested.get()) {
-                        unconfirmedStop = true
-                        interrupted = false
-                    } else {
-                        if (active.viaServer && (live || active.progress.get() > 0L ||
-                                reconnecting || active.stalled.get())) interrupted = true
-                        failure = generateSequence<Throwable>(e) { it.cause }.take(5)
-                            .joinToString(" → ") { it.javaClass.simpleName }
-                    }
-                }
+                val target = if (child) requireNotNull(wifi)
+                    else requireNotNull(PeerTlsTest.privateAddress(address))
+                val completed = AudioTrial.run(child, target, own, active.pin.fingerprint,
+                    allowed = {
+                        !AudioMonitorService.isBusy() && localAllowed(active.pin.fingerprint) &&
+                            (!child || microphoneGranted()) && localWifiAddress(context) == wifi
+                    },
+                    onLive = { withContext(Dispatchers.Main) { if (running === active) live = true } })
+                if (running === active) result = completed
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (running === active) failure = generateSequence<Throwable>(e) { it.cause }.take(5)
+                    .joinToString(" → ") { it.javaClass.simpleName }
             } finally {
-                if (running === active) {
-                    running = null
-                    live = false
-                    reconnecting = false
-                    stopping = false
-                }
+                if (running === active) { running = null; live = false }
             }
         }
 
@@ -311,86 +148,49 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     Text(stringResource(R.string.audio_trial_permission))
                 }
             }
+            if (!notificationReady) {
+                Text(stringResource(R.string.bg_audio_notifications_required),
+                    color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+                }) { Text(stringResource(R.string.bg_audio_notifications)) }
+                TextButton(onClick = { notificationReady = AudioMonitorService.notificationsReady(context) }) {
+                    Text(stringResource(R.string.tls_peer_refresh))
+                }
+            }
             readyPins.forEach { pin ->
                 OutlinedButton(onClick = {
                     live = false
                     result = null
                     failure = null
-                    interrupted = false
-                    reconnecting = false
-                    restored = false
-                    retryCount = 0
-                    stopping = false
-                    confirmedStop = false
-                    unconfirmedStop = false
                     running = AudioRun(pin)
-                }, enabled = foreground && running == null && wifi != null &&
+                }, enabled = foreground && running == null && !serviceState.busy && wifi != null &&
                     (if (child) granted else PeerTlsTest.privateAddress(address) != null),
                     modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.audio_trial_start, pin.label))
                 }
                 OutlinedButton(onClick = {
-                    live = false
-                    result = null
-                    failure = null
-                    interrupted = false
-                    reconnecting = false
-                    restored = false
-                    retryCount = 0
-                    stopping = false
-                    confirmedStop = false
-                    unconfirmedStop = false
-                    running = AudioRun(pin, viaServer = true)
-                }, enabled = foreground && running == null && validServer(server) && (!child || granted),
-                    modifier = Modifier.fillMaxWidth()) {
+                    startFailed = !AudioMonitorService.start(context, server, root, credential, own, pin.fingerprint)
+                }, enabled = foreground && running == null && !serviceState.busy && notificationReady &&
+                    validServer(server) && (!child || granted), modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.audio_relay_start, pin.label))
                 }
             }
             if (readyPins.isNotEmpty()) Text(stringResource(R.string.audio_relay_help),
                 style = MaterialTheme.typography.bodySmall)
+            if (startFailed) Text(stringResource(R.string.bg_audio_failed), color = MaterialTheme.colorScheme.error)
             if (running != null) {
                 CircularProgressIndicator(Modifier.size(24.dp))
-                if (running?.viaServer == true) Text(stringResource(R.string.audio_relay_title))
-                Text(if (stopping) stringResource(R.string.audio_relay_stopping)
-                    else if (reconnecting) stringResource(R.string.audio_relay_retry, retryCount)
-                    else stringResource(if (!live) R.string.audio_trial_wait
-                        else if (child) R.string.audio_trial_sending else R.string.audio_trial_receiving))
-                OutlinedButton(enabled = !stopping, onClick = {
-                    val active = running
-                    if (active?.viaServer == true && live && !reconnecting && !active.stalled.get()) {
-                        active.stopRequested.set(true)
-                        stopping = true
-                    } else {
-                        active?.stopped?.set(true)
-                        if (active?.viaServer == true) unconfirmedStop = true
-                        running = null
-                        live = false
-                        reconnecting = false
-                        interrupted = false
-                        restored = false
-                    }
-                }) {
+                Text(stringResource(if (!live) R.string.audio_trial_wait
+                    else if (child) R.string.audio_trial_sending else R.string.audio_trial_receiving))
+                OutlinedButton(onClick = { running = null; live = false }) {
                     Text(stringResource(R.string.audio_trial_stop))
                 }
             }
-            if (interrupted) {
-                Text(stringResource(R.string.audio_relay_interrupted),
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(if (running?.viaServer == true)
-                    R.string.audio_relay_recovering_help else R.string.audio_relay_interrupted_help),
-                    style = MaterialTheme.typography.bodySmall)
-                if (running == null) TextButton(onClick = { interrupted = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            }
-            if (restored && !interrupted) {
-                Text(stringResource(R.string.audio_relay_restored),
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-            }
-            if (confirmedStop) Text(stringResource(R.string.audio_relay_stop_confirmed),
-                color = MaterialTheme.colorScheme.primary)
-            if (unconfirmedStop) Text(stringResource(R.string.audio_relay_stop_unconfirmed),
-                color = MaterialTheme.colorScheme.error)
             result?.let {
                 Text(stringResource(R.string.audio_trial_done), color = MaterialTheme.colorScheme.primary)
                 Text(it.protocol + " · " + it.cipher, style = MaterialTheme.typography.bodySmall)
