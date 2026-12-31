@@ -188,7 +188,7 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                         localAllowed = { peer ->
                             audioPeerAllowed(prefs, server, root, credential, own, peer)
                         }, roster = audioRoster, accessPending = audioAccessPending,
-                        onPrepareAudio = onPrepareAudio)
+                        onPrepareAudio = onPrepareAudio, server = server, root = root)
                     if (permittedPins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, permittedPins, lifecycle)

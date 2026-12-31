@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.7"
+SERVER_VERSION = "0.0.8"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -328,12 +328,23 @@ RELAY_LIMIT = 64
 RELAY_CHUNK = 32768
 RELAY_TOTAL = 131072
 
-def relay_exchange(db, header, body, now=None):
+# Separate namespace and resource limits: old identity diagnostics cannot
+# join an audio trial. The relay has no inner TLS keys or audio parser.
+AUDIO_RELAY = {}
+AUDIO_RELAY_TOTAL = 524288
+AUDIO_RELAY_QUEUE = 65536
+AUDIO_RELAY_LIMIT = 16
+
+def relay_exchange(db, header, body, now=None, *, audio=False):
+    relay = AUDIO_RELAY if audio else RELAY
+    total_limit = AUDIO_RELAY_TOTAL if audio else RELAY_TOTAL
+    queue_limit = AUDIO_RELAY_QUEUE if audio else RELAY_TOTAL
+    limit = AUDIO_RELAY_LIMIT if audio else RELAY_LIMIT
     device, role, owner = authenticate(db, header)
     now = time.monotonic() if now is None else now
-    for key in list(RELAY):
-        if RELAY[key]["expires"] <= now:
-            del RELAY[key]
+    for key in list(relay):
+        if relay[key]["expires"] <= now:
+            del relay[key]
     if not isinstance(body, dict):
         raise HTTPException(400, "Invalid relay request")
     op = body.get("op")
@@ -346,20 +357,20 @@ def relay_exchange(db, header, body, now=None):
             for k in ("from", "to")
         ) or body["from"] == body["to"]:
             raise HTTPException(400, "Invalid relay join")
-        item = RELAY.get(device)
+        item = relay.get(device)
         if item is None or item["nonce"] != nonce:
-            if item is None and len(RELAY) >= RELAY_LIMIT:
+            if item is None and len(relay) >= limit:
                 raise HTTPException(503, "Diagnostic relay full")
             item = {"nonce": nonce, "role": role, "owner": owner,
                     "from": body["from"], "to": body["to"], "expires": now + RELAY_TTL,
                     "session": None, "peer": None, "queue": bytearray(),
                     "seq": 0, "total": 0}
-            RELAY[device] = item
+            relay[device] = item
         if item["from"] != body["from"] or item["to"] != body["to"]:
             raise HTTPException(409, "Relay attempt changed")
         if item["session"] is None:
             candidates = []
-            for other_id, other in RELAY.items():
+            for other_id, other in relay.items():
                 if other_id == device or other["session"] is not None:
                     continue
                 related = (role == "child" and other["role"] == "parent" and other["owner"] == device
@@ -378,12 +389,12 @@ def relay_exchange(db, header, body, now=None):
         return {"session": item["session"]}
     if op != "exchange" or set(body) != {"op", "nonce", "session", "seq", "data"}:
         raise HTTPException(400, "Invalid relay operation")
-    item = RELAY.get(device)
+    item = relay.get(device)
     if (item is None or item["nonce"] != nonce or item["session"] is None
             or item["session"] != body["session"] or type(body["seq"]) is not int
             or item["seq"] != body["seq"]):
         raise HTTPException(409, "Invalid relay attempt or sequence")
-    other = RELAY.get(item["peer"])
+    other = relay.get(item["peer"])
     if (other is None or other["session"] != item["session"] or other["peer"] != device
             or not db.execute("SELECT id FROM devices WHERE id=? AND allowed=1 AND revoked=0",
                               (item["peer"],)).fetchone()):
@@ -397,7 +408,7 @@ def relay_exchange(db, header, body, now=None):
         raise HTTPException(400, "Invalid relay data")
     if len(data) > RELAY_CHUNK or base64.b64encode(data).decode("ascii") != encoded:
         raise HTTPException(400, "Invalid relay data")
-    if item["total"] + len(data) > RELAY_TOTAL or len(other["queue"]) + len(data) > RELAY_TOTAL:
+    if item["total"] + len(data) > total_limit or len(other["queue"]) + len(data) > queue_limit:
         raise HTTPException(413, "Relay byte limit reached")
     other["queue"].extend(data)
     item["total"] += len(data)
@@ -408,6 +419,13 @@ def relay_exchange(db, header, body, now=None):
 
 @app.post("/api/v1/tls-relay-test")
 async def tls_relay_test(request: Request):
+    return await relay_request(request, audio=False)
+
+@app.post("/api/v1/audio-relay-test")
+async def audio_relay_test(request: Request):
+    return await relay_request(request, audio=True)
+
+async def relay_request(request: Request, *, audio):
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > 49152:
@@ -419,7 +437,7 @@ async def tls_relay_test(request: Request):
         raise HTTPException(400, "Invalid request")
     # No await while mutating the in-memory relay. One Uvicorn worker only.
     with transaction() as db:
-        result = relay_exchange(db, request.headers.get("authorization", ""), body)
+        result = relay_exchange(db, request.headers.get("authorization", ""), body, audio=audio)
     return reply(result)
 
 if __name__ == "__main__":

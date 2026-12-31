@@ -218,5 +218,45 @@ class PairingTests(unittest.TestCase):
             with self.assertRaises(HTTPException):
                 main.relay_exchange(db, ch, packet(c["nonce"], 1), 121)
 
+    def test_audio_relay_isolated_and_bounded(self):
+        import base64
+        main.RELAY.clear()
+        main.AUDIO_RELAY.clear()
+        self.addCleanup(main.RELAY.clear)
+        self.addCleanup(main.AUDIO_RELAY.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            pid = main.authenticate(db, ph)[0]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            self.assertIsNone(main.relay_exchange(db, ch, c, 0, audio=True)["session"])
+            self.assertIsNone(main.relay_exchange(db, ph, p, 0)["session"])
+            session = main.relay_exchange(db, ph, p, 0, audio=True)["session"]
+            self.assertIsNotNone(session)
+            self.assertEqual(main.relay_exchange(db, ch, c, 0, audio=True)["session"], session)
+            block = base64.b64encode(b"x" * main.RELAY_CHUNK).decode("ascii")
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            frame = packet(c["nonce"], 0, block)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, frame, 1)
+            main.relay_exchange(db, ch, frame, 1, audio=True)
+            main.relay_exchange(db, ch, packet(c["nonce"], 1, block), 1, audio=True)
+            with self.assertRaises(HTTPException) as exc:
+                main.relay_exchange(db, ch, packet(c["nonce"], 2, block), 1, audio=True)
+            self.assertEqual(exc.exception.status_code, 413)
+            self.assertEqual(main.relay_exchange(db, ph, packet(p["nonce"], 0), 1, audio=True)["data"], block)
+            main.relay_exchange(db, ch, packet(c["nonce"], 2, block), 1, audio=True)
+            main.set_parent_access(db, ch, pid, False)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ph, packet(p["nonce"], 1), 2, audio=True)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, packet(c["nonce"], 3), 2, audio=True)
+            main.set_parent_access(db, ch, pid, True)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, packet(c["nonce"], 3), 121, audio=True)
+
 if __name__ == "__main__":
     unittest.main()

@@ -168,6 +168,33 @@ local permission for the audio experiment. The saved local grant precedes
 server synchronization; a server response never supplies or grants a pin.
 No change to the audio transport, identity checks, or foreground-only limit.
 
+## Android 0.0.62 / server 0.0.8: finite relay audio experiment
+
+The existing pinned TLS 1.3 context now authenticates a distinct SSLEngine
+audio channel over a separate HTTPS mailbox endpoint. The exact application
+marker and acknowledgement are encrypted and checked before any capture or
+playback. Five seconds of mono PCM are sent in 100 ms batches; all buffers and
+requests are bounded. The local permission and microphone permission remain
+mandatory and are checked at the transport, capture and playback gates.
+Cancellation stops further capture/transmission; a blocking HTTPS request may
+take its bounded network timeout to return. Previously delivered audio cannot
+be revoked. The relay has no inner keys and stores no audio files. No protocol
+fallback, no interoperability with the older identity diagnostic. This is
+not general version-downgrade protection for a compromised installation.
+No production media security claim, reconnect, alarm, multi-parent streaming,
+or background service. Test only with non-sensitive audio. Latency and loss,
+active revocation and malicious relay tests remain required.
+
+## Public source and release policy
+
+Public history is intentional. Never commit credentials, private keys,
+pairing databases, recording files or secret-bearing logs. Security must
+not rely on obscurity. A fixed vulnerability is not made harmless by hiding
+its patch; maintain supported versions and independently review fixes.
+Production peers must reject unsupported/insecure protocol modes without
+fallback. A signed release identifies its published artifact, not a remote
+running server. Do not trust release provenance as a substitute for E2EE.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

@@ -130,8 +130,10 @@ internal object AudioTrial {
                     ensureActive()
                     check(permitted())
                     onLive()
-                    if (child) capture(output, ::permitted)
-                    else play(input, ::permitted)
+                    if (child) capture(FRAMES, ::permitted) { bytes ->
+                        output.write(bytes)
+                        output.flush()
+                    } else play(FRAMES, ::permitted) { bytes -> input.readFully(bytes) }
                     ensureActive()
                     check(permitted())
                     if (child) require(input.readInt() == ACK)
@@ -146,7 +148,9 @@ internal object AudioTrial {
         }
 
     @SuppressLint("MissingPermission")
-    private suspend fun capture(output: DataOutputStream, allowed: () -> Boolean) = coroutineScope {
+    internal suspend fun capture(frameCount: Int, allowed: () -> Boolean,
+        send: suspend (ByteArray) -> Unit) = coroutineScope {
+        require(frameCount in 1..FRAMES)
         val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())
@@ -165,7 +169,7 @@ internal object AudioTrial {
             check(allowed())
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-            repeat(FRAMES) {
+            repeat(frameCount) {
                 var filled = 0
                 while (filled < SAMPLES) {
                     ensureActive()
@@ -181,8 +185,7 @@ internal object AudioTrial {
                 }
                 ensureActive()
                 check(allowed())
-                output.write(bytes)
-                output.flush()
+                send(bytes)
             }
         } finally {
             samples.fill(0)
@@ -192,7 +195,9 @@ internal object AudioTrial {
         }
     }
 
-    private suspend fun play(input: DataInputStream, allowed: () -> Boolean) = coroutineScope {
+    internal suspend fun play(frameCount: Int, allowed: () -> Boolean,
+        receive: suspend (ByteArray) -> Unit) = coroutineScope {
+        require(frameCount in 1..FRAMES)
         val minimum = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())
@@ -212,10 +217,10 @@ internal object AudioTrial {
             ensureActive()
             check(allowed())
             track.play()
-            repeat(FRAMES) {
+            repeat(frameCount) {
                 ensureActive()
                 check(allowed())
-                input.readFully(bytes)
+                receive(bytes)
                 for (i in samples.indices) {
                     samples[i] = ((bytes[i * 2].toInt() and 255) or
                         (bytes[i * 2 + 1].toInt() shl 8)).toShort()
@@ -230,7 +235,7 @@ internal object AudioTrial {
                 }
             }
             val drainUntil = SystemClock.elapsedRealtime() + 2000L
-            while (track.playbackHeadPosition < FRAMES * SAMPLES) {
+            while (track.playbackHeadPosition < frameCount * SAMPLES) {
                 ensureActive()
                 check(allowed() && SystemClock.elapsedRealtime() < drainUntil)
                 delay(10)

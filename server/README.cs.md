@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.7
+# Open Baby Monitor – server 0.0.8
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -86,6 +86,10 @@ Server 0.0.6 přidává POST /api/v1/identity-test; přidejte tuto přesnou cest
 ## Diagnostika TLS přes server
 
 Přidejte POST /api/v1/tls-relay-test do povolených cest Caddy. Pouze jeden proces Uvicorn. Server páruje aktivní přístupy dítěte a rodiče a opačné směrovací štítky; v RAM má omezené fronty neprůhledných bajtů (64 pokusů, 120 sekund, 128 KiB na odesílatele), odmítá chybné pořadí. Vnitřní TLS neukončuje a provoz neukládá do SQLite. Fronty se odstraní při dalším požadavku po vypršení platnosti nebo restartu. Nejde o mediální transport. Bez nových závislostí.
+
+## Experiment přenosu zvuku
+
+Přidejte POST /api/v1/audio-relay-test do povolených cest Caddy. Oddělený relay v RAM, nejvýše 16 pokusů, platnost 120 sekund, 512 KiB na odesílatele a 64 KiB ve frontě příjemce. Limity původní diagnostiky TLS se nemění. Server předává neprůhledné TLS záznamy, nedešifruje, neinterpretuje a nenahrává zvuk. Jeden proces. Bez nových závislostí a migrace databáze. Nejde o produkční přenosový server.
 
 ## Plán vývoje
 

@@ -20,12 +20,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private class AudioRun(val pin: PeerPin)
+private class AudioRun(val pin: PeerPin, val viaServer: Boolean = false)
 
 @Composable
 internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
     lifecycle: Lifecycle, localAllowed: (String) -> Boolean,
-    roster: ParentRoster, accessPending: Boolean, onPrepareAudio: (String, String) -> Boolean) {
+    roster: ParentRoster, accessPending: Boolean, onPrepareAudio: (String, String) -> Boolean,
+    server: String, root: String?) {
     val context = LocalContext.current
     val child = credential.role == "child"
     fun microphoneGranted() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
@@ -45,7 +46,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    key(credential, own, pins, foreground, granted) {
+    key(server, root, credential, own, pins, foreground, granted) {
         var address by remember { mutableStateOf("") }
         var wifi by remember { mutableStateOf(localWifiAddress(context)) }
         var running by remember { mutableStateOf<AudioRun?>(null) }
@@ -64,15 +65,19 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
             val active = running ?: return@LaunchedEffect
             try {
                 check(!child || microphoneGranted())
-                val target = if (child) requireNotNull(wifi)
-                    else requireNotNull(PeerTlsTest.privateAddress(address))
-                result = AudioTrial.run(child, target, own, active.pin.fingerprint,
-                    allowed = {
-                        localAllowed(active.pin.fingerprint) &&
-                            (!child || microphoneGranted()) &&
-                            localWifiAddress(context) == wifi
-                    },
-                    onLive = { withContext(Dispatchers.Main) { live = true } })
+                val permitted = {
+                    localAllowed(active.pin.fingerprint) && (!child || microphoneGranted())
+                }
+                val onLive: suspend () -> Unit = { withContext(Dispatchers.Main) { live = true } }
+                result = if (active.viaServer) {
+                    RelayAudioTrial.run(server, root, credential, own, active.pin.fingerprint,
+                        allowed = permitted, onLive = onLive)
+                } else {
+                    val target = if (child) requireNotNull(wifi)
+                        else requireNotNull(PeerTlsTest.privateAddress(address))
+                    AudioTrial.run(child, target, own, active.pin.fingerprint,
+                        allowed = { permitted() && localWifiAddress(context) == wifi }, onLive = onLive)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -150,9 +155,21 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.audio_trial_start, pin.label))
                 }
+                OutlinedButton(onClick = {
+                    live = false
+                    result = null
+                    failure = null
+                    running = AudioRun(pin, viaServer = true)
+                }, enabled = foreground && running == null && validServer(server) && (!child || granted),
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.audio_relay_start, pin.label))
+                }
             }
+            if (readyPins.isNotEmpty()) Text(stringResource(R.string.audio_relay_help),
+                style = MaterialTheme.typography.bodySmall)
             if (running != null) {
                 CircularProgressIndicator(Modifier.size(24.dp))
+                if (running?.viaServer == true) Text(stringResource(R.string.audio_relay_title))
                 Text(stringResource(if (!live) R.string.audio_trial_wait
                     else if (child) R.string.audio_trial_sending else R.string.audio_trial_receiving))
                 OutlinedButton(onClick = { running = null; live = false }) {

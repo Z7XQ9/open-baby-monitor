@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.7
+# Open Baby Monitor server — 0.0.8
 
 **English** | [Čeština](README.cs.md)
 
@@ -63,6 +63,10 @@ Server 0.0.6 adds POST /api/v1/identity-test; add this exact path to the Caddy P
 ## TLS relay diagnostic
 
 Add POST /api/v1/tls-relay-test to the existing Caddy allowlist. One Uvicorn worker only. The relay matches active child/parent credentials and reciprocal routing labels, stores bounded opaque byte queues in RAM (64 attempts, 120-second lifetime, 128 KiB per sender), and rejects invalid sequences. It does not terminate inner TLS or store traffic in SQLite. Queues expire on subsequent requests and are cleared on restart. Not a media transport. No new dependencies.
+
+## Audio relay experiment
+
+Add POST /api/v1/audio-relay-test to the existing Caddy allowlist. It uses a separate in-memory relay namespace, up to 16 attempts, 120-second expiry, 512 KiB per sender and 64 KiB queued per recipient. Existing TLS diagnostic limits remain unchanged. The server forwards opaque TLS records and does not decrypt, parse or record audio. Single worker. No new dependencies or database migration. Not a production streaming server.
 
 ## Roadmap
 
