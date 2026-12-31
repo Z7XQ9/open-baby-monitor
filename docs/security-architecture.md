@@ -230,6 +230,26 @@ may retry until its limit because a reliable authenticated remote stop has
 not yet been implemented. Server 0.0.9 unchanged. No background guarantee,
 continuous monitoring, or production alarm. Test only with non-sensitive audio.
 
+## Android 0.0.65: longer audio and authenticated stop
+
+The 60-second foreground audio experiment uses mode V3 only. Each encrypted
+batch begins with an application type byte. The child can send a stop type
+instead of the next audio batch; the parent can request stop at the next
+500 ms receipt boundary. Stop and acknowledgement are authenticated inside
+TLS. Successful exchange ends the worker without reconnecting; a local stop
+request disables retries. The final acknowledgement may be lost, and a peer
+that did not receive it may still alarm/retry. Local stop waits at most four
+seconds in the UI for the exchange before cancelling; blocking network I/O
+may take its existing timeout to unwind. Capture is checked before each batch;
+a bounded amount of already captured/in-flight audio may still be delivered.
+Local revocation and lifecycle cancellation remain fail-closed and do not
+depend on graceful stop. A fresh TLS session is mandatory on recovery.
+The 2 MiB sender cap is unchanged (60 seconds of PCM = 1,920,000 bytes before
+TLS/framing overhead), the initial join limit is 40 seconds and per-attempt
+deadline is at most 115 seconds within the 120-second relay lifetime.
+Total experiment limit is 240 seconds. No server update, background
+monitoring or production safety guarantee. Test only with non-sensitive audio.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

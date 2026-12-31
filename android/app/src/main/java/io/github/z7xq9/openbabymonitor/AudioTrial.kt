@@ -150,7 +150,7 @@ internal object AudioTrial {
     @SuppressLint("MissingPermission")
     internal suspend fun capture(frameCount: Int, allowed: () -> Boolean,
         send: suspend (ByteArray) -> Unit) = coroutineScope {
-        require(frameCount in 1..1500)
+        require(frameCount in 1..3000)
         val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())
@@ -197,7 +197,7 @@ internal object AudioTrial {
 
     internal suspend fun play(frameCount: Int, allowed: () -> Boolean,
         receive: suspend (ByteArray) -> Unit) = coroutineScope {
-        require(frameCount in 1..1500)
+        require(frameCount in 1..3000)
         val minimum = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         require(minimum > 0)
         check(allowed())

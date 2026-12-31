@@ -34,6 +34,7 @@ private class AudioRun(val pin: PeerPin, val viaServer: Boolean = false) {
     val confirmed = AtomicBoolean(false)
     val stalled = AtomicBoolean(false)
     val stopped = AtomicBoolean(false)
+    val stopRequested = AtomicBoolean(false)
     fun resetAttempt() {
         progress.set(0L)
         confirmed.set(false)
@@ -90,6 +91,26 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
         var reconnecting by remember { mutableStateOf(false) }
         var restored by remember { mutableStateOf(false) }
         var retryCount by remember { mutableStateOf(0) }
+        var stopping by remember { mutableStateOf(false) }
+        var confirmedStop by remember { mutableStateOf(false) }
+        var unconfirmedStop by remember { mutableStateOf(false) }
+        // A graceful stop is bounded. If the relay or peer is unresponsive,
+        // cancel locally and explicitly report that remote delivery is unknown.
+        LaunchedEffect(running, stopping) {
+            val active = running ?: return@LaunchedEffect
+            if (!stopping) return@LaunchedEffect
+            delay(4000)
+            if (running === active) {
+                active.stopped.set(true)
+                unconfirmedStop = true
+                running = null
+                stopping = false
+                live = false
+                reconnecting = false
+                interrupted = false
+                restored = false
+            }
+        }
         // Audible alert is a foreground diagnostic only. System volume and
         // device policy may suppress it. The on-screen warning stays visible.
         LaunchedEffect(interrupted) {
@@ -110,14 +131,16 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 val last = active.progress.get()
                 if (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS) {
                     active.stalled.set(true)
-                    interrupted = true
+                    if (!active.stopRequested.get()) interrupted = true
                     live = false
                     restored = false
                 } else if (active.confirmed.get() && !active.stalled.get()) {
-                    if (interrupted || reconnecting) restored = true
-                    live = true
-                    interrupted = false
-                    reconnecting = false
+                    if (!active.stopRequested.get()) {
+                        if (interrupted || reconnecting) restored = true
+                        live = true
+                        interrupted = false
+                        reconnecting = false
+                    }
                 }
                 delay(100)
             }
@@ -141,7 +164,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 if (active.viaServer) {
                     // One sequential worker: a previous blocking HTTP request
                     // must unwind before a new attempt can replace its nonce.
-                    val hardDeadline = SystemClock.elapsedRealtime() + 180_000L
+                    val hardDeadline = SystemClock.elapsedRealtime() + 240_000L
                     var hadAuthenticatedMode = false
                     var recoveryDeadline = 0L
                     var retries = 0
@@ -150,7 +173,7 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                         if (now >= hardDeadline || (recoveryDeadline != 0L && now >= recoveryDeadline))
                             error("Audio recovery deadline")
                         val retrying = retries > 0
-                        val joinTimeout = minOf(if (retrying) 12_000L else 60_000L,
+                        val joinTimeout = minOf(if (retrying) 12_000L else 40_000L,
                             hardDeadline - now,
                             if (recoveryDeadline != 0L) recoveryDeadline - now else Long.MAX_VALUE)
                         val attemptDeadline = now + joinTimeout
@@ -172,18 +195,21 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                                     active.progress.set(SystemClock.elapsedRealtime())
                                     active.confirmed.set(true)
                                 },
+                                stopRequested = { active.stopRequested.get() },
                                 joinTimeoutMs = joinTimeout,
                                 overallDeadline = hardDeadline)
                             if (running === active) {
-                                result = completed
+                                if (completed.stopped) confirmedStop = true
+                                else result = completed.result
                                 interrupted = false
                                 reconnecting = false
+                                restored = false
                             }
                             break
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            if (!permitted() || running !== active) throw e
+                            if (!permitted() || running !== active || active.stopRequested.get()) throw e
                             val last = active.progress.get()
                             val stalled = active.stalled.get() ||
                                 (last > 0L && SystemClock.elapsedRealtime() - last >= RelayAudioTrial.STALL_MS)
@@ -221,16 +247,22 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 throw e
             } catch (e: Exception) {
                 if (running === active) {
-                    if (active.viaServer && (live || active.progress.get() > 0L ||
-                            reconnecting || active.stalled.get())) interrupted = true
-                    failure = generateSequence<Throwable>(e) { it.cause }.take(5)
-                        .joinToString(" → ") { it.javaClass.simpleName }
+                    if (active.stopRequested.get()) {
+                        unconfirmedStop = true
+                        interrupted = false
+                    } else {
+                        if (active.viaServer && (live || active.progress.get() > 0L ||
+                                reconnecting || active.stalled.get())) interrupted = true
+                        failure = generateSequence<Throwable>(e) { it.cause }.take(5)
+                            .joinToString(" → ") { it.javaClass.simpleName }
+                    }
                 }
             } finally {
                 if (running === active) {
                     running = null
                     live = false
                     reconnecting = false
+                    stopping = false
                 }
             }
         }
@@ -297,6 +329,9 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     reconnecting = false
                     restored = false
                     retryCount = 0
+                    stopping = false
+                    confirmedStop = false
+                    unconfirmedStop = false
                     running = AudioRun(pin)
                 }, enabled = foreground && running == null && wifi != null &&
                     (if (child) granted else PeerTlsTest.privateAddress(address) != null),
@@ -311,6 +346,9 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                     reconnecting = false
                     restored = false
                     retryCount = 0
+                    stopping = false
+                    confirmedStop = false
+                    unconfirmedStop = false
                     running = AudioRun(pin, viaServer = true)
                 }, enabled = foreground && running == null && validServer(server) && (!child || granted),
                     modifier = Modifier.fillMaxWidth()) {
@@ -322,16 +360,24 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
             if (running != null) {
                 CircularProgressIndicator(Modifier.size(24.dp))
                 if (running?.viaServer == true) Text(stringResource(R.string.audio_relay_title))
-                Text(if (reconnecting) stringResource(R.string.audio_relay_retry, retryCount)
+                Text(if (stopping) stringResource(R.string.audio_relay_stopping)
+                    else if (reconnecting) stringResource(R.string.audio_relay_retry, retryCount)
                     else stringResource(if (!live) R.string.audio_trial_wait
                         else if (child) R.string.audio_trial_sending else R.string.audio_trial_receiving))
-                OutlinedButton(onClick = {
-                    running?.stopped?.set(true)
-                    running = null
-                    live = false
-                    reconnecting = false
-                    interrupted = false
-                    restored = false
+                OutlinedButton(enabled = !stopping, onClick = {
+                    val active = running
+                    if (active?.viaServer == true && live && !reconnecting && !active.stalled.get()) {
+                        active.stopRequested.set(true)
+                        stopping = true
+                    } else {
+                        active?.stopped?.set(true)
+                        if (active?.viaServer == true) unconfirmedStop = true
+                        running = null
+                        live = false
+                        reconnecting = false
+                        interrupted = false
+                        restored = false
+                    }
                 }) {
                     Text(stringResource(R.string.audio_trial_stop))
                 }
@@ -350,6 +396,10 @@ internal fun AudioTrialPanel(credential: PairingCredential, own: String, pins: L
                 Text(stringResource(R.string.audio_relay_restored),
                     color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
             }
+            if (confirmedStop) Text(stringResource(R.string.audio_relay_stop_confirmed),
+                color = MaterialTheme.colorScheme.primary)
+            if (unconfirmedStop) Text(stringResource(R.string.audio_relay_stop_unconfirmed),
+                color = MaterialTheme.colorScheme.error)
             result?.let {
                 Text(stringResource(R.string.audio_trial_done), color = MaterialTheme.colorScheme.primary)
                 Text(it.protocol + " · " + it.cipher, style = MaterialTheme.typography.bodySmall)
