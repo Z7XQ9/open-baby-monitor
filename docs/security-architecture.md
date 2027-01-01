@@ -346,6 +346,22 @@ operation; audio and server unchanged. Device testing still required.
 
 A separate relay namespace and exact encrypted camera mode marker isolate this foreground five-frame test from audio and older diagnostics. The existing JSSE engine driver is reused without modifying audio behavior. Capture starts after mutual independent pin verification and mode agreement. The sender checks local media authorization and camera permission, and the receiver validates JPEG length, MIME and dimensions before displaying. Each 4 KiB chunk is acknowledged inside TLS, then the decoded frame is acknowledged. The mailbox has 16 attempt slots, 64 KiB recipient queues, 12 MiB per sender, 16,000 exchange requests and a fixed 120-second expiry. Client deadlines and cancellation remain bounded; camera resources close on local denial, lifecycle exit or deadline. A blocking HTTPS request may take its network timeout to unwind. No app disk recording or server media keys, no continuous video or simultaneous audio, and no background camera. This is not a production security or latency guarantee.
 
+## Android 0.0.73: finite live JPEG preview
+
+A user-selected preview mode over the existing camera mailbox uses a distinct
+mutually authenticated encrypted mode marker and acknowledgement. There is no
+mode downgrade. The sender and receiver enforce at most 40 frames and 256 KiB
+per frame (10 MiB raw maximum before TLS and framing within the 12 MiB mailbox
+cap), existing JPEG dimension limits, and bounded timeouts. Per-chunk TLS
+inputs remain 4 KiB; the preview acknowledges every 16 KiB window and each
+decoded frame. The original five-frame modes are unchanged. Lower JPEG quality
+and a shorter pause are an experiment, not guaranteed smooth video. The parent
+reports average received FPS after the first frame and labels a completed
+sample as the last image, not live. Local grants and camera permission are
+still required. No server change, audio coexistence, automatic camera recovery,
+background video, capture freshness proof or production monitoring. A separate
+efficient media transport and further security testing are required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

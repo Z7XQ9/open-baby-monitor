@@ -13,21 +13,34 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
-/** Five foreground-only images in a separate pinned TLS 1.3 session. */
+/** Foreground-only finite JPEG trials in a separately pinned TLS 1.3 session. */
 internal object RelayCameraTrial {
     private const val CHUNK = 4096
     private const val TOTAL = 12 * 1024 * 1024
     private const val REQUEST_LIMIT = 16000
     private val marker = "OBM-RELAY-CAMERA-V1".toByteArray(Charsets.US_ASCII)
     private val ack = "OBM-RELAY-CAMERA-READY-V1".toByteArray(Charsets.US_ASCII)
+    private val previewMarker = "OBM-RELAY-PREVIEW-V1".toByteArray(Charsets.US_ASCII)
+    private val previewAck = "OBM-RELAY-PREVIEW-READY-V1".toByteArray(Charsets.US_ASCII)
 
     suspend fun run(context: Context, server: String, root: String?, auth: PairingCredential,
         own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
-        onLive: suspend () -> Unit, onFrame: suspend (Bitmap, Int) -> Unit): PeerTlsTest.Result =
+        onLive: suspend () -> Unit, onFrame: suspend (Bitmap, Int) -> Unit,
+        preview: Boolean = false): PeerTlsTest.Result =
         withContext(Dispatchers.IO) {
             coroutineScope {
                 require(auth.role in listOf("child", "parent"))
                 val child = auth.role == "child"
+                val frameCount = if (preview) CameraTrial.PREVIEW_FRAMES else CameraTrial.FRAMES
+                val frameLimit = if (preview) CameraTrial.PREVIEW_MAX_BYTES else CameraTrial.MAX_BYTES
+                // Keep TLS records at the proven 4 KiB input size, but allow
+                // four such pieces before waiting for a peer receipt. The
+                // 16 KiB window is well below the server's 64 KiB queue cap.
+                val window = if (preview) 4 * CHUNK else CHUNK
+                val modeMarker = if (preview) previewMarker else marker
+                val modeAck = if (preview) previewAck else ack
+                fun receiptDue(offset: Int, length: Int): Boolean =
+                    offset == length || offset % window == 0
                 val started = SystemClock.elapsedRealtime()
                 val deadline = AtomicLong(started + 45_000L)
                 val resources = CameraTrial.Resources()
@@ -102,15 +115,15 @@ internal object RelayCameraTrial {
                         val result = link.start()
                         trace.stage = CameraTrial.Stage.MODE
                         if (child) {
-                            link.send(marker)
-                            val response = ByteArray(ack.size)
+                            link.send(modeMarker)
+                            val response = ByteArray(modeAck.size)
                             link.receive(response)
-                            require(response.contentEquals(ack))
+                            require(response.contentEquals(modeAck))
                         } else {
-                            val response = ByteArray(marker.size)
+                            val response = ByteArray(modeMarker.size)
                             link.receive(response)
-                            require(response.contentEquals(marker))
-                            link.send(ack)
+                            require(response.contentEquals(modeMarker))
+                            link.send(modeAck)
                         }
                         deadline.set(minOf(started + 110_000L, SystemClock.elapsedRealtime() + 85_000L))
                         gate()
@@ -122,10 +135,10 @@ internal object RelayCameraTrial {
                             return ByteBuffer.wrap(bytes).int
                         }
                         if (child) {
-                            CameraTrial.capture(context, resources, ::permitted, trace) { bytes, number ->
+                            CameraTrial.capture(context, resources, ::permitted, trace, preview = preview) { bytes, number ->
                                 trace.stage = CameraTrial.Stage.FRAME_SEND
                                 gate()
-                                require(bytes.size in 1..CameraTrial.MAX_BYTES)
+                                require(bytes.size in 1..frameLimit)
                                 sendInt(number)
                                 sendInt(bytes.size)
                                 var offset = 0
@@ -134,18 +147,18 @@ internal object RelayCameraTrial {
                                     val part = bytes.copyOfRange(offset, end)
                                     try { link.send(part) } finally { part.fill(0) }
                                     offset = end
-                                    require(readInt() == offset)
+                                    if (receiptDue(offset, bytes.size)) require(readInt() == offset)
                                 }
                                 trace.stage = CameraTrial.Stage.FRAME_ACK
                                 require(readInt() == number)
                             }
                         } else {
-                            repeat(CameraTrial.FRAMES) { index ->
+                            repeat(frameCount) { index ->
                                 trace.stage = CameraTrial.Stage.FRAME_RECEIVE
                                 gate()
                                 require(readInt() == index + 1)
                                 val length = readInt()
-                                require(length in 1..CameraTrial.MAX_BYTES)
+                                require(length in 1..frameLimit)
                                 val bytes = ByteArray(length)
                                 try {
                                     var offset = 0
@@ -156,7 +169,7 @@ internal object RelayCameraTrial {
                                             part.copyInto(bytes, offset)
                                             offset += part.size
                                         } finally { part.fill(0) }
-                                        sendInt(offset)
+                                        if (receiptDue(offset, length)) sendInt(offset)
                                     }
                                     trace.stage = CameraTrial.Stage.FRAME_DECODE
                                     gate()

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -25,7 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
-private class CameraRun(val pin: PeerPin, val viaServer: Boolean = false) {
+private class CameraRun(val pin: PeerPin, val viaServer: Boolean = false,
+    val preview: Boolean = false) {
     val trace = CameraTrial.Trace()
 }
 
@@ -63,6 +65,9 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
         var live by remember { mutableStateOf(false) }
         var bitmap by remember { mutableStateOf<Bitmap?>(null) }
         var count by remember { mutableIntStateOf(0) }
+        var previewMode by remember { mutableStateOf(false) }
+        var firstFrameAt by remember { mutableStateOf<Long?>(null) }
+        var fps by remember { mutableStateOf(0.0) }
         var passed by remember { mutableStateOf(false) }
         var failure by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(running) {
@@ -80,6 +85,11 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 val onFrame: suspend (Bitmap, Int) -> Unit = { image, index ->
                     withContext(Dispatchers.Main) {
                         if (running === active) {
+                            val now = SystemClock.elapsedRealtime()
+                            if (index == 1) firstFrameAt = now
+                            val first = firstFrameAt
+                            if (index > 1 && first != null && now > first)
+                                fps = (index - 1) * 1000.0 / (now - first)
                             bitmap = image
                             count = index
                         }
@@ -87,7 +97,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 }
                 if (active.viaServer) {
                     RelayCameraTrial.run(context.applicationContext, server, root, credential, own,
-                        active.pin.fingerprint, allowed, active.trace, onLive, onFrame)
+                        active.pin.fingerprint, allowed, active.trace, onLive, onFrame,
+                        preview = active.preview)
                 } else {
                     val wifiAtStart = requireNotNull(wifi)
                     val target = if (child) wifiAtStart else requireNotNull(PeerTlsTest.privateAddress(address))
@@ -143,6 +154,9 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                     OutlinedButton(onClick = {
                         bitmap = null
                         count = 0
+                        previewMode = false
+                        firstFrameAt = null
+                        fps = 0.0
                         passed = false
                         failure = null
                         running = CameraRun(pin)
@@ -154,6 +168,9 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                     OutlinedButton(onClick = {
                         bitmap = null
                         count = 0
+                        previewMode = false
+                        firstFrameAt = null
+                        fps = 0.0
                         passed = false
                         failure = null
                         running = CameraRun(pin, viaServer = true)
@@ -161,10 +178,25 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.camera_relay_start, pin.label))
                     }
+                    OutlinedButton(onClick = {
+                        bitmap = null
+                        count = 0
+                        previewMode = true
+                        firstFrameAt = null
+                        fps = 0.0
+                        passed = false
+                        failure = null
+                        running = CameraRun(pin, viaServer = true, preview = true)
+                    }, enabled = foreground && running == null && validServer(server) && (!child || granted),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.camera_preview_start, pin.label))
+                    }
                 }
                 Text(stringResource(R.string.camera_relay_help), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.camera_preview_help), style = MaterialTheme.typography.bodySmall)
                 if (running != null) {
-                    if (running?.viaServer == true) Text(stringResource(R.string.camera_relay_title))
+                    if (running?.preview == true) Text(stringResource(R.string.camera_preview_title))
+                    else if (running?.viaServer == true) Text(stringResource(R.string.camera_relay_title))
                     CircularProgressIndicator(Modifier.size(24.dp))
                     Text(stringResource(if (live) R.string.camera_trial_live else R.string.audio_trial_wait))
                     OutlinedButton(onClick = {
@@ -177,7 +209,13 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 bitmap?.let { image ->
                     Image(image.asImageBitmap(), contentDescription = stringResource(R.string.camera_trial_title),
                         modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), contentScale = ContentScale.Fit)
-                    Text(stringResource(R.string.camera_trial_count, count, CameraTrial.FRAMES))
+                    Text(stringResource(R.string.camera_trial_count, count,
+                        if (previewMode) CameraTrial.PREVIEW_FRAMES else CameraTrial.FRAMES))
+                    if (previewMode && count >= 2)
+                        Text(stringResource(R.string.camera_preview_fps, fps),
+                            style = MaterialTheme.typography.bodyMedium)
+                    if (running == null)
+                        Text(stringResource(R.string.camera_preview_last), style = MaterialTheme.typography.bodySmall)
                     if (running == null) TextButton(onClick = { bitmap = null; count = 0 }) {
                         Text(stringResource(R.string.close))
                     }

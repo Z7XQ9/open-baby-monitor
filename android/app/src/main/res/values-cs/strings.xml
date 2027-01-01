@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.72 · prototyp</string>
+    <string name="prototype">Verze 0.0.73 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -415,4 +415,9 @@
     <string name="camera_relay_title">Šifrovaný obraz přes server</string>
     <string name="camera_relay_start">Otestovat obraz přes server s %1$s</string>
     <string name="camera_relay_help">Pro test přes server ukonči zvuk a na obou telefonech spusť tlačítko obrazu přes server během 45 sekund. IP adresu protějšku nezadávej. Pět šifrovaných snímků, obě obrazovky nech otevřené. Zatím nejde o plynulé video.</string>
+    <string name="camera_preview_start">Otestovat živý náhled přes server s %1$s</string>
+    <string name="camera_preview_title">Šifrovaný živý JPEG náhled · experiment</string>
+    <string name="camera_preview_help">Na obou telefonech spusť živý náhled (nikoli test pěti snímků). Až 40 navazujících snímků; rodič zobrazí naměřenou průměrnou rychlost příjmu. Bez IP protějšku, zvuku a záznamu. Obě obrazovky nech otevřené. Pokud obraz zamrzne, test ukonči. Nejde o nepřetržité hlídání ani finální kodek videa.</string>
+    <string name="camera_preview_fps">Průměrná rychlost příjmu: %1$.2f FPS</string>
+    <string name="camera_preview_last">Poslední přijatý snímek · bez živého spojení</string>
 </resources>

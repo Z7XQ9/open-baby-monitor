@@ -33,6 +33,8 @@ import kotlinx.coroutines.*
 internal object CameraTrial {
     const val PORT = 38448
     const val FRAMES = 5
+    const val PREVIEW_FRAMES = 40
+    const val PREVIEW_MAX_BYTES = 262144
     internal const val MAX_BYTES = 2097152
     private const val MAX_PIXELS = 2073600L
     private const val MAX_SIDE = 1920
@@ -233,7 +235,10 @@ internal object CameraTrial {
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     internal suspend fun capture(context: Context, resources: Resources, allowed: () -> Boolean,
-        trace: Trace, send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
+        trace: Trace, preview: Boolean = false,
+        send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
+        val frameCount = if (preview) PREVIEW_FRAMES else FRAMES
+        val byteLimit = if (preview) PREVIEW_MAX_BYTES else MAX_BYTES
         trace.stage = Stage.CAMERA_SELECT
         val manager = requireNotNull(context.getSystemService(CameraManager::class.java))
         // Preserve the usual rear camera preference, but try other rear IDs
@@ -290,9 +295,9 @@ internal object CameraTrial {
             ?: throw CameraDiagnostic("CAMERA_SESSION_TIMEOUT")
         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
             addTarget(reader.surface)
-            set(CaptureRequest.JPEG_QUALITY, 70.toByte())
+            set(CaptureRequest.JPEG_QUALITY, (if (preview) 55 else 70).toByte())
         }.build()
-        repeat(FRAMES) { index ->
+        repeat(frameCount) { index ->
             trace.stage = Stage.CAMERA_CAPTURE
             ensureActive()
             check(allowed())
@@ -301,7 +306,7 @@ internal object CameraTrial {
                 try {
                     source.acquireNextImage()?.use { image ->
                         val buffer = image.planes[0].buffer
-                        if (buffer.remaining() !in 1..MAX_BYTES)
+                        if (buffer.remaining() !in 1..byteLimit)
                             throw CameraDiagnostic("JPEG_BYTE_LIMIT")
                         if (!frame.isCompleted) {
                             val bytes = ByteArray(buffer.remaining())
@@ -329,7 +334,7 @@ internal object CameraTrial {
                 frame.cancel()
                 runCatching { reader.setOnImageAvailableListener(null, null) }
             }
-            if (index + 1 < FRAMES) delay(700)
+            if (index + 1 < frameCount) delay(if (preview) 100L else 700L)
         }
     }
 }
