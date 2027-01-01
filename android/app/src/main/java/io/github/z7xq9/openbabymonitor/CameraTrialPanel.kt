@@ -221,8 +221,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         count = 0
                     }) { Text(stringResource(R.string.camera_trial_stop)) }
                 }
-                if (previewMode && httpCount > 0)
-                    Text(stringResource(R.string.camera_preview_http_stats, httpCount, httpMillis),
+                if (previewMode)
+                    Text(stringResource(R.string.camera_preview_ws_status),
                         style = MaterialTheme.typography.bodyMedium)
                 bitmap?.let { image ->
                     Image(image.asImageBitmap(), contentDescription = stringResource(R.string.camera_trial_title),

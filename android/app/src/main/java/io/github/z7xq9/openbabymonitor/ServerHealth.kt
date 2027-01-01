@@ -40,7 +40,7 @@ internal fun InputStream.readBounded(limit: Int): ByteArray {
 internal fun normalizedFingerprint(value: String): String =
     value.filterNot { it == ':' || it.isWhitespace() }.uppercase(java.util.Locale.ROOT)
 
-private fun rootCertificate(bytes: ByteArray): X509Certificate {
+internal fun rootCertificate(bytes: ByteArray): X509Certificate {
     val certificates = CertificateFactory.getInstance("X.509")
         .generateCertificates(ByteArrayInputStream(bytes))
     require(certificates.size == 1)

@@ -20,8 +20,8 @@ internal object RelayCameraTrial {
     private const val REQUEST_LIMIT = 16000
     private val marker = "OBM-RELAY-CAMERA-V1".toByteArray(Charsets.US_ASCII)
     private val ack = "OBM-RELAY-CAMERA-READY-V1".toByteArray(Charsets.US_ASCII)
-    private val previewMarker = "OBM-RELAY-PREVIEW-V2".toByteArray(Charsets.US_ASCII)
-    private val previewAck = "OBM-RELAY-PREVIEW-READY-V2".toByteArray(Charsets.US_ASCII)
+    private val previewMarker = "OBM-WS-PREVIEW-V3".toByteArray(Charsets.US_ASCII)
+    private val previewAck = "OBM-WS-PREVIEW-READY-V3".toByteArray(Charsets.US_ASCII)
 
     suspend fun run(context: Context, server: String, root: String?, auth: PairingCredential,
         own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
@@ -70,7 +70,7 @@ internal object RelayCameraTrial {
                     }
                     val nonce = ByteArray(32).apply { SecureRandom().nextBytes(this) }
                         .joinToString("") { String.format(Locale.ROOT, "%02X", it.toInt() and 255) }
-                    val https = if (preview) ServerHttpsSession(server, root) else null
+                    val https: ServerHttpsSession? = null
                     var httpCount = 0
                     var httpMillis = 0L
                     suspend fun call(payload: JSONObject): JSONObject {
@@ -86,7 +86,7 @@ internal object RelayCameraTrial {
                         return response
                     }
                     suspend fun stats() {
-                        if (preview && httpCount > 0) onHttpStats(httpCount, httpMillis.toDouble() / httpCount)
+                        if (preview) onHttpStats(0, 0.0)
                     }
                     trace.stage = CameraTrial.Stage.WAIT_PEER
                     var session: String? = null
@@ -94,8 +94,12 @@ internal object RelayCameraTrial {
                     var sent = 0
                     var received = 0
                     var channel: AudioRelayChannel? = null
+                    var ws: PreviewSocket? = null
                     try {
-                        while (session == null) {
+                        if (preview) {
+                            ws = PreviewSocket(server, root, auth, own, peer)
+                            requireNotNull(ws).start()
+                        } else while (session == null) {
                             val response = call(JSONObject().put("op", "join").put("nonce", nonce)
                                 .put("from", own).put("to", peer))
                             if (!response.isNull("session")) {
@@ -103,21 +107,27 @@ internal object RelayCameraTrial {
                                 require(session.matches(Regex("[0-9a-f]{32}")))
                             } else delay(500)
                         }
-                        val matched = requireNotNull(session)
+                        val matched = if (preview) "" else requireNotNull(session)
                         val encoder = Base64.getEncoder()
                         val decoder = Base64.getDecoder()
                         val link = AudioRelayChannel(engine, exchange = { bytes ->
                             require(bytes.size <= 32768 && seq < REQUEST_LIMIT)
                             sent += bytes.size
                             require(sent <= TOTAL)
-                            val response = call(JSONObject().put("op", "exchange").put("nonce", nonce)
-                                .put("session", matched).put("seq", seq)
-                                .put("data", encoder.encodeToString(bytes)))
-                            require(response.getInt("seq") == seq++)
-                            val encoded = response.getString("data")
-                            require(encoded.length <= 43692)
-                            val data = decoder.decode(encoded)
-                            require(data.size <= 32768 && encoder.encodeToString(data) == encoded)
+                            val data = if (preview) {
+                                seq++
+                                requireNotNull(ws).exchange(bytes)
+                            } else {
+                                val response = call(JSONObject().put("op", "exchange").put("nonce", nonce)
+                                    .put("session", matched).put("seq", seq)
+                                    .put("data", encoder.encodeToString(bytes)))
+                                require(response.getInt("seq") == seq++)
+                                val encoded = response.getString("data")
+                                require(encoded.length <= 43692)
+                                decoder.decode(encoded).also {
+                                    require(it.size <= 32768 && encoder.encodeToString(it) == encoded)
+                                }
+                            }
                             received += data.size
                             require(received <= TOTAL)
                             data
@@ -201,9 +211,15 @@ internal object RelayCameraTrial {
                             }
                         }
                         gate()
+                        if (preview) {
+                            // Final encrypted confirmation before closing.
+                            if (child) sendInt(0) else require(readInt() == 0)
+                            requireNotNull(ws).finish()
+                        }
                         trace.stage = CameraTrial.Stage.COMPLETE
                         result
                     } finally {
+                        ws?.close()
                         if (channel != null) channel.close() else engine.closeOutbound()
                     }
                 } finally {

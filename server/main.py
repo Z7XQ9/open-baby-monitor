@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import binascii
 import hashlib
@@ -11,10 +12,10 @@ import time
 from contextlib import contextmanager, closing
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.11"
+SERVER_VERSION = "0.0.12"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -484,6 +485,105 @@ async def relay_request(request: Request, *, audio, continuous=False, camera=Fal
         result = relay_exchange(db, request.headers.get("authorization", ""), body,
                                 audio=audio, continuous=continuous, camera=camera)
     return reply(result)
+
+# Native-client binary relay; routing labels are not peer authentication.
+# One worker, bounded transport queues, no media parser or inner TLS keys.
+CAMERA_SOCKETS = {}
+CAMERA_SOCKET_LIMIT = 16
+CAMERA_SOCKET_CHUNK = 32768
+CAMERA_SOCKET_TOTAL = 12 * 1024 * 1024
+
+def camera_socket_related(a, b):
+    return ((a["role"] == "child" and b["role"] == "parent" and b["owner"] == a["id"])
+            or (a["role"] == "parent" and b["role"] == "child" and a["owner"] == b["id"])) and (
+                a["from"] == b["to"] and a["to"] == b["from"])
+
+def camera_socket_current(item):
+    with transaction() as db:
+        return bool(db.execute(
+            "SELECT id FROM devices WHERE id=? AND role=? AND allowed=1 AND revoked=0",
+            (item["id"], item["role"])).fetchone()) and (
+                item["owner"] is None or bool(db.execute(
+                    "SELECT id FROM devices WHERE id=? AND role='child' AND revoked=0",
+                    (item["owner"],)).fetchone()))
+
+@app.websocket("/api/v1/camera-preview-ws")
+async def camera_preview_ws(ws: WebSocket):
+    item = None
+    accepted = False
+    try:
+        if ws.headers.get("origin") is not None:
+            return
+        source = ws.headers.get("x-obm-from", "")
+        target = ws.headers.get("x-obm-to", "")
+        if source == target or any(not re.fullmatch(r"[0-9A-F]{64}", v) for v in (source, target)):
+            return
+        with transaction() as db:
+            device, role, owner = authenticate(db, ws.headers.get("authorization", ""))
+        if device in CAMERA_SOCKETS or len(CAMERA_SOCKETS) >= CAMERA_SOCKET_LIMIT:
+            return
+        item = {"id": device, "role": role, "owner": owner, "from": source,
+                "to": target, "socket": ws, "peer": None, "ready": asyncio.Event(),
+                "closed": False}
+        CAMERA_SOCKETS[device] = item
+        await ws.accept()
+        accepted = True
+        item["accepted"] = True
+        candidates = [other for other in CAMERA_SOCKETS.values()
+                      if other is not item and other.get("accepted")
+                      and not other["closed"] and other["peer"] is None
+                      and camera_socket_related(item, other)]
+        if len(candidates) > 1:
+            return
+        if candidates:
+            peer = candidates[0]
+            item["peer"] = peer
+            peer["peer"] = item
+            peer["ready"].set()
+            item["ready"].set()
+        await asyncio.wait_for(item["ready"].wait(), timeout=45)
+        peer = item["peer"]
+        deadline = time.monotonic() + 120
+        checked = 0.0
+        total = 0
+        messages = 0
+        last_data = time.monotonic()
+        while not item["closed"] and not peer["closed"]:
+            now = time.monotonic()
+            if now >= deadline or now - last_data >= 35:
+                break
+            if now - checked >= 1:
+                if not camera_socket_current(item) or not camera_socket_current(peer):
+                    break
+                checked = now
+            try:
+                event = await asyncio.wait_for(ws.receive(), timeout=1)
+            except asyncio.TimeoutError:
+                continue
+            if event["type"] == "websocket.disconnect":
+                break
+            data = event.get("bytes")
+            if not isinstance(data, bytes) or not 1 <= len(data) <= CAMERA_SOCKET_CHUNK:
+                break
+            total += len(data)
+            messages += 1
+            if total > CAMERA_SOCKET_TOTAL or messages > 16000 or peer["closed"]:
+                break
+            # One reader per direction, one writer to each peer; await
+            # backpressure instead of building an application mailbox.
+            await asyncio.wait_for(peer["socket"].send_bytes(data), timeout=5)
+            last_data = time.monotonic()
+    except (HTTPException, WebSocketDisconnect, asyncio.TimeoutError, RuntimeError, OSError):
+        pass
+    finally:
+        if item is not None:
+            item["closed"] = True
+            if CAMERA_SOCKETS.get(item["id"]) is item:
+                CAMERA_SOCKETS.pop(item["id"], None)
+        try:
+            await asyncio.wait_for(ws.close(code=1000 if accepted else 1008), timeout=2)
+        except (RuntimeError, OSError, WebSocketDisconnect, asyncio.TimeoutError):
+            pass
 
 if __name__ == "__main__":
     if sys.argv[1:] != ["--enroll-code"]:

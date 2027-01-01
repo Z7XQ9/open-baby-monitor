@@ -7,7 +7,7 @@ Type=simple
 User=chuvicka_api
 Group=chuvicka_api
 WorkingDirectory=/opt/chuvicka-server
-ExecStart=/opt/chuvicka-server/.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 3200 --no-proxy-headers --no-access-log
+ExecStart=/opt/chuvicka-server/.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 3200 --no-proxy-headers --no-access-log --ws websockets --ws-max-size 32768 --ws-max-queue 8 --ws-per-message-deflate false
 Restart=on-failure
 RestartSec=5
 Environment=PYTHONUNBUFFERED=1

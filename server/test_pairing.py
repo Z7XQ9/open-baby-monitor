@@ -413,5 +413,53 @@ class PairingTests(unittest.TestCase):
                 call(ch, packet(c["nonce"], count), main.RELAY_TTL)
             self.assertFalse(main.CAMERA_RELAY)
 
+class CameraSocketTests(unittest.IsolatedAsyncioTestCase):
+    async def test_binary_forwarding_and_cleanup(self):
+        import asyncio
+        original = main.DB
+        with tempfile.TemporaryDirectory() as temp:
+            main.DB = Path(temp) / "pairing.sqlite3"
+            main.CAMERA_SOCKETS.clear()
+            try:
+                with main.transaction() as db:
+                    ch = "Bearer " + main.new_device(db, "child")["token"]
+                    cid = main.authenticate(db, ch)[0]
+                    ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+                class Socket:
+                    def __init__(self, token, source, target):
+                        self.headers = {"authorization": token, "x-obm-from": source,
+                                        "x-obm-to": target}
+                        self.inbox = asyncio.Queue()
+                        self.outbox = asyncio.Queue()
+                        self.accepted = asyncio.Event()
+                    async def accept(self):
+                        self.accepted.set()
+                    async def receive(self):
+                        return await self.inbox.get()
+                    async def send_bytes(self, data):
+                        await self.outbox.put(data)
+                    async def close(self, code):
+                        pass
+                child = Socket(ch, "A"*64, "B"*64)
+                parent = Socket(ph, "B"*64, "A"*64)
+                tasks = [asyncio.create_task(main.camera_preview_ws(s)) for s in (child, parent)]
+                try:
+                    await asyncio.wait_for(child.accepted.wait(), 2)
+                    await asyncio.wait_for(parent.accepted.wait(), 2)
+                    for source, target in ((child, parent), (parent, child)):
+                        data = bytes([23, 3, 3]) + b"opaque"
+                        await source.inbox.put({"type": "websocket.receive", "bytes": data})
+                        self.assertEqual(await asyncio.wait_for(target.outbox.get(), 2), data)
+                    await child.inbox.put({"type": "websocket.disconnect"})
+                    await asyncio.wait_for(asyncio.gather(*tasks), 4)
+                    self.assertFalse(main.CAMERA_SOCKETS)
+                finally:
+                    for task in tasks:
+                        task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+            finally:
+                main.CAMERA_SOCKETS.clear()
+                main.DB = original
+
 if __name__ == "__main__":
     unittest.main()
