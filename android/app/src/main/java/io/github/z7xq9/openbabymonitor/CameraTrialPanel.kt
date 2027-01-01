@@ -25,13 +25,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
-private class CameraRun(val pin: PeerPin) {
+private class CameraRun(val pin: PeerPin, val viaServer: Boolean = false) {
     val trace = CameraTrial.Trace()
 }
 
 @Composable
 internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
-    lifecycle: Lifecycle, localAllowed: (String) -> Boolean) {
+    lifecycle: Lifecycle, localAllowed: (String) -> Boolean, server: String, root: String?) {
     val context = LocalContext.current
     val child = credential.role == "child"
     fun cameraGranted() = context.checkSelfPermission(Manifest.permission.CAMERA) ==
@@ -56,7 +56,7 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
         }
     }
     val audioState by AudioMonitorService.state.collectAsState()
-    key(credential, own, pins, foreground, granted, audioState.busy) {
+    key(server, root, credential, own, pins, foreground, granted, audioState.busy) {
         var wifi by remember { mutableStateOf(localWifiAddress(context)) }
         var address by remember { mutableStateOf("") }
         var running by remember { mutableStateOf<CameraRun?>(null) }
@@ -68,25 +68,34 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
         LaunchedEffect(running) {
             val active = running ?: return@LaunchedEffect
             try {
-                val wifiAtStart = requireNotNull(wifi)
-                val target = if (child) wifiAtStart
-                    else requireNotNull(PeerTlsTest.privateAddress(address))
-                CameraTrial.run(context.applicationContext, child, target, own, active.pin.fingerprint,
-                    allowed = {
-                        (resumed.get() || active.trace.deny("NOT_FOREGROUND")) &&
-                            (!AudioMonitorService.isBusy() || active.trace.deny("AUDIO_ACTIVE")) &&
-                            (localAllowed(active.pin.fingerprint) || active.trace.deny("LOCAL_ACCESS")) &&
-                            (!child || cameraGranted() || active.trace.deny("CAMERA_PERMISSION")) &&
-                            (localWifiAddress(context.applicationContext) == wifiAtStart ||
-                                active.trace.deny("WIFI_CHANGED"))
-                    }, trace = active.trace,
-                    onLive = { withContext(Dispatchers.Main) { if (running === active) live = true } },
-                    onFrame = { image, index -> withContext(Dispatchers.Main) {
+                val allowed = {
+                    (resumed.get() || active.trace.deny("NOT_FOREGROUND")) &&
+                        (!AudioMonitorService.isBusy() || active.trace.deny("AUDIO_ACTIVE")) &&
+                        (localAllowed(active.pin.fingerprint) || active.trace.deny("LOCAL_ACCESS")) &&
+                        (!child || cameraGranted() || active.trace.deny("CAMERA_PERMISSION"))
+                }
+                val onLive: suspend () -> Unit = {
+                    withContext(Dispatchers.Main) { if (running === active) live = true }
+                }
+                val onFrame: suspend (Bitmap, Int) -> Unit = { image, index ->
+                    withContext(Dispatchers.Main) {
                         if (running === active) {
                             bitmap = image
                             count = index
                         }
-                    } })
+                    }
+                }
+                if (active.viaServer) {
+                    RelayCameraTrial.run(context.applicationContext, server, root, credential, own,
+                        active.pin.fingerprint, allowed, active.trace, onLive, onFrame)
+                } else {
+                    val wifiAtStart = requireNotNull(wifi)
+                    val target = if (child) wifiAtStart else requireNotNull(PeerTlsTest.privateAddress(address))
+                    CameraTrial.run(context.applicationContext, child, target, own, active.pin.fingerprint,
+                        allowed = { allowed() && (localWifiAddress(context.applicationContext) == wifiAtStart ||
+                            active.trace.deny("WIFI_CHANGED")) },
+                        trace = active.trace, onLive = onLive, onFrame = onFrame)
+                }
                 if (running === active) passed = true
             } catch (e: TimeoutCancellationException) {
                 if (running === active) {
@@ -142,8 +151,20 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.camera_trial_start, pin.label))
                     }
+                    OutlinedButton(onClick = {
+                        bitmap = null
+                        count = 0
+                        passed = false
+                        failure = null
+                        running = CameraRun(pin, viaServer = true)
+                    }, enabled = foreground && running == null && validServer(server) && (!child || granted),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.camera_relay_start, pin.label))
+                    }
                 }
+                Text(stringResource(R.string.camera_relay_help), style = MaterialTheme.typography.bodySmall)
                 if (running != null) {
+                    if (running?.viaServer == true) Text(stringResource(R.string.camera_relay_title))
                     CircularProgressIndicator(Modifier.size(24.dp))
                     Text(stringResource(if (live) R.string.camera_trial_live else R.string.audio_trial_wait))
                     OutlinedButton(onClick = {

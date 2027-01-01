@@ -37,7 +37,7 @@ internal fun readCredential(prefs: SharedPreferences, server: String, root: Stri
 
 internal fun requestPairing(server: String, root: String?, action: String,
     token: String? = null, code: String? = null, payload: JSONObject? = null): JSONObject {
-    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents", "parent-access", "parent-manage", "leave", "identity-test", "tls-relay-test", "audio-relay-test", "audio-stream-test"))
+    require(action in listOf("enroll", "redeem", "invite", "status", "revoke-parents", "parent-access", "parent-manage", "leave", "identity-test", "tls-relay-test", "audio-relay-test", "audio-stream-test", "camera-relay-test"))
     val connection = secureConnection(server, root, "/api/v1/$action")
     try {
         connection.requestMethod = if (action == "status") "GET" else "POST"

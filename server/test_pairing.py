@@ -359,5 +359,59 @@ class PairingTests(unittest.TestCase):
                 call(ch, packet(c["nonce"], i + main.STREAM_REQUEST_BURST), 1)
             self.assertEqual(exc.exception.status_code, 429)
 
+    def test_camera_relay_isolation_queue_total_and_revocation(self):
+        import base64
+        main.CAMERA_RELAY.clear()
+        main.AUDIO_RELAY.clear()
+        main.STREAM_RELAY.clear()
+        for relay in (main.CAMERA_RELAY, main.AUDIO_RELAY, main.STREAM_RELAY):
+            self.addCleanup(relay.clear)
+        with main.transaction() as db:
+            ch = "Bearer " + main.new_device(db, "child")["token"]
+            cid = main.authenticate(db, ch)[0]
+            ph = "Bearer " + main.new_device(db, "parent", cid)["token"]
+            pid = main.authenticate(db, ph)[0]
+            c = {"op": "join", "nonce": "C"*64, "from": "A"*64, "to": "B"*64}
+            p = {"op": "join", "nonce": "D"*64, "from": "B"*64, "to": "A"*64}
+            def call(header, packet, now=0):
+                return main.relay_exchange(db, header, packet, now, camera=True)
+            self.assertIsNone(call(ch, c)["session"])
+            self.assertIsNone(main.relay_exchange(db, ph, p, 0, audio=True)["session"])
+            self.assertIsNone(main.relay_exchange(db, ph, p, 0, audio=True, continuous=True)["session"])
+            session = call(ph, p)["session"]
+            self.assertIsNotNone(session)
+            self.assertEqual(call(ch, c)["session"], session)
+            block = base64.b64encode(b"x" * main.RELAY_CHUNK).decode("ascii")
+            def packet(nonce, seq, data=""):
+                return {"op": "exchange", "nonce": nonce, "session": session, "seq": seq, "data": data}
+            frame = packet(c["nonce"], 0, block)
+            with self.assertRaises(HTTPException):
+                main.relay_exchange(db, ch, frame, 0, audio=True)
+            call(ch, frame)
+            call(ch, packet(c["nonce"], 1, block))
+            with self.assertRaises(HTTPException) as exc:
+                call(ch, packet(c["nonce"], 2, block))
+            self.assertEqual(exc.exception.status_code, 413)
+            self.assertEqual(call(ph, packet(p["nonce"], 0))["data"], block)
+            self.assertEqual(call(ph, packet(p["nonce"], 1))["data"], block)
+            with self.assertRaises(HTTPException):
+                call(ch, frame)
+            count = main.CAMERA_RELAY_TOTAL // main.RELAY_CHUNK
+            for i in range(2, count):
+                call(ch, packet(c["nonce"], i, block))
+                self.assertEqual(call(ph, packet(p["nonce"], i))["data"], block)
+            with self.assertRaises(HTTPException) as exc:
+                call(ch, packet(c["nonce"], count, block))
+            self.assertEqual(exc.exception.status_code, 413)
+            main.set_parent_access(db, ch, pid, False)
+            with self.assertRaises(HTTPException):
+                call(ch, packet(c["nonce"], count))
+            with self.assertRaises(HTTPException):
+                call(ph, packet(p["nonce"], count))
+            main.set_parent_access(db, ch, pid, True)
+            with self.assertRaises(HTTPException):
+                call(ch, packet(c["nonce"], count), main.RELAY_TTL)
+            self.assertFalse(main.CAMERA_RELAY)
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,184 @@
+package io.github.z7xq9.openbabymonitor
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.SystemClock
+import java.nio.ByteBuffer
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.*
+import org.json.JSONObject
+
+/** Five foreground-only images in a separate pinned TLS 1.3 session. */
+internal object RelayCameraTrial {
+    private const val CHUNK = 4096
+    private const val TOTAL = 12 * 1024 * 1024
+    private const val REQUEST_LIMIT = 16000
+    private val marker = "OBM-RELAY-CAMERA-V1".toByteArray(Charsets.US_ASCII)
+    private val ack = "OBM-RELAY-CAMERA-READY-V1".toByteArray(Charsets.US_ASCII)
+
+    suspend fun run(context: Context, server: String, root: String?, auth: PairingCredential,
+        own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
+        onLive: suspend () -> Unit, onFrame: suspend (Bitmap, Int) -> Unit): PeerTlsTest.Result =
+        withContext(Dispatchers.IO) {
+            coroutineScope {
+                require(auth.role in listOf("child", "parent"))
+                val child = auth.role == "child"
+                val started = SystemClock.elapsedRealtime()
+                val deadline = AtomicLong(started + 45_000L)
+                val resources = CameraTrial.Resources()
+                fun permitted(): Boolean = allowed() && (!child ||
+                    context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ||
+                    trace.deny("CAMERA_PERMISSION")) &&
+                    (SystemClock.elapsedRealtime() < deadline.get() || trace.deny("RELAY_TIMEOUT"))
+                suspend fun gate() {
+                    currentCoroutineContext().ensureActive()
+                    check(permitted())
+                }
+                val guard = launch(Dispatchers.IO) {
+                    try {
+                        while (permitted()) delay(100)
+                    } finally { resources.close() }
+                }
+                try {
+                    gate()
+                    trace.stage = CameraTrial.Stage.IDENTITY
+                    val tls = PeerTlsTest.context(own, peer, localAllowed = ::permitted)
+                    val engine = tls.createSSLEngine().apply {
+                        useClientMode = !child
+                        enabledProtocols = arrayOf("TLSv1.3")
+                        if (child) needClientAuth = true
+                    }
+                    val nonce = ByteArray(32).apply { SecureRandom().nextBytes(this) }
+                        .joinToString("") { String.format(Locale.ROOT, "%02X", it.toInt() and 255) }
+                    suspend fun call(payload: JSONObject): JSONObject {
+                        gate()
+                        val response = requestPairing(server, root, "camera-relay-test", auth.token, payload = payload)
+                        gate()
+                        return response
+                    }
+                    trace.stage = CameraTrial.Stage.WAIT_PEER
+                    var session: String? = null
+                    var seq = 0
+                    var sent = 0
+                    var received = 0
+                    var channel: AudioRelayChannel? = null
+                    try {
+                        while (session == null) {
+                            val response = call(JSONObject().put("op", "join").put("nonce", nonce)
+                                .put("from", own).put("to", peer))
+                            if (!response.isNull("session")) {
+                                session = response.getString("session")
+                                require(session.matches(Regex("[0-9a-f]{32}")))
+                            } else delay(500)
+                        }
+                        val matched = requireNotNull(session)
+                        val encoder = Base64.getEncoder()
+                        val decoder = Base64.getDecoder()
+                        val link = AudioRelayChannel(engine, exchange = { bytes ->
+                            require(bytes.size <= 32768 && seq < REQUEST_LIMIT)
+                            sent += bytes.size
+                            require(sent <= TOTAL)
+                            val response = call(JSONObject().put("op", "exchange").put("nonce", nonce)
+                                .put("session", matched).put("seq", seq)
+                                .put("data", encoder.encodeToString(bytes)))
+                            require(response.getInt("seq") == seq++)
+                            val encoded = response.getString("data")
+                            require(encoded.length <= 43692)
+                            val data = decoder.decode(encoded)
+                            require(data.size <= 32768 && encoder.encodeToString(data) == encoded)
+                            received += data.size
+                            require(received <= TOTAL)
+                            data
+                        }, permitted = ::permitted, verify = {
+                            PeerTlsTest.verifySessionIdentity(engine.session, own, peer)
+                        })
+                        channel = link
+                        trace.stage = CameraTrial.Stage.TLS
+                        val result = link.start()
+                        trace.stage = CameraTrial.Stage.MODE
+                        if (child) {
+                            link.send(marker)
+                            val response = ByteArray(ack.size)
+                            link.receive(response)
+                            require(response.contentEquals(ack))
+                        } else {
+                            val response = ByteArray(marker.size)
+                            link.receive(response)
+                            require(response.contentEquals(marker))
+                            link.send(ack)
+                        }
+                        deadline.set(minOf(started + 110_000L, SystemClock.elapsedRealtime() + 85_000L))
+                        gate()
+                        onLive()
+                        suspend fun sendInt(value: Int) = link.send(ByteBuffer.allocate(4).putInt(value).array())
+                        suspend fun readInt(): Int {
+                            val bytes = ByteArray(4)
+                            link.receive(bytes)
+                            return ByteBuffer.wrap(bytes).int
+                        }
+                        if (child) {
+                            CameraTrial.capture(context, resources, ::permitted, trace) { bytes, number ->
+                                trace.stage = CameraTrial.Stage.FRAME_SEND
+                                gate()
+                                require(bytes.size in 1..CameraTrial.MAX_BYTES)
+                                sendInt(number)
+                                sendInt(bytes.size)
+                                var offset = 0
+                                while (offset < bytes.size) {
+                                    val end = minOf(bytes.size, offset + CHUNK)
+                                    val part = bytes.copyOfRange(offset, end)
+                                    try { link.send(part) } finally { part.fill(0) }
+                                    offset = end
+                                    require(readInt() == offset)
+                                }
+                                trace.stage = CameraTrial.Stage.FRAME_ACK
+                                require(readInt() == number)
+                            }
+                        } else {
+                            repeat(CameraTrial.FRAMES) { index ->
+                                trace.stage = CameraTrial.Stage.FRAME_RECEIVE
+                                gate()
+                                require(readInt() == index + 1)
+                                val length = readInt()
+                                require(length in 1..CameraTrial.MAX_BYTES)
+                                val bytes = ByteArray(length)
+                                try {
+                                    var offset = 0
+                                    while (offset < length) {
+                                        val part = ByteArray(minOf(CHUNK, length - offset))
+                                        try {
+                                            link.receive(part)
+                                            part.copyInto(bytes, offset)
+                                            offset += part.size
+                                        } finally { part.fill(0) }
+                                        sendInt(offset)
+                                    }
+                                    trace.stage = CameraTrial.Stage.FRAME_DECODE
+                                    gate()
+                                    val bitmap = CameraTrial.decode(bytes)
+                                    gate()
+                                    onFrame(bitmap, index + 1)
+                                    gate()
+                                    trace.stage = CameraTrial.Stage.FRAME_ACK
+                                    sendInt(index + 1)
+                                } finally { bytes.fill(0) }
+                            }
+                        }
+                        gate()
+                        trace.stage = CameraTrial.Stage.COMPLETE
+                        result
+                    } finally {
+                        if (channel != null) channel.close() else engine.closeOutbound()
+                    }
+                } finally {
+                    guard.cancel()
+                    resources.close()
+                }
+            }
+        }
+}

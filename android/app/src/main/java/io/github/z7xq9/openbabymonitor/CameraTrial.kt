@@ -33,7 +33,7 @@ import kotlinx.coroutines.*
 internal object CameraTrial {
     const val PORT = 38448
     const val FRAMES = 5
-    private const val MAX_BYTES = 2097152
+    internal const val MAX_BYTES = 2097152
     private const val MAX_PIXELS = 2073600L
     private const val MAX_SIDE = 1920
 
@@ -71,7 +71,7 @@ internal object CameraTrial {
 
     // Own asynchronous camera resources even if their callbacks arrive after
     // cancellation. Main-looper callbacks remain available for late cleanup.
-    private class Resources {
+    internal class Resources {
         private var closed = false
         private val closers = mutableListOf<() -> Unit>()
         fun add(close: () -> Unit): Boolean {
@@ -98,7 +98,7 @@ internal object CameraTrial {
         }
     }
 
-    private fun decode(bytes: ByteArray): Bitmap {
+    internal fun decode(bytes: ByteArray): Bitmap {
         require(bytes.size in 1..MAX_BYTES)
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
@@ -232,7 +232,7 @@ internal object CameraTrial {
 
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
-    private suspend fun capture(context: Context, resources: Resources, allowed: () -> Boolean,
+    internal suspend fun capture(context: Context, resources: Resources, allowed: () -> Boolean,
         trace: Trace, send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
         trace.stage = Stage.CAMERA_SELECT
         val manager = requireNotNull(context.getSystemService(CameraManager::class.java))

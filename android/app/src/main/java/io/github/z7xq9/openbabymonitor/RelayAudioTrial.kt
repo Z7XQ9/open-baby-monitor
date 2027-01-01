@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 // Ordered, finite JSSE TLS stream over the server's opaque byte mailbox.
 // One coroutine owns the engine; only TLS records cross the HTTPS boundary.
-private class AudioRelayChannel(
+internal class AudioRelayChannel(
     private val engine: SSLEngine,
     private val exchange: suspend (ByteArray) -> ByteArray,
     private val permitted: () -> Boolean,

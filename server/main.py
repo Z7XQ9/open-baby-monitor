@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-SERVER_VERSION = "0.0.10"
+SERVER_VERSION = "0.0.11"
 DB = Path("/var/lib/chuvicka-server/pairing.sqlite3")
 CODE_TTL = 600
 CODE_RE = re.compile(r"[0-9a-f]{32}")
@@ -345,11 +345,18 @@ STREAM_BYTE_BURST = 262144
 STREAM_REQUEST_RATE = 80
 STREAM_REQUEST_BURST = 160
 
-def relay_exchange(db, header, body, now=None, *, audio=False, continuous=False):
-    relay = STREAM_RELAY if continuous else AUDIO_RELAY if audio else RELAY
-    total_limit = AUDIO_RELAY_TOTAL if audio else RELAY_TOTAL
-    queue_limit = AUDIO_RELAY_QUEUE if audio or continuous else RELAY_TOTAL
-    limit = AUDIO_RELAY_LIMIT if audio or continuous else RELAY_LIMIT
+# Separate finite camera test. No JPEG parser or inner TLS keys.
+CAMERA_RELAY = {}
+CAMERA_RELAY_TOTAL = 12 * 1024 * 1024
+CAMERA_RELAY_QUEUE = 65536
+CAMERA_RELAY_LIMIT = 16
+CAMERA_REQUEST_LIMIT = 16000
+
+def relay_exchange(db, header, body, now=None, *, audio=False, continuous=False, camera=False):
+    relay = CAMERA_RELAY if camera else STREAM_RELAY if continuous else AUDIO_RELAY if audio else RELAY
+    total_limit = CAMERA_RELAY_TOTAL if camera else AUDIO_RELAY_TOTAL if audio else RELAY_TOTAL
+    queue_limit = CAMERA_RELAY_QUEUE if camera else AUDIO_RELAY_QUEUE if audio or continuous else RELAY_TOTAL
+    limit = CAMERA_RELAY_LIMIT if camera else AUDIO_RELAY_LIMIT if audio or continuous else RELAY_LIMIT
     ttl = STREAM_TTL if continuous else RELAY_TTL
     device, role, owner = authenticate(db, header)
     now = time.monotonic() if now is None else now
@@ -415,6 +422,8 @@ def relay_exchange(db, header, body, now=None, *, audio=False, continuous=False)
             or not db.execute("SELECT id FROM devices WHERE id=? AND allowed=1 AND revoked=0",
                               (item["peer"],)).fetchone()):
         raise HTTPException(409, "Relay peer unavailable")
+    if camera and item["seq"] >= CAMERA_REQUEST_LIMIT:
+        raise HTTPException(429, "Camera relay request limit reached")
     encoded = body["data"]
     if not isinstance(encoded, str) or len(encoded) > 43692:
         raise HTTPException(413, "Relay chunk too large")
@@ -456,7 +465,11 @@ async def audio_relay_test(request: Request):
 async def audio_stream_test(request: Request):
     return await relay_request(request, audio=True, continuous=True)
 
-async def relay_request(request: Request, *, audio, continuous=False):
+@app.post("/api/v1/camera-relay-test")
+async def camera_relay_test(request: Request):
+    return await relay_request(request, audio=False, camera=True)
+
+async def relay_request(request: Request, *, audio, continuous=False, camera=False):
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > 49152:
@@ -469,7 +482,7 @@ async def relay_request(request: Request, *, audio, continuous=False):
     # No await while mutating the in-memory relay. One Uvicorn worker only.
     with transaction() as db:
         result = relay_exchange(db, request.headers.get("authorization", ""), body,
-                                audio=audio, continuous=continuous)
+                                audio=audio, continuous=continuous, camera=camera)
     return reply(result)
 
 if __name__ == "__main__":

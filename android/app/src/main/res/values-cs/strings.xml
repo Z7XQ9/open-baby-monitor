@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.71 · prototyp</string>
+    <string name="prototype">Verze 0.0.72 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -412,4 +412,7 @@
     <string name="camera_trial_pass">Test šifrovaného obrazu dokončen.</string>
     <string name="camera_trial_fail">Test obrazu byl ukončen nebo selhal. Zkontroluj oprávnění, zadní kameru, Wi-Fi a test protějšku.</string>
     <string name="camera_trial_diagnostic">Diagnostický kód (při chybě zkopíruj tento údaj):</string>
+    <string name="camera_relay_title">Šifrovaný obraz přes server</string>
+    <string name="camera_relay_start">Otestovat obraz přes server s %1$s</string>
+    <string name="camera_relay_help">Pro test přes server ukonči zvuk a na obou telefonech spusť tlačítko obrazu přes server během 45 sekund. IP adresu protějšku nezadávej. Pět šifrovaných snímků, obě obrazovky nech otevřené. Zatím nejde o plynulé video.</string>
 </resources>

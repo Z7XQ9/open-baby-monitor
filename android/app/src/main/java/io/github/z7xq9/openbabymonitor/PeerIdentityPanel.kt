@@ -191,7 +191,8 @@ internal fun PeerIdentityPanel(prefs: SharedPreferences, credential: PairingCred
                         onPrepareAudio = onPrepareAudio, server = server, root = root)
                     CameraTrialPanel(credential, own,
                         if (child) permittedPins.filter { it.parentId != null } else pins, lifecycle,
-                        localAllowed = { peer -> audioPeerAllowed(prefs, server, root, credential, own, peer) })
+                        localAllowed = { peer -> audioPeerAllowed(prefs, server, root, credential, own, peer) },
+                        server = server, root = root)
                     if (permittedPins.isNotEmpty()) {
                         HorizontalDivider()
                         PeerProofPanel(server, root, credential, own, permittedPins, lifecycle)
