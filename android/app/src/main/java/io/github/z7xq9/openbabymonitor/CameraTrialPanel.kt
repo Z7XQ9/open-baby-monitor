@@ -68,6 +68,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
         var previewMode by remember { mutableStateOf(false) }
         var firstFrameAt by remember { mutableStateOf<Long?>(null) }
         var fps by remember { mutableStateOf(0.0) }
+        var httpCount by remember { mutableIntStateOf(0) }
+        var httpMillis by remember { mutableStateOf(0.0) }
         var passed by remember { mutableStateOf(false) }
         var failure by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(running) {
@@ -98,7 +100,14 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 if (active.viaServer) {
                     RelayCameraTrial.run(context.applicationContext, server, root, credential, own,
                         active.pin.fingerprint, allowed, active.trace, onLive, onFrame,
-                        preview = active.preview)
+                        preview = active.preview, onHttpStats = { requests, average ->
+                            withContext(Dispatchers.Main) {
+                                if (running === active) {
+                                    httpCount = requests
+                                    httpMillis = average
+                                }
+                            }
+                        })
                 } else {
                     val wifiAtStart = requireNotNull(wifi)
                     val target = if (child) wifiAtStart else requireNotNull(PeerTlsTest.privateAddress(address))
@@ -157,6 +166,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         previewMode = false
                         firstFrameAt = null
                         fps = 0.0
+                        httpCount = 0
+                        httpMillis = 0.0
                         passed = false
                         failure = null
                         running = CameraRun(pin)
@@ -171,6 +182,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         previewMode = false
                         firstFrameAt = null
                         fps = 0.0
+                        httpCount = 0
+                        httpMillis = 0.0
                         passed = false
                         failure = null
                         running = CameraRun(pin, viaServer = true)
@@ -184,6 +197,8 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         previewMode = true
                         firstFrameAt = null
                         fps = 0.0
+                        httpCount = 0
+                        httpMillis = 0.0
                         passed = false
                         failure = null
                         running = CameraRun(pin, viaServer = true, preview = true)
@@ -206,6 +221,9 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                         count = 0
                     }) { Text(stringResource(R.string.camera_trial_stop)) }
                 }
+                if (previewMode && httpCount > 0)
+                    Text(stringResource(R.string.camera_preview_http_stats, httpCount, httpMillis),
+                        style = MaterialTheme.typography.bodyMedium)
                 bitmap?.let { image ->
                     Image(image.asImageBitmap(), contentDescription = stringResource(R.string.camera_trial_title),
                         modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp), contentScale = ContentScale.Fit)

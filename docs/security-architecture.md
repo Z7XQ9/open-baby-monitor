@@ -362,6 +362,22 @@ still required. No server change, audio coexistence, automatic camera recovery,
 background video, capture freshness proof or production monitoring. A separate
 efficient media transport and further security testing are required.
 
+## Android 0.0.74: preview transport measurement
+
+Preview V2 retains the exact pinned mutual TLS 1.3 authentication, local
+permissions, bounded JPEG and relay quotas, and foreground cancellation.
+The outer HTTPS factory is reused only within the selected server/CA scope,
+without changing platform hostname verification, redirects or trust roots.
+The platform may reuse sockets; this is not a guaranteed persistent stream.
+Only the preview uses larger 16 KiB TLS application inputs, 32 KiB receipt
+windows and shorter empty-poll delays; the existing audio defaults are
+unchanged. Both phones must select V2; no downgrade. The receiver reports
+arrival FPS and each side reports live HTTPS call count and average duration,
+not capture freshness or end-to-end latency. Lower JPEG size/quality and
+shorter pause are experimental. The existing server cap and deadline remain.
+No new server endpoint or library. No claim of production performance,
+continuous video or security audit.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

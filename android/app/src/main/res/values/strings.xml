@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.73 · prototype</string>
+    <string name="prototype">Version 0.0.74 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -420,4 +420,5 @@
     <string name="camera_preview_help">Start the live preview button on both phones (not the five-frame button). Up to 40 successive images; the parent displays the measured average received frames per second. No peer IP, no audio, no recording. Keep both screens open. Stop if the picture freezes. This is not a continuous safety monitor or final video codec.</string>
     <string name="camera_preview_fps">Average received speed: %1$.2f FPS</string>
     <string name="camera_preview_last">Last received image · no live connection</string>
+    <string name="camera_preview_http_stats">Live HTTPS requests: %1$d · average %2$.1f ms/request</string>
 </resources>

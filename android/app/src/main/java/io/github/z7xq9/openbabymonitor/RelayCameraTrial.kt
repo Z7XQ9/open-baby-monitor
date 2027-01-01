@@ -20,23 +20,25 @@ internal object RelayCameraTrial {
     private const val REQUEST_LIMIT = 16000
     private val marker = "OBM-RELAY-CAMERA-V1".toByteArray(Charsets.US_ASCII)
     private val ack = "OBM-RELAY-CAMERA-READY-V1".toByteArray(Charsets.US_ASCII)
-    private val previewMarker = "OBM-RELAY-PREVIEW-V1".toByteArray(Charsets.US_ASCII)
-    private val previewAck = "OBM-RELAY-PREVIEW-READY-V1".toByteArray(Charsets.US_ASCII)
+    private val previewMarker = "OBM-RELAY-PREVIEW-V2".toByteArray(Charsets.US_ASCII)
+    private val previewAck = "OBM-RELAY-PREVIEW-READY-V2".toByteArray(Charsets.US_ASCII)
 
     suspend fun run(context: Context, server: String, root: String?, auth: PairingCredential,
         own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
         onLive: suspend () -> Unit, onFrame: suspend (Bitmap, Int) -> Unit,
-        preview: Boolean = false): PeerTlsTest.Result =
+        preview: Boolean = false,
+        onHttpStats: suspend (Int, Double) -> Unit = { _, _ -> }): PeerTlsTest.Result =
         withContext(Dispatchers.IO) {
             coroutineScope {
                 require(auth.role in listOf("child", "parent"))
                 val child = auth.role == "child"
                 val frameCount = if (preview) CameraTrial.PREVIEW_FRAMES else CameraTrial.FRAMES
                 val frameLimit = if (preview) CameraTrial.PREVIEW_MAX_BYTES else CameraTrial.MAX_BYTES
-                // Keep TLS records at the proven 4 KiB input size, but allow
-                // four such pieces before waiting for a peer receipt. The
-                // 16 KiB window is well below the server's 64 KiB queue cap.
-                val window = if (preview) 4 * CHUNK else CHUNK
+                // The preview uses full-sized TLS application inputs and
+                // at most 32 KiB in flight before an authenticated receipt.
+                // With TLS/framing overhead this remains below 64 KiB.
+                val chunkSize = if (preview) 16384 else CHUNK
+                val window = if (preview) 2 * chunkSize else CHUNK
                 val modeMarker = if (preview) previewMarker else marker
                 val modeAck = if (preview) previewAck else ack
                 fun receiptDue(offset: Int, length: Int): Boolean =
@@ -68,11 +70,23 @@ internal object RelayCameraTrial {
                     }
                     val nonce = ByteArray(32).apply { SecureRandom().nextBytes(this) }
                         .joinToString("") { String.format(Locale.ROOT, "%02X", it.toInt() and 255) }
+                    val https = if (preview) ServerHttpsSession(server, root) else null
+                    var httpCount = 0
+                    var httpMillis = 0L
                     suspend fun call(payload: JSONObject): JSONObject {
                         gate()
-                        val response = requestPairing(server, root, "camera-relay-test", auth.token, payload = payload)
+                        val before = SystemClock.elapsedRealtime()
+                        val response = requestPairing(server, root, "camera-relay-test", auth.token,
+                            payload = payload, httpsSession = https)
                         gate()
+                        // Exclude join wait and TLS handshake from live stats;
+                        // only the time inside actual HTTPS calls is counted.
+                        httpCount++
+                        httpMillis += SystemClock.elapsedRealtime() - before
                         return response
+                    }
+                    suspend fun stats() {
+                        if (preview && httpCount > 0) onHttpStats(httpCount, httpMillis.toDouble() / httpCount)
                     }
                     trace.stage = CameraTrial.Stage.WAIT_PEER
                     var session: String? = null
@@ -109,7 +123,7 @@ internal object RelayCameraTrial {
                             data
                         }, permitted = ::permitted, verify = {
                             PeerTlsTest.verifySessionIdentity(engine.session, own, peer)
-                        })
+                        }, maxPlainBytes = chunkSize, pollDelayMs = if (preview) 10L else 35L)
                         channel = link
                         trace.stage = CameraTrial.Stage.TLS
                         val result = link.start()
@@ -127,6 +141,8 @@ internal object RelayCameraTrial {
                         }
                         deadline.set(minOf(started + 110_000L, SystemClock.elapsedRealtime() + 85_000L))
                         gate()
+                        httpCount = 0
+                        httpMillis = 0L
                         onLive()
                         suspend fun sendInt(value: Int) = link.send(ByteBuffer.allocate(4).putInt(value).array())
                         suspend fun readInt(): Int {
@@ -143,7 +159,7 @@ internal object RelayCameraTrial {
                                 sendInt(bytes.size)
                                 var offset = 0
                                 while (offset < bytes.size) {
-                                    val end = minOf(bytes.size, offset + CHUNK)
+                                    val end = minOf(bytes.size, offset + chunkSize)
                                     val part = bytes.copyOfRange(offset, end)
                                     try { link.send(part) } finally { part.fill(0) }
                                     offset = end
@@ -151,6 +167,7 @@ internal object RelayCameraTrial {
                                 }
                                 trace.stage = CameraTrial.Stage.FRAME_ACK
                                 require(readInt() == number)
+                                stats()
                             }
                         } else {
                             repeat(frameCount) { index ->
@@ -163,7 +180,7 @@ internal object RelayCameraTrial {
                                 try {
                                     var offset = 0
                                     while (offset < length) {
-                                        val part = ByteArray(minOf(CHUNK, length - offset))
+                                        val part = ByteArray(minOf(chunkSize, length - offset))
                                         try {
                                             link.receive(part)
                                             part.copyInto(bytes, offset)
@@ -179,6 +196,7 @@ internal object RelayCameraTrial {
                                     gate()
                                     trace.stage = CameraTrial.Stage.FRAME_ACK
                                     sendInt(index + 1)
+                                    stats()
                                 } finally { bytes.fill(0) }
                             }
                         }

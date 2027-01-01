@@ -73,36 +73,45 @@ internal fun storedFingerprint(encoded: String): String = try {
 
 internal data class HealthResult(val message: Int, val detail: String? = null, val success: Boolean = false)
 
-// All API requests share the same explicit CA and hostname verification.
-internal fun secureConnection(server: String, root: String?, path: String): HttpsURLConnection {
-    require(validServer(server))
-    require(path.startsWith("/") && !path.startsWith("//"))
-    val request = URI(server.trimEnd('/') + path).toURL()
-        .openConnection(Proxy.NO_PROXY) as HttpsURLConnection
-    try {
-        if (root != null) {
-            val certificate = rootCertificate(Base64.decode(root, Base64.DEFAULT))
-            val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
-                load(null, null)
-                setCertificateEntry("monitor-root", certificate)
-            }
-            val managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-            managers.init(store)
-            val tls = SSLContext.getInstance("TLS")
-            tls.init(null, managers.trustManagers, null)
-            request.sslSocketFactory = tls.socketFactory
+// Reuse the same outer HTTPS TLS factory for one explicitly started relay
+// run. Android can then reuse pooled connections; the inner peer TLS
+// context and identity checks remain entirely separate.
+internal class ServerHttpsSession(private val server: String, private val root: String?) {
+    init { require(validServer(server)) }
+    private val factory = if (root == null) null else {
+        val certificate = rootCertificate(Base64.decode(root, Base64.DEFAULT))
+        val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
+            load(null, null)
+            setCertificateEntry("monitor-root", certificate)
         }
-        request.instanceFollowRedirects = false
-        request.connectTimeout = 7000
-        request.readTimeout = 7000
-        request.useCaches = false
-        request.setRequestProperty("Accept", "application/json")
-        return request
-    } catch (e: Exception) {
-        request.disconnect()
-        throw e
+        val managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+        managers.init(store)
+        SSLContext.getInstance("TLS").apply { init(null, managers.trustManagers, null) }.socketFactory
+    }
+
+    fun connection(address: String, ca: String?, path: String): HttpsURLConnection {
+        require(address == server && ca == root)
+        require(path.startsWith("/") && !path.startsWith("//"))
+        val request = URI(server.trimEnd('/') + path).toURL()
+            .openConnection(Proxy.NO_PROXY) as HttpsURLConnection
+        try {
+            factory?.let { request.sslSocketFactory = it }
+            request.instanceFollowRedirects = false
+            request.connectTimeout = 7000
+            request.readTimeout = 7000
+            request.useCaches = false
+            request.setRequestProperty("Accept", "application/json")
+            return request
+        } catch (e: Exception) {
+            request.disconnect()
+            throw e
+        }
     }
 }
+
+// One-off API requests retain their original per-call trust configuration.
+internal fun secureConnection(server: String, root: String?, path: String): HttpsURLConnection =
+    ServerHttpsSession(server, root).connection(server, root, path)
 
 internal fun testHealth(server: String, root: String?): HealthResult {
     if (!validServer(server)) return HealthResult(R.string.invalid)

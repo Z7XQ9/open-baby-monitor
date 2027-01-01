@@ -20,8 +20,14 @@ internal class AudioRelayChannel(
     private val engine: SSLEngine,
     private val exchange: suspend (ByteArray) -> ByteArray,
     private val permitted: () -> Boolean,
-    private val verify: () -> PeerTlsTest.Result
+    private val verify: () -> PeerTlsTest.Result,
+    private val maxPlainBytes: Int = 4096,
+    private val pollDelayMs: Long = 35L
 ) {
+    init {
+        require(maxPlainBytes in 4096..16384)
+        require(pollDelayMs in 10L..35L)
+    }
     private val incoming = ByteBuffer.allocate(131072)
     private val packet = ByteBuffer.allocate(32768)
     private val plain = ByteBuffer.allocate(65536)
@@ -71,7 +77,7 @@ internal class AudioRelayChannel(
         gate()
         if (incoming.position() == 0 && !force) {
             transfer(byteArrayOf())
-            if (incoming.position() == 0) delay(35)
+            if (incoming.position() == 0) delay(pollDelayMs)
             return
         }
         incoming.flip()
@@ -84,7 +90,7 @@ internal class AudioRelayChannel(
             r.handshakeStatus != SSLEngineResult.HandshakeStatus.NEED_WRAP &&
             r.handshakeStatus.name != "NEED_UNWRAP_AGAIN") {
             transfer(byteArrayOf())
-            delay(35)
+            delay(pollDelayMs)
         }
     }
 
@@ -124,7 +130,7 @@ internal class AudioRelayChannel(
     }
 
     suspend fun send(bytes: ByteArray) {
-        require(bytes.size in 1..4096)
+        require(bytes.size in 1..maxPlainBytes)
         check(authenticated != null)
         val src = ByteBuffer.wrap(bytes)
         while (src.hasRemaining()) {
@@ -135,7 +141,7 @@ internal class AudioRelayChannel(
     }
 
     suspend fun receive(bytes: ByteArray) {
-        require(bytes.size in 1..4096)
+        require(bytes.size in 1..maxPlainBytes)
         check(authenticated != null)
         while (plain.position() < bytes.size) {
             finishHandshake()

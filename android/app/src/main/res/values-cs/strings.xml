@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.73 · prototyp</string>
+    <string name="prototype">Verze 0.0.74 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -420,4 +420,5 @@
     <string name="camera_preview_help">Na obou telefonech spusť živý náhled (nikoli test pěti snímků). Až 40 navazujících snímků; rodič zobrazí naměřenou průměrnou rychlost příjmu. Bez IP protějšku, zvuku a záznamu. Obě obrazovky nech otevřené. Pokud obraz zamrzne, test ukonči. Nejde o nepřetržité hlídání ani finální kodek videa.</string>
     <string name="camera_preview_fps">Průměrná rychlost příjmu: %1$.2f FPS</string>
     <string name="camera_preview_last">Poslední přijatý snímek · bez živého spojení</string>
+    <string name="camera_preview_http_stats">HTTPS požadavky při přenosu: %1$d · průměr %2$.1f ms/požadavek</string>
 </resources>

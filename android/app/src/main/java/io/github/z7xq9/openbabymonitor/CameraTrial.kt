@@ -251,7 +251,8 @@ internal object CameraTrial {
             val size = map?.getOutputSizes(ImageFormat.JPEG)
                 ?.filter { it.width in 1..MAX_SIDE && it.height in 1..MAX_SIDE &&
                     it.width.toLong() * it.height <= MAX_PIXELS }
-                ?.minByOrNull { kotlin.math.abs(it.width.toLong() * it.height - 640L * 480) }
+                ?.minByOrNull { kotlin.math.abs(it.width.toLong() * it.height -
+                    (if (preview) 320L * 240 else 640L * 480)) }
             size?.let { id to it }
         } ?: throw CameraDiagnostic("NO_BOUNDED_REAR_JPEG")
         val (id, size) = selected
@@ -295,7 +296,7 @@ internal object CameraTrial {
             ?: throw CameraDiagnostic("CAMERA_SESSION_TIMEOUT")
         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
             addTarget(reader.surface)
-            set(CaptureRequest.JPEG_QUALITY, (if (preview) 55 else 70).toByte())
+            set(CaptureRequest.JPEG_QUALITY, (if (preview) 50 else 70).toByte())
         }.build()
         repeat(frameCount) { index ->
             trace.stage = Stage.CAMERA_CAPTURE
@@ -334,7 +335,7 @@ internal object CameraTrial {
                 frame.cancel()
                 runCatching { reader.setOnImageAvailableListener(null, null) }
             }
-            if (index + 1 < frameCount) delay(if (preview) 100L else 700L)
+            if (index + 1 < frameCount) delay(if (preview) 25L else 700L)
         }
     }
 }
