@@ -23,6 +23,8 @@ import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicReference
+import android.hardware.camera2.CameraAccessException
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
 import kotlinx.coroutines.*
@@ -31,8 +33,39 @@ import kotlinx.coroutines.*
 internal object CameraTrial {
     const val PORT = 38448
     const val FRAMES = 5
-    private const val MAX_BYTES = 524288
-    private const val MAX_PIXELS = 1048576L
+    private const val MAX_BYTES = 2097152
+    private const val MAX_PIXELS = 2073600L
+    private const val MAX_SIDE = 1920
+
+    // Local, bounded diagnostic codes only; never log addresses, credentials
+    // or media. Kept separately from exceptions so socket cleanup cannot
+    // erase the reason a run was stopped.
+    enum class Stage {
+        PREFLIGHT, IDENTITY, LISTEN, WAIT_PEER, CONNECT, TLS, MODE,
+        CAMERA_SELECT, CAMERA_OPEN, CAMERA_SESSION, CAMERA_CAPTURE,
+        FRAME_SEND, FRAME_RECEIVE, FRAME_DECODE, FRAME_ACK, COMPLETE
+    }
+    class Trace {
+        @Volatile var stage = Stage.PREFLIGHT
+        private val reason = AtomicReference<String?>(null)
+        fun deny(code: String): Boolean {
+            reason.compareAndSet(null, code)
+            return false
+        }
+        fun describe(error: Throwable): String {
+            val causes = generateSequence(error) { it.cause }.take(5).toList()
+            val detail = causes.firstNotNullOfOrNull {
+                when (it) {
+                    is CameraDiagnostic -> it.code
+                    is CameraAccessException -> "CAMERA_ACCESS_" + it.reason
+                    else -> null
+                }
+            }
+            return listOfNotNull(stage.name, reason.get(), detail,
+                causes.joinToString(" → ") { it.javaClass.simpleName }).joinToString(" · ")
+        }
+    }
+    private class CameraDiagnostic(val code: String) : Exception()
     private const val MARKER = "OBM-LAN-CAMERA-V1"
     private const val ACK = 0x4F424D43
 
@@ -69,41 +102,47 @@ internal object CameraTrial {
         require(bytes.size in 1..MAX_BYTES)
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-        require(options.outMimeType == "image/jpeg" && options.outWidth in 1..1280 &&
-            options.outHeight in 1..1280 && options.outWidth.toLong() * options.outHeight <= MAX_PIXELS)
+        require(options.outMimeType == "image/jpeg" && options.outWidth in 1..MAX_SIDE &&
+            options.outHeight in 1..MAX_SIDE && options.outWidth.toLong() * options.outHeight <= MAX_PIXELS)
         return requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
     }
 
     suspend fun run(context: Context, child: Boolean, address: Inet4Address, own: String,
-        peer: String, allowed: () -> Boolean, onLive: suspend () -> Unit,
+        peer: String, allowed: () -> Boolean, trace: Trace, onLive: suspend () -> Unit,
         onFrame: suspend (Bitmap, Int) -> Unit): PeerTlsTest.Result = withContext(Dispatchers.IO) {
         coroutineScope {
             require(PeerTlsTest.privateAddress(address.hostAddress.orEmpty()) == address)
             fun permitted() = allowed() && (!child ||
-                context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED ||
+                trace.deny("CAMERA_PERMISSION"))
             check(permitted())
-            val deadline = SystemClock.elapsedRealtime() + 85_000L
+            val deadline = SystemClock.elapsedRealtime() + 120_000L
             val resources = Resources()
             val guard = launch(Dispatchers.IO) {
                 try {
                     while (permitted() && SystemClock.elapsedRealtime() < deadline) delay(100)
+                    if (SystemClock.elapsedRealtime() >= deadline) trace.deny("TOTAL_TIMEOUT")
                 } finally { resources.close() }
             }
             try {
+                trace.stage = Stage.IDENTITY
                 val tls = PeerTlsTest.context(own, peer, localAllowed = ::permitted)
                 ensureActive()
                 check(permitted())
                 val socket = if (child) {
+                    trace.stage = Stage.LISTEN
                     val listener = resources.own(tls.serverSocketFactory.createServerSocket() as SSLServerSocket)
                     listener.enabledProtocols = arrayOf("TLSv1.3")
                     listener.needClientAuth = true
                     listener.soTimeout = 500
                     listener.bind(InetSocketAddress(address, PORT), 1)
                     val until = SystemClock.elapsedRealtime() + 60_000L
+                    trace.stage = Stage.WAIT_PEER
                     var accepted: SSLSocket? = null
                     while (accepted == null) {
                         ensureActive()
-                        check(permitted() && SystemClock.elapsedRealtime() < until)
+                        check(permitted())
+                        if (SystemClock.elapsedRealtime() >= until) throw CameraDiagnostic("PEER_TIMEOUT")
                         try { accepted = resources.own(listener.accept() as SSLSocket) }
                         catch (_: SocketTimeoutException) { }
                     }
@@ -113,17 +152,20 @@ internal object CameraTrial {
                     accepted.needClientAuth = true
                     accepted
                 } else {
+                    trace.stage = Stage.CONNECT
                     val raw = resources.own(Socket())
                     raw.connect(InetSocketAddress(address, PORT), 7000)
                     resources.own(tls.socketFactory.createSocket(raw, address.hostAddress, PORT, true) as SSLSocket)
                         .apply { useClientMode = true }
                 }
+                trace.stage = Stage.TLS
                 socket.enabledProtocols = arrayOf("TLSv1.3")
-                socket.soTimeout = 20_000
+                socket.soTimeout = 30_000
                 socket.startHandshake()
                 val result = PeerTlsTest.verifySessionIdentity(socket.session, own, peer)
                 ensureActive()
                 check(permitted())
+                trace.stage = Stage.MODE
                 val input = DataInputStream(socket.inputStream)
                 val output = DataOutputStream(socket.outputStream)
                 if (child) {
@@ -140,17 +182,20 @@ internal object CameraTrial {
                 onLive()
                 // Camera is opened only after TLS peer verification and mode agreement.
                 if (child) {
-                    capture(context, resources, ::permitted) { bytes, number ->
+                    capture(context, resources, ::permitted, trace) { bytes, number ->
+                        trace.stage = Stage.FRAME_SEND
                         ensureActive()
                         check(permitted())
                         output.writeInt(number)
                         output.writeInt(bytes.size)
                         output.write(bytes)
                         output.flush()
+                        trace.stage = Stage.FRAME_ACK
                         require(input.readInt() == number)
                     }
                 } else {
                     repeat(FRAMES) { index ->
+                        trace.stage = Stage.FRAME_RECEIVE
                         ensureActive()
                         check(permitted())
                         require(input.readInt() == index + 1)
@@ -161,12 +206,14 @@ internal object CameraTrial {
                             input.readFully(bytes)
                             ensureActive()
                             check(permitted())
+                            trace.stage = Stage.FRAME_DECODE
                             val bitmap = decode(bytes)
                             ensureActive()
                             check(permitted())
                             onFrame(bitmap, index + 1)
                             ensureActive()
                             check(permitted())
+                            trace.stage = Stage.FRAME_ACK
                             output.writeInt(index + 1)
                             output.flush()
                         } finally { bytes.fill(0) }
@@ -174,6 +221,7 @@ internal object CameraTrial {
                 }
                 ensureActive()
                 check(permitted())
+                trace.stage = Stage.COMPLETE
                 result
             } finally {
                 guard.cancel()
@@ -185,23 +233,29 @@ internal object CameraTrial {
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private suspend fun capture(context: Context, resources: Resources, allowed: () -> Boolean,
-        send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
+        trace: Trace, send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
+        trace.stage = Stage.CAMERA_SELECT
         val manager = requireNotNull(context.getSystemService(CameraManager::class.java))
-        val id = manager.cameraIdList.firstOrNull {
-            manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) ==
-                CameraCharacteristics.LENS_FACING_BACK
-        } ?: error("No rear camera")
-        val characteristics = manager.getCameraCharacteristics(id)
-        val map = requireNotNull(characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP))
-        val size = requireNotNull(map.getOutputSizes(ImageFormat.JPEG)
-            ?.filter { it.width in 1..1280 && it.height in 1..1280 &&
-                it.width.toLong() * it.height <= MAX_PIXELS }
-            ?.minByOrNull { kotlin.math.abs(it.width.toLong() * it.height - 640L * 480) })
+        // Preserve the usual rear camera preference, but try other rear IDs
+        // if the first has no supported bounded JPEG configuration.
+        val selected = manager.cameraIdList.firstNotNullOfOrNull { id ->
+            val characteristics = manager.getCameraCharacteristics(id)
+            if (characteristics.get(CameraCharacteristics.LENS_FACING) !=
+                CameraCharacteristics.LENS_FACING_BACK) return@firstNotNullOfOrNull null
+            val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+            val size = map?.getOutputSizes(ImageFormat.JPEG)
+                ?.filter { it.width in 1..MAX_SIDE && it.height in 1..MAX_SIDE &&
+                    it.width.toLong() * it.height <= MAX_PIXELS }
+                ?.minByOrNull { kotlin.math.abs(it.width.toLong() * it.height - 640L * 480) }
+            size?.let { id to it }
+        } ?: throw CameraDiagnostic("NO_BOUNDED_REAR_JPEG")
+        val (id, size) = selected
         val handler = Handler(Looper.getMainLooper())
         val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 2)
         check(resources.add { reader.close() })
         val opened = CompletableDeferred<CameraDevice>()
         check(allowed())
+        trace.stage = Stage.CAMERA_OPEN
         manager.openCamera(id, object : CameraDevice.StateCallback() {
             override fun onOpened(camera: CameraDevice) {
                 if (resources.add { camera.close() }) opened.complete(camera)
@@ -209,16 +263,18 @@ internal object CameraTrial {
             }
             override fun onDisconnected(camera: CameraDevice) {
                 camera.close()
-                opened.completeExceptionally(IllegalStateException("Camera disconnected"))
+                opened.completeExceptionally(CameraDiagnostic("CAMERA_DISCONNECTED"))
             }
             override fun onError(camera: CameraDevice, error: Int) {
                 camera.close()
-                opened.completeExceptionally(IllegalStateException("Camera error"))
+                opened.completeExceptionally(CameraDiagnostic("CAMERA_DEVICE_ERROR_" + error))
             }
         }, handler)
-        val camera = withTimeout(7000) { opened.await() }
+        val camera = withTimeoutOrNull(9000) { opened.await() }
+            ?: throw CameraDiagnostic("CAMERA_OPEN_TIMEOUT")
         ensureActive()
         check(allowed())
+        trace.stage = Stage.CAMERA_SESSION
         val configured = CompletableDeferred<CameraCaptureSession>()
         camera.createCaptureSession(listOf(reader.surface), object : CameraCaptureSession.StateCallback() {
             override fun onConfigured(session: CameraCaptureSession) {
@@ -227,15 +283,17 @@ internal object CameraTrial {
             }
             override fun onConfigureFailed(session: CameraCaptureSession) {
                 session.close()
-                configured.completeExceptionally(IllegalStateException("Camera session failed"))
+                configured.completeExceptionally(CameraDiagnostic("CAMERA_CONFIG_FAILED"))
             }
         }, handler)
-        val session = withTimeout(7000) { configured.await() }
+        val session = withTimeoutOrNull(9000) { configured.await() }
+            ?: throw CameraDiagnostic("CAMERA_SESSION_TIMEOUT")
         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
             addTarget(reader.surface)
             set(CaptureRequest.JPEG_QUALITY, 70.toByte())
         }.build()
         repeat(FRAMES) { index ->
+            trace.stage = Stage.CAMERA_CAPTURE
             ensureActive()
             check(allowed())
             val frame = CompletableDeferred<ByteArray>()
@@ -243,7 +301,8 @@ internal object CameraTrial {
                 try {
                     source.acquireNextImage()?.use { image ->
                         val buffer = image.planes[0].buffer
-                        require(buffer.remaining() in 1..MAX_BYTES)
+                        if (buffer.remaining() !in 1..MAX_BYTES)
+                            throw CameraDiagnostic("JPEG_BYTE_LIMIT")
                         if (!frame.isCompleted) {
                             val bytes = ByteArray(buffer.remaining())
                             buffer.get(bytes)
@@ -256,10 +315,11 @@ internal object CameraTrial {
                 session.capture(request, object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureFailed(session: CameraCaptureSession, request: CaptureRequest,
                         failure: CaptureFailure) {
-                        frame.completeExceptionally(IllegalStateException("Capture failed"))
+                        frame.completeExceptionally(CameraDiagnostic("CAPTURE_FAILED_" + failure.reason))
                     }
                 }, handler)
-                val bytes = withTimeout(7000) { frame.await() }
+                val bytes = withTimeoutOrNull(9000) { frame.await() }
+                    ?: throw CameraDiagnostic("CAMERA_FRAME_TIMEOUT")
                 try {
                     ensureActive()
                     check(allowed())

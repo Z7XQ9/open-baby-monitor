@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Version 0.0.70 · prototype</string>
+    <string name="prototype">Version 0.0.71 · prototype</string>
     <string name="welcome">Choose the role of this device.</string>
     <string name="child">Baby monitor</string>
     <string name="parent">Parent unit</string>
@@ -411,4 +411,5 @@
     <string name="camera_trial_count">Frame %1$d of %2$d</string>
     <string name="camera_trial_pass">Encrypted camera frame test completed.</string>
     <string name="camera_trial_fail">Camera test stopped or failed. Check permission, rear camera, Wi-Fi and peer test.</string>
+    <string name="camera_trial_diagnostic">Diagnostic code (copy this if the test fails):</string>
 </resources>

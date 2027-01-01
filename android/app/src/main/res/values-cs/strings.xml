@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.70 · prototyp</string>
+    <string name="prototype">Verze 0.0.71 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -411,4 +411,5 @@
     <string name="camera_trial_count">Snímek %1$d z %2$d</string>
     <string name="camera_trial_pass">Test šifrovaného obrazu dokončen.</string>
     <string name="camera_trial_fail">Test obrazu byl ukončen nebo selhal. Zkontroluj oprávnění, zadní kameru, Wi-Fi a test protějšku.</string>
+    <string name="camera_trial_diagnostic">Diagnostický kód (při chybě zkopíruj tento údaj):</string>
 </resources>

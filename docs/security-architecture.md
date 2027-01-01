@@ -331,6 +331,17 @@ Audio service must be stopped before the camera experiment. Camera capture,
 cancellation, local revocation and malformed-frame handling require practical
 device testing. Test non-sensitive scenes only.
 
+## Android 0.0.71: camera compatibility and diagnostics
+
+The foreground state is published on the main thread to an atomic flag.
+The camera test searches rear IDs for a supported bounded JPEG configuration;
+receiver and sender retain a 2 MiB frame cap, 1920-pixel side cap and 2,073,600
+pixel area cap. Bounded local diagnostic stages and Camera2 numeric error
+codes distinguish network, TLS, mode, selection, setup, capture and frame
+failures without logging secrets or images. Longer setup and total timeouts
+remain finite. No relaxation of authentication, local permissions or foreground
+operation; audio and server unchanged. Device testing still required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

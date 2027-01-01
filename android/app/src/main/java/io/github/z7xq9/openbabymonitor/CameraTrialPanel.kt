@@ -23,8 +23,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
-private class CameraRun(val pin: PeerPin)
+private class CameraRun(val pin: PeerPin) {
+    val trace = CameraTrial.Trace()
+}
 
 @Composable
 internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: List<PeerPin>,
@@ -37,14 +40,20 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
     var foreground by remember(lifecycle) {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
+    val resumed = remember(lifecycle) { AtomicBoolean(foreground) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, _ ->
             foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            resumed.set(foreground)
             granted = cameraGranted()
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        resumed.set(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        onDispose {
+            resumed.set(false)
+            lifecycle.removeObserver(observer)
+        }
     }
     val audioState by AudioMonitorService.state.collectAsState()
     key(credential, own, pins, foreground, granted, audioState.busy) {
@@ -59,14 +68,18 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
         LaunchedEffect(running) {
             val active = running ?: return@LaunchedEffect
             try {
-                val target = if (child) requireNotNull(wifi)
+                val wifiAtStart = requireNotNull(wifi)
+                val target = if (child) wifiAtStart
                     else requireNotNull(PeerTlsTest.privateAddress(address))
                 CameraTrial.run(context.applicationContext, child, target, own, active.pin.fingerprint,
                     allowed = {
-                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                            !AudioMonitorService.isBusy() && localAllowed(active.pin.fingerprint) &&
-                            (!child || cameraGranted()) && localWifiAddress(context) == wifi
-                    },
+                        (resumed.get() || active.trace.deny("NOT_FOREGROUND")) &&
+                            (!AudioMonitorService.isBusy() || active.trace.deny("AUDIO_ACTIVE")) &&
+                            (localAllowed(active.pin.fingerprint) || active.trace.deny("LOCAL_ACCESS")) &&
+                            (!child || cameraGranted() || active.trace.deny("CAMERA_PERMISSION")) &&
+                            (localWifiAddress(context.applicationContext) == wifiAtStart ||
+                                active.trace.deny("WIFI_CHANGED"))
+                    }, trace = active.trace,
                     onLive = { withContext(Dispatchers.Main) { if (running === active) live = true } },
                     onFrame = { image, index -> withContext(Dispatchers.Main) {
                         if (running === active) {
@@ -79,7 +92,7 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 if (running === active) {
                     bitmap = null
                     count = 0
-                    failure = e.javaClass.simpleName
+                    failure = active.trace.describe(e)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -87,8 +100,7 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 if (running === active) {
                     bitmap = null
                     count = 0
-                    failure = generateSequence<Throwable>(e) { it.cause }.take(5)
-                        .joinToString(" → ") { it.javaClass.simpleName }
+                    failure = active.trace.describe(e)
                 }
             } finally {
                 if (running === active) {
@@ -152,7 +164,9 @@ internal fun CameraTrialPanel(credential: PairingCredential, own: String, pins: 
                 if (passed) Text(stringResource(R.string.camera_trial_pass), color = MaterialTheme.colorScheme.primary)
                 failure?.let {
                     Text(stringResource(R.string.camera_trial_fail), color = MaterialTheme.colorScheme.error)
-                    SelectionContainer { Text(it, style = MaterialTheme.typography.labelSmall) }
+                    Text(stringResource(R.string.camera_trial_diagnostic),
+                        style = MaterialTheme.typography.bodyMedium)
+                    SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }

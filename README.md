@@ -4,7 +4,7 @@
 
 Open-source, self-hosted baby monitor project. One Android application is intended to provide both the child and parent units; a web viewer is planned for iPhone, iPad and desktop.
 
-**Development prototype (Android 0.0.70, server 0.0.10) — not a working baby monitor.** Do not use it to supervise a child. Encrypted audio, peer authentication, outage detection, reconnection and Android foreground-service operation are experimental. Video and production safety alarms are not available. Local HTTPS, discovery, pairing, pinned mutual TLS, audio relay, outage recovery and authenticated stop have been tested on two phones in earlier versions; continuous foreground audio was also tested; screen-off operation awaits testing.
+**Development prototype (Android 0.0.71, server 0.0.10) — not a working baby monitor.** Do not use it to supervise a child. Encrypted audio, peer authentication, outage detection, reconnection and Android foreground-service operation are experimental. Video and production safety alarms are not available. Local HTTPS, discovery, pairing, pinned mutual TLS, audio relay, outage recovery and authenticated stop have been tested on two phones in earlier versions; continuous foreground audio was also tested; screen-off operation awaits testing.
 
 [Security architecture and mandatory media security gates](docs/security-architecture.md)
 
@@ -55,7 +55,7 @@ flowchart TD
 - [x] FastAPI health endpoint and fresh-install script
 - [x] First clean Raspberry Pi 5 ARM64 installation test
 - [x] Manual local HTTPS test with Caddy and explicitly trusted development CA (not part of installer)
-- [ ] Android UI 0.0.70: manual language selection, swipe navigation with animated titles, stationary settings and sliding bottom controls (device testing pending)
+- [ ] Android UI 0.0.71: manual language selection, swipe navigation with animated titles, stationary settings and sliding bottom controls (device testing pending)
 - [ ] Shared red-off/green-active demo button, expandable simulated faults and stop confirmation (UI demo only, device testing pending)
 - [ ] Camera switching confirmation and flashlight (UI demo only, device testing pending)
 - [ ] Device network status, system connectivity settings and demo parent-unit list
