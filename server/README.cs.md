@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.11
+# Open Baby Monitor – server 0.0.12
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -98,6 +98,10 @@ Přidejte POST /api/v1/audio-stream-test do seznamu povolených cest Caddy. Odd�
 ## Diagnostika obrazu přes server
 
 Přidejte POST /api/v1/camera-relay-test do povolených cest Caddy. Oddělená omezená fronta, nejvýše 16 pokusů, 64 KiB na příjemce, 12 MiB celkem na odesílatele, 16 000 výměn na pokus, pevná platnost 120 sekund. Bez zpracování obrazu, vnitřních klíčů TLS nebo souborů s daty. Ostatní režimy beze změny. Jeden proces. Nejde o úplnou ochranu proti zneužití ani veřejnou službu.
+
+## Binární relay náhledu
+
+Nainstalujte pevně určené závislosti do stávajícího virtuálního prostředí, main.py a aktualizovanou službu systemd, daemon-reload a restart. V Caddy přidejte samostatný matcher GET /api/v1/camera-preview-ws s hlavičkou Upgrade websocket, reverse_proxy na 127.0.0.1:3200, před výchozí 404. Ostatní cesty a TLS ponechte beze změny. Služba omezuje zprávu na 32 KiB a příchozí frontu na osm, vypíná kompresi a zachovává jeden proces. Nejvýše 16 ověřených slotů, 45 sekund na spárování, 120 sekund aktivního spojení, 35 sekund směrové neaktivity a 12 MiB/16 000 zpráv na odesílatele. Bez originu prohlížeče, otevřených médií, disku a vnitřních klíčů. Nevystavujte veřejně.
 
 ## Plán vývoje
 

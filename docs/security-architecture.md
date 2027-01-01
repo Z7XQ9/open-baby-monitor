@@ -378,6 +378,10 @@ shorter pause are experimental. The existing server cap and deadline remain.
 No new server endpoint or library. No claim of production performance,
 continuous video or security audit.
 
+## Android 0.0.75 / server 0.0.12: binary WSS preview transport
+
+A separate native-client WebSocket endpoint forwards bounded binary inner TLS records without per-record polling, Base64, or media parsing. WSS authenticates the server only; peer authentication remains independent mutual pinned TLS 1.3 and exact encrypted preview V3 mode agreement before capture. Server routing headers and roster authorization cannot substitute for endpoint pins. The server rechecks roster authorization about once per second, bounds connection slots, message size, queues, deadlines and per-direction totals. Local media authorization and foreground cancellation remain checked at engine/camera gates. The client bounds its application receive/send queues and closes on overflow. A malicious server can still delay, drop, or send oversized WebSocket messages; library parsing and availability require further adversarial testing. No background camera, audio coexistence or video codec. Five-frame and audio transports unchanged. New pinned library dependencies require compatibility and security review before release.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

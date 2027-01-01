@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.11
+# Open Baby Monitor server — 0.0.12
 
 **English** | [Čeština](README.cs.md)
 
@@ -75,6 +75,10 @@ Add POST /api/v1/audio-stream-test to the existing Caddy allowlist. It is separa
 ## Camera relay diagnostic
 
 Add POST /api/v1/camera-relay-test to the existing Caddy allowlist. Separate finite mailbox, up to 16 attempts, 64 KiB per-recipient queue, 12 MiB total per sender, 16,000 exchanges per attempt, fixed 120-second expiry. No camera parsing, inner TLS keys or payload files. Other relay modes unchanged. One worker. Not a complete abuse defense or public service.
+
+## Binary preview relay
+
+Install pinned requirements into the existing virtual environment, install main.py and the updated systemd unit, daemon-reload and restart. In Caddy add a dedicated matcher for GET /api/v1/camera-preview-ws with header Upgrade websocket, reverse_proxy to 127.0.0.1:3200, before the catch-all 404. Keep other routes and TLS unchanged. The unit bounds WebSocket messages at 32 KiB and incoming queue at eight, disables compression, and retains one worker. Up to 16 authenticated slots, 45-second match deadline, 120-second active deadline, 35-second directional idle and 12 MiB/16,000 messages per sender. No browser origins, plaintext media, disk storage or inner keys. Not for public exposure.
 
 ## Roadmap
 
