@@ -342,6 +342,10 @@ failures without logging secrets or images. Longer setup and total timeouts
 remain finite. No relaxation of authentication, local permissions or foreground
 operation; audio and server unchanged. Device testing still required.
 
+## Android 0.0.72 / server 0.0.11: finite camera relay
+
+A separate relay namespace and exact encrypted camera mode marker isolate this foreground five-frame test from audio and older diagnostics. The existing JSSE engine driver is reused without modifying audio behavior. Capture starts after mutual independent pin verification and mode agreement. The sender checks local media authorization and camera permission, and the receiver validates JPEG length, MIME and dimensions before displaying. Each 4 KiB chunk is acknowledged inside TLS, then the decoded frame is acknowledged. The mailbox has 16 attempt slots, 64 KiB recipient queues, 12 MiB per sender, 16,000 exchange requests and a fixed 120-second expiry. Client deadlines and cancellation remain bounded; camera resources close on local denial, lifecycle exit or deadline. A blocking HTTPS request may take its network timeout to unwind. No app disk recording or server media keys, no continuous video or simultaneous audio, and no background camera. This is not a production security or latency guarantee.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

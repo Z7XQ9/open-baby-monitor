@@ -1,4 +1,4 @@
-# Open Baby Monitor server — 0.0.10
+# Open Baby Monitor server — 0.0.11
 
 **English** | [Čeština](README.cs.md)
 
@@ -71,6 +71,10 @@ Add POST /api/v1/audio-relay-test to the existing Caddy allowlist. It uses a sep
 ## Continuous audio experiment
 
 Add POST /api/v1/audio-stream-test to the existing Caddy allowlist. It is separate from previous sample and identity endpoints. Up to 16 attempts, 64 KiB queued per recipient, 20-second idle expiry renewed by accepted requests. Per-attempt accepted exchange rate limits: 128 KiB/s and 80 requests/s, with bounded bursts. No cumulative session byte limit. Single worker. These are resource bounds, not a complete abuse defense. No media parsing, keys, files or database changes. Expired queues are removed on subsequent stream requests or restart. Not for public deployment.
+
+## Camera relay diagnostic
+
+Add POST /api/v1/camera-relay-test to the existing Caddy allowlist. Separate finite mailbox, up to 16 attempts, 64 KiB per-recipient queue, 12 MiB total per sender, 16,000 exchanges per attempt, fixed 120-second expiry. No camera parsing, inner TLS keys or payload files. Other relay modes unchanged. One worker. Not a complete abuse defense or public service.
 
 ## Roadmap
 

@@ -1,4 +1,4 @@
-# Open Baby Monitor – server 0.0.10
+# Open Baby Monitor – server 0.0.11
 
 [English](README.md) | **Čeština** | [Úvod projektu](../README.cs.md)
 
@@ -94,6 +94,10 @@ Přidejte POST /api/v1/audio-relay-test do povolených cest Caddy. Oddělený re
 ## Nepřetržitý zvuk – experiment
 
 Přidejte POST /api/v1/audio-stream-test do seznamu povolených cest Caddy. Odděleno od předchozích testů a diagnostiky identity. Nejvýše 16 pokusů, 64 KiB ve frontě příjemce, 20 sekund neaktivity s obnovou přijatými požadavky. Limit přijatých výměn na pokus: 128 KiB/s a 80 požadavků/s s omezenou rezervou. Bez celkového limitu dat relace. Jeden proces. Jde o omezení zdrojů, nikoli úplnou ochranu proti zneužití. Bez zpracování médií, klíčů, souborů a změny databáze. Prošlé fronty se mažou při dalším požadavku nebo restartu. Nevystavujte veřejně.
+
+## Diagnostika obrazu přes server
+
+Přidejte POST /api/v1/camera-relay-test do povolených cest Caddy. Oddělená omezená fronta, nejvýše 16 pokusů, 64 KiB na příjemce, 12 MiB celkem na odesílatele, 16 000 výměn na pokus, pevná platnost 120 sekund. Bez zpracování obrazu, vnitřních klíčů TLS nebo souborů s daty. Ostatní režimy beze změny. Jeden proces. Nejde o úplnou ochranu proti zneužití ani veřejnou službu.
 
 ## Plán vývoje
 
