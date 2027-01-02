@@ -423,11 +423,13 @@ internal object CameraTrial {
         } finally {
             // Cancel producer before closing camera resources. The queue wipes
             // undelivered and replaced frames; the consumer wipes its own frame.
-            producer?.cancel()
-            available.cancel()
-            frames.cancel()
-            runCatching { reader.setOnImageAvailableListener(null, null) }
-            runCatching { session.stopRepeating() }
+            withContext(NonCancellable) {
+                producer?.cancelAndJoin()
+                available.cancel()
+                frames.cancel()
+                runCatching { reader.setOnImageAvailableListener(null, null) }
+                runCatching { session.stopRepeating() }
+            }
         }
     }
 
