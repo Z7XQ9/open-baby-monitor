@@ -60,6 +60,7 @@ internal object CameraTrial {
                 when (it) {
                     is CameraDiagnostic -> it.code
                     is CameraAccessException -> "CAMERA_ACCESS_" + it.reason
+                    is PairingHttpError -> "HTTP_" + it.status
                     else -> null
                 }
             }
