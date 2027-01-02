@@ -27,7 +27,7 @@ internal object RelayCameraTrial {
         own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
         onLive: suspend () -> Unit, onFrame: suspend (Bitmap, Int) -> Unit,
         preview: Boolean = false,
-        onHttpStats: suspend (Int, Double) -> Unit = { _, _ -> }): PeerTlsTest.Result =
+        onPreviewStats: suspend (Int, Double, Double) -> Unit = { _, _, _ -> }): PeerTlsTest.Result =
         withContext(Dispatchers.IO) {
             coroutineScope {
                 require(auth.role in listOf("child", "parent"))
@@ -84,9 +84,6 @@ internal object RelayCameraTrial {
                         httpCount++
                         httpMillis += SystemClock.elapsedRealtime() - before
                         return response
-                    }
-                    suspend fun stats() {
-                        if (preview) onHttpStats(0, 0.0)
                     }
                     trace.stage = CameraTrial.Stage.WAIT_PEER
                     var session: String? = null
@@ -161,7 +158,8 @@ internal object RelayCameraTrial {
                             return ByteBuffer.wrap(bytes).int
                         }
                         if (child) {
-                            CameraTrial.capture(context, resources, ::permitted, trace, preview = preview) { bytes, number ->
+                            CameraTrial.capture(context, resources, ::permitted, trace, preview = preview,
+                                onPreviewStats = onPreviewStats) { bytes, number ->
                                 trace.stage = CameraTrial.Stage.FRAME_SEND
                                 gate()
                                 require(bytes.size in 1..frameLimit)
@@ -177,7 +175,6 @@ internal object RelayCameraTrial {
                                 }
                                 trace.stage = CameraTrial.Stage.FRAME_ACK
                                 require(readInt() == number)
-                                stats()
                             }
                         } else {
                             repeat(frameCount) { index ->
@@ -206,8 +203,7 @@ internal object RelayCameraTrial {
                                     gate()
                                     trace.stage = CameraTrial.Stage.FRAME_ACK
                                     sendInt(index + 1)
-                                    stats()
-                                } finally { bytes.fill(0) }
+                                    } finally { bytes.fill(0) }
                             }
                         }
                         gate()

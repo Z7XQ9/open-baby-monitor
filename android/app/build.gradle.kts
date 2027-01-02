@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.z7xq9.openbabymonitor"
         minSdk = 26
         targetSdk = 36
-        versionCode = 76
-        versionName = "0.0.76"
+        versionCode = 77
+        versionName = "0.0.77"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -382,6 +382,18 @@ continuous video or security audit.
 
 A separate native-client WebSocket endpoint forwards bounded binary inner TLS records without per-record polling, Base64, or media parsing. WSS authenticates the server only; peer authentication remains independent mutual pinned TLS 1.3 and exact encrypted preview V3 mode agreement before capture. Server routing headers and roster authorization cannot substitute for endpoint pins. The server rechecks roster authorization about once per second, bounds connection slots, message size, queues, deadlines and per-direction totals. Local media authorization and foreground cancellation remain checked at engine/camera gates. The client bounds its application receive/send queues and closes on overflow. A malicious server can still delay, drop, or send oversized WebSocket messages; library parsing and availability require further adversarial testing. No background camera, audio coexistence or video codec. Five-frame and audio transports unchanged. New pinned library dependencies require compatibility and security review before release.
 
+## Android 0.0.77: repeating camera source
+
+Only the finite WSS preview uses repeating YUV capture and local JPEG encoding.
+A conflated availability signal and acquireLatestImage avoid an application
+backlog; image ownership remains local and images are closed before sending.
+Even full-frame dimensions and stride bounds are checked, with a 307200-pixel
+cap and existing JPEG byte cap. No camera access before mutual TLS and local
+authorization. Existing encrypted frame format, server limits, cancellation,
+five-frame modes and audio are unchanged. Sender timing is local processing
+and round-trip transfer time, not proof of freshness or a guaranteed frame rate.
+No continuous or background video yet. Device tests required.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

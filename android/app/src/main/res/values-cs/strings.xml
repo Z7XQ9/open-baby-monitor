@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Open Baby Monitor</string>
-    <string name="prototype">Verze 0.0.76 · prototyp</string>
+    <string name="prototype">Verze 0.0.77 · prototyp</string>
     <string name="welcome">Vyber režim tohoto zařízení.</string>
     <string name="child">Dětská chůvička</string>
     <string name="parent">Rodičovská jednotka</string>
@@ -422,4 +422,5 @@
     <string name="camera_preview_last">Poslední přijatý snímek · bez živého spojení</string>
     <string name="camera_preview_http_stats">HTTPS požadavky při přenosu: %1$d · průměr %2$.1f ms/požadavek</string>
     <string name="camera_preview_ws_status">Přenos: binární WebSocket · vnitřní vzájemné TLS 1.3</string>
+    <string name="camera_preview_capture_stats">Odesláno: %1$d snímků · snímání + JPEG %2$.1f ms · přenos + potvrzení %3$.1f ms</string>
 </resources>

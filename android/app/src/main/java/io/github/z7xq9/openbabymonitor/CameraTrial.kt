@@ -7,6 +7,11 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
+import android.graphics.Rect
+import android.graphics.YuvImage
+import android.media.Image
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.channels.Channel
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -237,9 +242,11 @@ internal object CameraTrial {
     @Suppress("DEPRECATION")
     internal suspend fun capture(context: Context, resources: Resources, allowed: () -> Boolean,
         trace: Trace, preview: Boolean = false,
+        onPreviewStats: suspend (Int, Double, Double) -> Unit = { _, _, _ -> },
         send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
         val frameCount = if (preview) PREVIEW_FRAMES else FRAMES
         val byteLimit = if (preview) PREVIEW_MAX_BYTES else MAX_BYTES
+        val format = if (preview) ImageFormat.YUV_420_888 else ImageFormat.JPEG
         trace.stage = Stage.CAMERA_SELECT
         val manager = requireNotNull(context.getSystemService(CameraManager::class.java))
         // Preserve the usual rear camera preference, but try other rear IDs
@@ -249,16 +256,18 @@ internal object CameraTrial {
             if (characteristics.get(CameraCharacteristics.LENS_FACING) !=
                 CameraCharacteristics.LENS_FACING_BACK) return@firstNotNullOfOrNull null
             val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-            val size = map?.getOutputSizes(ImageFormat.JPEG)
+            val size = map?.getOutputSizes(format)
                 ?.filter { it.width in 1..MAX_SIDE && it.height in 1..MAX_SIDE &&
-                    it.width.toLong() * it.height <= MAX_PIXELS }
+                    it.width.toLong() * it.height <= MAX_PIXELS &&
+                    (!preview || (it.width % 2 == 0 && it.height % 2 == 0 &&
+                        it.width.toLong() * it.height <= 640L * 480)) }
                 ?.minByOrNull { kotlin.math.abs(it.width.toLong() * it.height -
                     (if (preview) 320L * 240 else 640L * 480)) }
             size?.let { id to it }
-        } ?: throw CameraDiagnostic("NO_BOUNDED_REAR_JPEG")
+        } ?: throw CameraDiagnostic(if (preview) "NO_BOUNDED_REAR_YUV" else "NO_BOUNDED_REAR_JPEG")
         val (id, size) = selected
         val handler = Handler(Looper.getMainLooper())
-        val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.JPEG, 2)
+        val reader = ImageReader.newInstance(size.width, size.height, format, if (preview) 3 else 2)
         check(resources.add { reader.close() })
         val opened = CompletableDeferred<CameraDevice>()
         check(allowed())
@@ -295,9 +304,13 @@ internal object CameraTrial {
         }, handler)
         val session = withTimeoutOrNull(9000) { configured.await() }
             ?: throw CameraDiagnostic("CAMERA_SESSION_TIMEOUT")
+        if (preview) {
+            repeatingPreview(camera, session, reader, handler, allowed, trace, onPreviewStats, send)
+            return@coroutineScope
+        }
         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
             addTarget(reader.surface)
-            set(CaptureRequest.JPEG_QUALITY, (if (preview) 50 else 70).toByte())
+            set(CaptureRequest.JPEG_QUALITY, 70.toByte())
         }.build()
         repeat(frameCount) { index ->
             trace.stage = Stage.CAMERA_CAPTURE
@@ -336,7 +349,97 @@ internal object CameraTrial {
                 frame.cancel()
                 runCatching { reader.setOnImageAvailableListener(null, null) }
             }
-            if (index + 1 < frameCount) delay(if (preview) 25L else 700L)
+            if (index + 1 < frameCount) delay(700L)
         }
+    }
+
+    // The camera produces YUV continuously. No queue of encoded pictures:
+    // keep only a conflated availability signal and acquire the latest image
+    // when the transport is ready. Image ownership never crosses callbacks.
+    private suspend fun repeatingPreview(camera: CameraDevice, session: CameraCaptureSession,
+        reader: ImageReader, handler: Handler, allowed: () -> Boolean, trace: Trace,
+        onStats: suspend (Int, Double, Double) -> Unit,
+        send: suspend (ByteArray, Int) -> Unit) {
+        val available = Channel<Unit>(Channel.CONFLATED)
+        val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+            addTarget(reader.surface)
+        }.build()
+        var captureTotal = 0L
+        var sendTotal = 0L
+        try {
+            check(allowed())
+            reader.setOnImageAvailableListener({ available.trySend(Unit) }, handler)
+            session.setRepeatingRequest(request, null, handler)
+            repeat(PREVIEW_FRAMES) { index ->
+                currentCoroutineContext().ensureActive()
+                check(allowed())
+                trace.stage = Stage.CAMERA_CAPTURE
+                val before = SystemClock.elapsedRealtime()
+                val bytes = withTimeoutOrNull(9000L) {
+                    var encoded: ByteArray? = null
+                    while (encoded == null) {
+                        available.receive()
+                        currentCoroutineContext().ensureActive()
+                        check(allowed())
+                        val image = reader.acquireLatestImage() ?: continue
+                        encoded = image.use { jpegFromYuv(it) }
+                    }
+                    encoded
+                } ?: throw CameraDiagnostic("CAMERA_FRAME_TIMEOUT")
+                try {
+                    captureTotal += SystemClock.elapsedRealtime() - before
+                    currentCoroutineContext().ensureActive()
+                    check(allowed())
+                    val sending = SystemClock.elapsedRealtime()
+                    send(bytes, index + 1)
+                    sendTotal += SystemClock.elapsedRealtime() - sending
+                    onStats(index + 1, captureTotal.toDouble() / (index + 1),
+                        sendTotal.toDouble() / (index + 1))
+                } finally { bytes.fill(0) }
+            }
+        } finally {
+            available.cancel()
+            runCatching { reader.setOnImageAvailableListener(null, null) }
+            runCatching { session.stopRepeating() }
+        }
+    }
+
+    private fun jpegFromYuv(image: Image): ByteArray {
+        val w = image.width
+        val h = image.height
+        require(image.format == ImageFormat.YUV_420_888 && w > 0 && h > 0 &&
+            w % 2 == 0 && h % 2 == 0 && w.toLong() * h <= 640L * 480)
+        // Camera2 full-frame output. Do not silently misread an unexpected crop.
+        require(image.cropRect == Rect(0, 0, w, h) && image.planes.size == 3)
+        val nv21 = ByteArray(w * h * 3 / 2)
+        try {
+            fun copyPlane(plane: Image.Plane, width: Int, height: Int, offset: Int, step: Int) {
+                val buffer = plane.buffer.duplicate()
+                val start = buffer.position()
+                require(plane.rowStride > 0 && plane.pixelStride > 0)
+                for (y in 0 until height) {
+                    val row = start.toLong() + y.toLong() * plane.rowStride
+                    val last = row + (width - 1L) * plane.pixelStride
+                    require(row >= start && last < buffer.limit())
+                    if (step == 1 && plane.pixelStride == 1) {
+                        buffer.position(row.toInt())
+                        buffer.get(nv21, offset + y * width, width)
+                    } else {
+                        for (x in 0 until width)
+                            nv21[offset + (y * width + x) * step] =
+                                buffer.get((row + x.toLong() * plane.pixelStride).toInt())
+                    }
+                }
+            }
+            copyPlane(image.planes[0], w, h, 0, 1)
+            // NV21 interleaves V then U, unlike the logical Camera2 plane order.
+            copyPlane(image.planes[2], w / 2, h / 2, w * h, 2)
+            copyPlane(image.planes[1], w / 2, h / 2, w * h + 1, 2)
+            val output = ByteArrayOutputStream()
+            check(YuvImage(nv21, ImageFormat.NV21, w, h, null)
+                .compressToJpeg(Rect(0, 0, w, h), 50, output))
+            if (output.size() !in 1..PREVIEW_MAX_BYTES) throw CameraDiagnostic("JPEG_BYTE_LIMIT")
+            return output.toByteArray()
+        } finally { nv21.fill(0) }
     }
 }
