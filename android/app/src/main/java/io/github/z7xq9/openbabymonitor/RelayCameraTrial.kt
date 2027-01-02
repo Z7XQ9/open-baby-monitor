@@ -20,8 +20,8 @@ internal object RelayCameraTrial {
     private const val REQUEST_LIMIT = 16000
     private val marker = "OBM-RELAY-CAMERA-V1".toByteArray(Charsets.US_ASCII)
     private val ack = "OBM-RELAY-CAMERA-READY-V1".toByteArray(Charsets.US_ASCII)
-    private val previewMarker = "OBM-WS-PREVIEW-V3".toByteArray(Charsets.US_ASCII)
-    private val previewAck = "OBM-WS-PREVIEW-READY-V3".toByteArray(Charsets.US_ASCII)
+    private val previewMarker = "OBM-WS-PREVIEW-V4".toByteArray(Charsets.US_ASCII)
+    private val previewAck = "OBM-WS-PREVIEW-READY-V4".toByteArray(Charsets.US_ASCII)
 
     suspend fun run(context: Context, server: String, root: String?, auth: PairingCredential,
         own: String, peer: String, allowed: () -> Boolean, trace: CameraTrial.Trace,
@@ -41,8 +41,14 @@ internal object RelayCameraTrial {
                 val window = if (preview) 2 * chunkSize else CHUNK
                 val modeMarker = if (preview) previewMarker else marker
                 val modeAck = if (preview) previewAck else ack
+                // Preview packs the 8-byte header with the first payload.
+                // Intermediate receipts bound the window; the final frame
+                // receipt alone confirms its final bytes and decode.
+                fun partSize(offset: Int, length: Int): Int =
+                    minOf(if (preview && offset == 0) chunkSize - 8 else chunkSize, length - offset)
                 fun receiptDue(offset: Int, length: Int): Boolean =
-                    offset == length || offset % window == 0
+                    if (preview) offset < length && (offset + 8) % window == 0
+                    else offset == length || offset % window == 0
                 val started = SystemClock.elapsedRealtime()
                 val deadline = AtomicLong(started + 45_000L)
                 val resources = CameraTrial.Resources()
@@ -163,11 +169,19 @@ internal object RelayCameraTrial {
                                 trace.stage = CameraTrial.Stage.FRAME_SEND
                                 gate()
                                 require(bytes.size in 1..frameLimit)
-                                sendInt(number)
-                                sendInt(bytes.size)
                                 var offset = 0
+                                if (preview) {
+                                    val first = partSize(0, bytes.size)
+                                    val packet = ByteBuffer.allocate(8 + first)
+                                        .putInt(number).putInt(bytes.size).put(bytes, 0, first).array()
+                                    try { link.send(packet) } finally { packet.fill(0) }
+                                    offset = first
+                                } else {
+                                    sendInt(number)
+                                    sendInt(bytes.size)
+                                }
                                 while (offset < bytes.size) {
-                                    val end = minOf(bytes.size, offset + chunkSize)
+                                    val end = offset + partSize(offset, bytes.size)
                                     val part = bytes.copyOfRange(offset, end)
                                     try { link.send(part) } finally { part.fill(0) }
                                     offset = end
@@ -187,7 +201,7 @@ internal object RelayCameraTrial {
                                 try {
                                     var offset = 0
                                     while (offset < length) {
-                                        val part = ByteArray(minOf(chunkSize, length - offset))
+                                        val part = ByteArray(partSize(offset, length))
                                         try {
                                             link.receive(part)
                                             part.copyInto(bytes, offset)
@@ -203,7 +217,7 @@ internal object RelayCameraTrial {
                                     gate()
                                     trace.stage = CameraTrial.Stage.FRAME_ACK
                                     sendInt(index + 1)
-                                    } finally { bytes.fill(0) }
+                                } finally { bytes.fill(0) }
                             }
                         }
                         gate()

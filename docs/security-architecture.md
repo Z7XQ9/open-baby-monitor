@@ -394,6 +394,18 @@ five-frame modes and audio are unchanged. Sender timing is local processing
 and round-trip transfer time, not proof of freshness or a guaranteed frame rate.
 No continuous or background video yet. Device tests required.
 
+## Android 0.0.78: bounded preview pipeline and compact framing
+
+Preview V4 retains mutual TLS 1.3, local grants and all finite server limits.
+A separate camera encoder feeds one replaceable pending JPEG; the TLS worker
+alone owns transport and sequence numbering. Discarded buffers are wiped on
+replacement/cancellation, and camera images remain locally owned. The encrypted
+8-byte header is packed with the first payload; intermediate 32 KiB windows
+are acknowledged and the final decoded-frame receipt replaces a redundant
+last-window receipt. No fallback to V3. Both peers must update. Five-frame
+modes, audio and server unchanged. Screen-off camera, continuous video, codec
+optimization, adversarial and device tests remain future work.
+
 ## Required before real media
 
 1. Bind each peer's public key to a trusted out-of-band invitation or independently verified

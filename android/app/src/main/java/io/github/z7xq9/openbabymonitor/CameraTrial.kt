@@ -12,6 +12,7 @@ import android.graphics.YuvImage
 import android.media.Image
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.BufferOverflow
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -353,52 +354,78 @@ internal object CameraTrial {
         }
     }
 
-    // The camera produces YUV continuously. No queue of encoded pictures:
-    // keep only a conflated availability signal and acquire the latest image
-    // when the transport is ready. Image ownership never crosses callbacks.
+    private data class EncodedPreview(val bytes: ByteArray, val captureMs: Long)
+
+    // One encoder worker and one transport worker. Keep at most one encoded
+    // picture waiting; a newer picture replaces it instead of building latency.
+    // Only the transport worker owns the TLS engine and wire frame numbers.
     private suspend fun repeatingPreview(camera: CameraDevice, session: CameraCaptureSession,
         reader: ImageReader, handler: Handler, allowed: () -> Boolean, trace: Trace,
         onStats: suspend (Int, Double, Double) -> Unit,
-        send: suspend (ByteArray, Int) -> Unit) {
+        send: suspend (ByteArray, Int) -> Unit) = coroutineScope {
         val available = Channel<Unit>(Channel.CONFLATED)
+        val frames = Channel<EncodedPreview>(1, BufferOverflow.DROP_OLDEST,
+            onUndeliveredElement = { it.bytes.fill(0) })
         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
             addTarget(reader.surface)
         }.build()
         var captureTotal = 0L
         var sendTotal = 0L
+        var producer: Job? = null
         try {
             check(allowed())
             reader.setOnImageAvailableListener({ available.trySend(Unit) }, handler)
             session.setRepeatingRequest(request, null, handler)
+            producer = launch(Dispatchers.IO) {
+                while (isActive) {
+                    check(allowed())
+                    val before = SystemClock.elapsedRealtime()
+                    val bytes = withTimeoutOrNull(9000L) {
+                        var encoded: ByteArray? = null
+                        while (encoded == null) {
+                            available.receive()
+                            ensureActive()
+                            check(allowed())
+                            val image = reader.acquireLatestImage() ?: continue
+                            encoded = image.use { jpegFromYuv(it) }
+                        }
+                        encoded
+                    } ?: throw CameraDiagnostic("CAMERA_FRAME_TIMEOUT")
+                    var handedOff = false
+                    try {
+                        ensureActive()
+                        check(allowed())
+                        handedOff = frames.trySend(EncodedPreview(bytes,
+                            SystemClock.elapsedRealtime() - before)).isSuccess
+                        check(handedOff)
+                    } finally {
+                        if (!handedOff) bytes.fill(0)
+                    }
+                }
+            }
             repeat(PREVIEW_FRAMES) { index ->
-                currentCoroutineContext().ensureActive()
+                ensureActive()
                 check(allowed())
                 trace.stage = Stage.CAMERA_CAPTURE
-                val before = SystemClock.elapsedRealtime()
-                val bytes = withTimeoutOrNull(9000L) {
-                    var encoded: ByteArray? = null
-                    while (encoded == null) {
-                        available.receive()
-                        currentCoroutineContext().ensureActive()
-                        check(allowed())
-                        val image = reader.acquireLatestImage() ?: continue
-                        encoded = image.use { jpegFromYuv(it) }
-                    }
-                    encoded
-                } ?: throw CameraDiagnostic("CAMERA_FRAME_TIMEOUT")
+                val frame = withTimeoutOrNull(9000L) { frames.receive() }
+                    ?: throw CameraDiagnostic("CAMERA_FRAME_TIMEOUT")
                 try {
-                    captureTotal += SystemClock.elapsedRealtime() - before
-                    currentCoroutineContext().ensureActive()
+                    ensureActive()
                     check(allowed())
+                    captureTotal += frame.captureMs
                     val sending = SystemClock.elapsedRealtime()
-                    send(bytes, index + 1)
+                    send(frame.bytes, index + 1)
                     sendTotal += SystemClock.elapsedRealtime() - sending
                     onStats(index + 1, captureTotal.toDouble() / (index + 1),
                         sendTotal.toDouble() / (index + 1))
-                } finally { bytes.fill(0) }
+                } finally { frame.bytes.fill(0) }
             }
         } finally {
+            // Cancel producer before closing camera resources. The queue wipes
+            // undelivered and replaced frames; the consumer wipes its own frame.
+            producer?.cancel()
             available.cancel()
+            frames.cancel()
             runCatching { reader.setOnImageAvailableListener(null, null) }
             runCatching { session.stopRepeating() }
         }
